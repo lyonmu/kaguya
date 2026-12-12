@@ -38,6 +38,7 @@ type AgentsPathsReq struct {
 }
 
 type SystemInfoResp struct {
+	ChannelsEnabled bool `json:"channels_enabled"`
 	SystemInfoSaveReq
 	InstructionStatus      *InstructionStatus `json:"instruction_status,omitempty"`
 	MemoryPolicyEpoch      int64              `json:"memory_policy_epoch"`

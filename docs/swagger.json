@@ -2720,6 +2720,532 @@
                 }
             }
         },
+        "/v1/system/message-channels/activities": {
+            "get": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "查询近期活动",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "before",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "binding_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "message",
+                            "connection"
+                        ],
+                        "type": "string",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "failures_only",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Activities"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/bindings": {
+            "get": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "绑定列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "渠道类型",
+                        "name": "kind",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Bindings"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/bindings/{id}": {
+            "get": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "查看绑定",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Binding"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "解绑",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "修订号",
+                        "name": "revision",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/code.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/bindings/{id}/conversation/reload": {
+            "post": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "重载当前会话",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/channel.Change"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Binding"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/bindings/{id}/conversation/reset": {
+            "post": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "开启新会话",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/channel.Change"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Binding"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/bindings/{id}/settings": {
+            "put": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "修改回复设置",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/channel.Change"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Binding"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/bindings/{id}/state": {
+            "put": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "暂停或恢复",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/channel.Change"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Binding"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/catalog": {
+            "get": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "渠道目录",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Catalog"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/wechat/qr-sessions": {
+            "post": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "申请微信二维码",
+                "parameters": [
+                    {
+                        "description": "请求参数",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/channel.QRRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.QRState"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/wechat/qr-sessions/{sid}": {
+            "get": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "查询扫码进度",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "扫码任务 ID",
+                        "name": "sid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.QRState"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "取消扫码",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "扫码任务 ID",
+                        "name": "sid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/code.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/message-channels/wechat/qr-sessions/{sid}/confirm": {
+            "post": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "确认微信绑定",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "扫码任务 ID",
+                        "name": "sid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/channel.ConfirmRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/channel.Binding"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/v1/system/model": {
             "post": {
                 "tags": [
@@ -3550,6 +4076,223 @@
                 }
             }
         },
+        "channel.Activities": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/channel.Activity"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string"
+                }
+            }
+        },
+        "channel.Activity": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "binding_id": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "conversation_id": {
+                    "type": "string"
+                },
+                "duration_ms": {
+                    "type": "integer"
+                },
+                "failed": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "model_name": {
+                    "type": "string"
+                },
+                "reason_code": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "tool_calls": {
+                    "type": "integer"
+                },
+                "turn_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "channel.Binding": {
+            "type": "object",
+            "properties": {
+                "account_hint": {
+                    "type": "string"
+                },
+                "auto_connect": {
+                    "type": "boolean"
+                },
+                "binding_id": {
+                    "type": "string"
+                },
+                "conversation_id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "last_error_code": {
+                    "type": "string"
+                },
+                "last_poll_at": {
+                    "type": "string"
+                },
+                "model_name": {
+                    "type": "string"
+                },
+                "model_record_id": {
+                    "type": "string"
+                },
+                "pending_count": {
+                    "type": "integer"
+                },
+                "permission_mode": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "channel.Bindings": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/channel.Binding"
+                    }
+                }
+            }
+        },
+        "channel.Catalog": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/channel.Descriptor"
+                    }
+                }
+            }
+        },
+        "channel.Change": {
+            "type": "object",
+            "required": [
+                "revision"
+            ],
+            "properties": {
+                "auto_connect": {
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "model_record_id": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "channel.ConfirmRequest": {
+            "type": "object",
+            "required": [
+                "auto_connect",
+                "model_record_id"
+            ],
+            "properties": {
+                "auto_connect": {
+                    "type": "boolean"
+                },
+                "model_record_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "channel.Descriptor": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "protocol": {
+                    "type": "string"
+                }
+            }
+        },
+        "channel.QRRequest": {
+            "type": "object",
+            "required": [
+                "purpose"
+            ],
+            "properties": {
+                "binding_id": {
+                    "type": "string"
+                },
+                "purpose": {
+                    "type": "string",
+                    "enum": [
+                        "bind",
+                        "reauth"
+                    ]
+                },
+                "revision": {
+                    "type": "integer"
+                }
+            }
+        },
+        "channel.QRState": {
+            "type": "object",
+            "properties": {
+                "account_hint": {
+                    "type": "string"
+                },
+                "error_code": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "qr_payload": {
+                    "type": "string"
+                },
+                "session_id": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
         "chat.Approval": {
             "type": "object",
             "properties": {
@@ -3934,6 +4677,9 @@
         "chat.ConversationResp": {
             "type": "object",
             "properties": {
+                "channel_kind": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -3988,6 +4734,9 @@
                     "type": "string"
                 },
                 "project_id": {
+                    "type": "string"
+                },
+                "source": {
                     "type": "string"
                 },
                 "title": {
@@ -4191,6 +4940,9 @@
                     "items": {
                         "$ref": "#/definitions/chat.StoredBlock"
                     }
+                },
+                "channel_delivery": {
+                    "type": "string"
                 },
                 "duration_ms": {
                     "type": "integer"
@@ -6313,6 +7065,9 @@
                     "maximum": 1000,
                     "minimum": 0
                 },
+                "channels_enabled": {
+                    "type": "boolean"
+                },
                 "chat_max_retries": {
                     "type": "integer",
                     "maximum": 20,
@@ -6723,6 +7478,9 @@
         "system.SystemModelLabelResp": {
             "type": "object",
             "properties": {
+                "capability_tool_use": {
+                    "$ref": "#/definitions/consts.Status"
+                },
                 "is_default": {
                     "type": "boolean"
                 },

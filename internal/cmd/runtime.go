@@ -11,6 +11,7 @@ import (
 	pkgid "github.com/lyonmu/gopkg/id"
 	"github.com/lyonmu/kaguya/internal/agent/instructions"
 	agentmcp "github.com/lyonmu/kaguya/internal/agent/mcp"
+	channelapi "github.com/lyonmu/kaguya/internal/api/v1/channel"
 	systemapi "github.com/lyonmu/kaguya/internal/api/v1/system"
 	"github.com/lyonmu/kaguya/internal/db"
 	dtocode "github.com/lyonmu/kaguya/internal/dto/code"
@@ -21,7 +22,9 @@ import (
 	initialize "github.com/lyonmu/kaguya/internal/init"
 	"github.com/lyonmu/kaguya/internal/router"
 	serviceagent "github.com/lyonmu/kaguya/internal/service/agent"
+	"github.com/lyonmu/kaguya/internal/service/channel"
 	memorysvc "github.com/lyonmu/kaguya/internal/service/memory"
+	"github.com/lyonmu/kaguya/internal/service/skill"
 	servicesystem "github.com/lyonmu/kaguya/internal/service/system"
 	"github.com/lyonmu/kaguya/pkg"
 	"go.uber.org/zap"
@@ -39,6 +42,7 @@ type appRuntime struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
+	channels       *channel.Manager
 	systemSvc      *servicesystem.SystemSvc
 	logger         *zap.Logger
 	dbReady        bool
@@ -193,6 +197,13 @@ func (rt *appRuntime) init() error {
 	systemapi.UseRuntimeService(rt.systemSvc)
 	rt.startMCPRestore()
 	rt.startMCPRecovery()
+	if global.Cfg.ChannelsEnabled() {
+		rt.channels = channel.New(rt.ctx, db.EntClient, &serviceagent.AgentSvc{})
+		skill.Runtime = rt.channels
+		if err := rt.channels.Restore(); err != nil {
+			return rt.fail(fmt.Errorf("restore message channels: %w", err))
+		}
+	}
 	rt.startModelCatalogSync()
 	rt.startMemoryWorker()
 	return nil
@@ -253,6 +264,9 @@ func (rt *appRuntime) newEngine(engine *gin.Engine) (http.Handler, error) {
 
 	global.Logger.Info("start init register gin engine")
 	router.InitRouter(engine)
+	if rt.channels != nil {
+		channelapi.Register(engine.Group(global.Cfg.RouterPrefix+"/v1/system/message-channels"), rt.channels)
+	}
 	return rt.admissionHandler(engine), nil
 }
 
@@ -284,6 +298,10 @@ func (rt *appRuntime) beginShutdown() {
 func (rt *appRuntime) close() {
 	rt.closeOnce.Do(func() {
 		rt.cancel()
+		if rt.channels != nil {
+			rt.channels.Close()
+			skill.Runtime = nil
+		}
 		if rt.restoreUp {
 			<-rt.restoreDone
 		}

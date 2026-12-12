@@ -333,7 +333,7 @@ func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelL
 	items := make([]*dtosystem.SystemModelLabelResp, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, &dtosystem.SystemModelLabelResp{
-			Label: row.ModelName, Value: row.ID, ProviderID: row.ProviderID, ModelID: row.ModelID,
+			CapabilityToolUse: row.CapabilityToolUse, Label: row.ModelName, Value: row.ID, ProviderID: row.ProviderID, ModelID: row.ModelID,
 			ProviderName: row.Edges.Provider.ProviderName, IsDefault: row.ID == info.DefaultModelID,
 		})
 	}

@@ -118,12 +118,13 @@ type SystemModelTestResp struct {
 }
 
 type SystemModelLabelResp struct {
-	ProviderName string `json:"provider_name"`
-	Label        string `json:"label"`
-	Value        string `json:"value"`
-	ProviderID   string `json:"provider_id"`
-	ModelID      string `json:"model_id"`
-	IsDefault    bool   `json:"is_default"`
+	CapabilityToolUse consts.Status `json:"capability_tool_use"`
+	ProviderName      string        `json:"provider_name"`
+	Label             string        `json:"label"`
+	Value             string        `json:"value"`
+	ProviderID        string        `json:"provider_id"`
+	ModelID           string        `json:"model_id"`
+	IsDefault         bool          `json:"is_default"`
 }
 
 // SystemModelCatalogResp 是 models.dev models.json 中的一项，已按模型去重；

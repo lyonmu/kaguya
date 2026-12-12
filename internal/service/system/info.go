@@ -200,6 +200,7 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 
 func systemInfoResponse(row *ent.KaguyaSystemInfo) *dtosystem.SystemInfoResp {
 	return &dtosystem.SystemInfoResp{
+		ChannelsEnabled: global.Cfg.ChannelsEnabled(),
 		SystemInfoSaveReq: dtosystem.SystemInfoSaveReq{
 			ContextCompactionPercent: &row.ContextCompactionPercent,
 			GlobalSystemPrompt:       &row.GlobalSystemPrompt, SystemPrompt: row.SystemPrompt,
