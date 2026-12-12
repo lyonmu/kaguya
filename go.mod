@@ -13,6 +13,7 @@ require (
 	github.com/lyonmu/gopkg v0.0.1
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/modelcontextprotocol/go-sdk v1.7.0
+	github.com/openilink/openilink-sdk-go v0.6.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/swaggo/files v1.0.1
 	github.com/swaggo/gin-swagger v1.6.1
