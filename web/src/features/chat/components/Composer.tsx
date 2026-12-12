@@ -1,5 +1,7 @@
+import {CaretDownIcon,PlusIcon, CheckIcon,ShieldIcon} from '@phosphor-icons/react'
+import {GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem} from '../../../components/liquid-glass/glass-menu'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Select, Tag, Tooltip } from 'antd'
+import { Alert, Button, Tag, Tooltip } from 'antd'
 import { ChatModelPicker } from './ChatModelPicker'
 import { GlassButton } from '../../../components/liquid-glass/glass-button'
 import { ArrowUpIcon, FileTextIcon, FolderOpenIcon, ShieldCheckIcon, StopIcon } from '@phosphor-icons/react'
@@ -15,7 +17,6 @@ import type { PermissionMode, Reference } from '../types'
 interface Props {
   projectId?: string
   conversationId?: string
-  turnCount?: number
   placeholder?: string
   modelId: string
   onModelChange: (value: string) => void
@@ -38,7 +39,7 @@ const permissionOptions = [
   { value: 'full_access', label: '完全访问', title: '所有工具直接执行，不逐一审批（兼容默认）' },
 ]
 
-export function Composer({ projectId, conversationId, turnCount, placeholder, modelId, onModelChange, value, onChange, references, onReferencesChange, skillSelections = [], skillSelectionRejected = false, onSkillSelectionsChange, permissionMode, onPermissionChange, streaming, disabled }: Props) {
+export function Composer({ projectId, conversationId, placeholder, modelId, onModelChange, value, onChange, references, onReferencesChange, skillSelections = [], skillSelectionRejected = false, onSkillSelectionsChange, permissionMode, onPermissionChange, streaming, disabled }: Props) {
   const runtime = useAui()
   useEffect(() => { runtime.composer.setText(value) }, [runtime, value])
   const input = useRef<HTMLTextAreaElement>(null)
@@ -75,8 +76,8 @@ export function Composer({ projectId, conversationId, turnCount, placeholder, mo
   }
   const { models, loading, error, retry } = useModelLabels()
   return (
-    <div className="chat-composer-shell">
-      <ComposerPrimitive.Root className="chat-composer" onSubmit={event => { if (disabled || streaming) event.preventDefault() }}>
+    <div className="compose-box">
+      <ComposerPrimitive.Root className="writer" aria-label="消息编辑器" onSubmit={event => { if (disabled || streaming) event.preventDefault() }}>
         {error && <Alert type="error" title={error} action={<Button size="small" onClick={retry}>重试</Button>} />}
         {references.length > 0 && <div className="chat-reference-chips" aria-label="已选择的引用">
           {references.map(reference => <Tag key={`${reference.type}:${reference.path}`} closable onClose={() => onReferencesChange(references.filter(item => !(item.type === reference.type && item.path === reference.path)))} icon={reference.type === 'directory' ? <FolderOpenIcon aria-hidden /> : <FileTextIcon aria-hidden />}>
@@ -140,38 +141,40 @@ export function Composer({ projectId, conversationId, turnCount, placeholder, mo
             }}
           />
         </div>
-        <div className="chat-composer-bottom">
-          <Tooltip title={permissionOptions.find(option => option.value === permissionMode)?.title}>
-            <span className={`chat-access-mode${projectId ? ' is-full' : ''}`} aria-label="会话权限模式">
-              <ShieldCheckIcon aria-hidden />
-              <Select
-                aria-label="会话权限模式"
-                size="small"
-                variant="borderless"
-                value={permissionMode}
-                options={permissionOptions}
-                onChange={value => onPermissionChange(value as PermissionMode)}
-                disabled={streaming || disabled}
-                popupMatchSelectWidth={false}
-              />
-            </span>
-          </Tooltip>
-          <div className="chat-composer-actions">
+        <div className="writerTools">
+          {projectId&&<GlassButton title="引用项目文件" aria-label="引用项目文件" disabled={disabled||streaming} size="lg" className="w-12 px-0!" tint={.7} icon={<PlusIcon weight="bold"/>} onClick={()=>{
+            const text=value + (value && !/\s$/.test(value) ? ' @' : '@')
+            onChange(text)
+            setDismissed(false)
+            setCaret(text.length)
+            requestAnimationFrame(()=>{input.current?.focus();input.current?.setSelectionRange(text.length,text.length);setCaret(text.length)})
+          }}/>}
+          <GlassMenu tempo="quick">
+            <GlassMenuTrigger className="px-3! permission chat-access-mode" aria-label="会话权限模式" title={permissionOptions.find(option=>option.value===permissionMode)?.title} disabled={streaming||disabled}>
+              {permissionMode==='full_access'?<ShieldCheckIcon weight="duotone" color="var(--gold)"/>:<ShieldIcon/>}
+              <span className="perm-text">{permissionOptions.find(o=>o.value===permissionMode)?.label}</span><CaretDownIcon className="perm-text"/>
+            </GlassMenuTrigger>
+            <GlassMenuContent side="top" align="start">
+              {permissionOptions.map(o=><GlassMenuItem key={o.value} onSelect={()=>onPermissionChange(o.value as PermissionMode)}>
+                <div className="permission-choice">{o.label}<small>{o.title}</small></div>{permissionMode===o.value&&<CheckIcon className="ml-auto"/>}
+              </GlassMenuItem>)}
+            </GlassMenuContent>
+          </GlassMenu>
+          <div className="push"/>{!conversationId && !streaming && <ContextProgress />}
             {onSkillSelectionsChange && <SkillPicker key={conversationId ?? projectId ?? 'ordinary'} projectId={projectId}
               conversationId={conversationId} selected={skillSelections} disabled={disabled || streaming} onChange={onSkillSelectionsChange} />}
-            <ContextProgress conversationId={conversationId} turnCount={turnCount} />
+
             <ChatModelPicker value={modelId} onChange={onModelChange} disabled={streaming || disabled} loading={loading} models={models} />
             {streaming ? (
-              <ComposerPrimitive.Cancel className="chat-stop"><StopIcon aria-hidden /> 停止</ComposerPrimitive.Cancel>
+              <ComposerPrimitive.Cancel className="chat-stop" title="停止生成"><StopIcon aria-hidden /> 停止</ComposerPrimitive.Cancel>
             ) : (
               <Tooltip title="Enter 发送，Shift + Enter 换行。AI 内容可能有误，请核实重要信息。">
                 <span><ComposerPrimitive.Send asChild disabled={!value.trim() || disabled}>
-                  <GlassButton aria-label="发送消息" material="tinted" size="lg" className="k-glass-primary w-12 bg-k-glass-action px-0!"
+                  <GlassButton aria-label="发送消息" material="tinted" size="lg" className="w-12 px-0! bg-[var(--action)] text-[var(--onAction)]"
                     icon={<ArrowUpIcon aria-hidden />} />
                 </ComposerPrimitive.Send></span>
               </Tooltip>
             )}
-          </div>
         </div>
       </ComposerPrimitive.Root>
     </div>

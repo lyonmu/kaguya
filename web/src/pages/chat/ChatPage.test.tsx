@@ -525,3 +525,17 @@ it('opens the Skill drawer for a selected project before sending and keeps ordin
   assert.ok(within(view.getByLabelText('已选择的 Skill')).getByText('shared-review · 用户目录'))
   assert.equal(requests.at(-1), '/kaguya/api/v1/skills/effective')
 })
+
+it('appends a starter to the current draft without submitting or replacing user input', async () => {
+  let sent = false
+  globalThis.fetch = (async url => {
+    if (String(url).includes('/sse')) sent = true
+    return String(url).includes('/model/label') ? response([]) : response({ items: [], total: 0 })
+  }) as typeof fetch
+  const view = render(<App><ChatPage /></App>)
+  const input = view.getByLabelText('对话消息') as HTMLTextAreaElement
+  fireEvent.change(input, { target: { value: '保留这段话' } })
+  fireEvent.click(view.getByRole('button', { name: '润色文字' }))
+  await waitFor(() => assert.match(input.value, /^保留这段话\n帮我润色/))
+  assert.equal(sent, false)
+})

@@ -1,0 +1,155 @@
+.desk { width: 100%; min-width: 0; flex: 1; display: flex; flex-direction: column; height: 100%; position: relative; isolation: isolate; container-type: inline-size }
+.scenery,.veil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; user-select: none }
+.veil { z-index: -1 }
+.welcome .veil { background: radial-gradient(ellipse 40% 35% at 50% 29%,#d9eaff5e,transparent) }
+.dark .welcome .veil { background: radial-gradient(ellipse 53% 44% at 50% 31%,#6f9dff2d,transparent 81%) }
+.reading .veil { background: color-mix(in srgb,var(--bg) 91%,transparent) }
+.core { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center }
+.welcome .core { overflow: auto; padding-inline: 36px }
+.launch { width: min(100%,724px); position: relative; margin-inline: auto; flex: none }
+.welcome .launch { margin-block: auto; transform: translateY(-7.2vh); padding-block: 24px }
+.greeting { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 13px; margin-bottom: clamp(21px,3.7vh,42px) }
+.moon { width: clamp(166px,25vh,236px); overflow: visible; color: white; filter: drop-shadow(0 0 16px #94b8ff80) drop-shadow(0 0 38px #c9d4ff3a) }
+.greeting h2 { line-height: 1.4; font-size: clamp(26px,3.6vh,34px); font-weight: 580; letter-spacing: .045em; text-indent: .45em; text-wrap: balance }
+.dark .greeting h2 { text-shadow: 0 2px 25px #08173152 }
+.writer { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 16px 15px; border: 1px solid var(--edgeborder); border-radius: 28px; background: var(--editor); box-shadow: 0 18px 50px -10px var(--shade),inset 0 1px 0 #fff1; transition: box-shadow .2s,border-color .2s }
+.writer:focus-within { border-color: var(--accent); box-shadow: 0 15px 55px -10px var(--shade),0 0 0 3px #90b7ff20 }
+.writer textarea { width: 100%; padding-inline: 7px; background: transparent; outline: none; resize: none; color: var(--fg); font-size: 16px; line-height: 1.65; min-height: 54px; max-height: 150px; caret-color: var(--accent) }
+.writer textarea::placeholder { color: var(--muted); opacity: 1 }
+.dark .writer textarea::placeholder { color: #bfcee5 }
+.writerTools,.suggestions,.under { display: flex; align-items: center; gap: 10px }
+.writerTools .push { flex: 1 }
+.modeltext { display: block; max-width: 162px }
+.suggestions { margin-top: 21px; justify-content: center; gap: 12px }
+.reading .launch { width: min(calc(100% - 64px),724px); margin-top: 15px }
+.under { color: var(--muted); font-size: 12px; justify-content: space-between; padding: 12px 9px 18px; line-height: 1.5 }
+.under>span { display: inline-flex; gap: 5px; align-items: center }
+.permission-choice { display: flex; flex-direction: column; text-align: left; font-weight: 520; font-size: 14px; line-height: 19px }
+.permission-choice small { display: block; font-size: 11px; font-weight: 400; opacity: .76; line-height: 16px }
+@container(max-width: 700px) {
+  .top { height: 66px; padding-inline: 16px; gap: 8px }
+  .crumb { gap: 9px }
+  .welcome .core { padding-inline: 22px }
+  .modeltext { max-width: 105px }
+  .writerTools { gap: 8px }
+  .reading .launch { width: calc(100% - 40px) }
+  .suggestions { gap: 9px }
+ }
+@container(max-width: 565px) {
+  .perm-text { display: none }
+  .welcome .core { padding-inline: 13px }
+  .reading .launch { width: calc(100% - 26px) }
+  .writer { padding: 15px 10px 11px; gap: 11px; border-radius: 23px }
+  .writer textarea { font-size: 16px; min-height: 72px }
+  .suggestions { flex-wrap: wrap; row-gap: 10px }
+  .under { font-size: 11px }
+  .scenery { background-size: cover }
+ }
+@container(max-width: 430px) {
+  .writerTools .push { display: none }
+  .writerTools { justify-content: space-between }
+  .writerTools:has(.permission:first-child) { justify-content: flex-end }
+  .greeting h2 { font-size: 25px }
+  .moon { width: 164px }
+ }
+@media(max-height: 710px) {
+  .welcome .launch { transform: translateY(-4vh) }
+  .moon { width: 150px }
+  .greeting { gap: 6px; margin-bottom: 18px }
+  .greeting h2 { font-size: 26px }
+  .suggestions { margin-top: 15px }
+ }
+@media(max-height: 575px) {
+  .welcome .launch { transform: none; padding-top: 10px }
+  .greeting { flex-direction: row; justify-content: center }
+  .moon { width: 92px }
+  .greeting h2 { font-size: 21px }
+  .writer textarea { min-height: 44px }
+  .writer { gap: 5px; padding-block: 10px }
+ }
+.dark .writer { --glass-tint: #1c2c48 }
+.dark .suggestions { --glass-tint: #17294e }
+.brand img { border-radius: 38% }
+@container(max-width: 565px) {
+  .writerTools .permission { width: 48px }
+ }
+.modelpick,.starter { padding-inline: 16px }
+.shortLabel { display: none }
+@container(max-width: 455px) {
+  .starter { padding-inline: 10px; font-size: 13px }
+  .wideLabel { display: none }
+  .shortLabel { display: inline }
+  .modelpick { padding-inline: 12px }
+  .writerTools .modeltext { max-width: calc(100cqw - 298px) }
+  .model-caret { display: none }
+  .suggestions { gap: 8px }
+ }
+@container(max-width: 359px) {
+  .writerTools { display: grid; grid-template-columns: 48px 1fr 48px; grid-template-areas: "attach permission skill" "model model send" }
+  .writerTools .permission { grid-area: permission; width: 100% }
+  .perm-text,.model-caret { display: block }
+  .writerTools .modeltext { max-width: 112px }
+  .modelpick { grid-area: model }
+  .skillpick { grid-area: skill }
+  .writerTools>button:last-child { grid-area: send }
+  .starter { padding-inline: 8px; font-size: 12px; gap: 5px }
+ }
+@media(max-height: 680px) { .welcome .launch { transform: none } }
+@container(max-width: 550px) {
+  .writerTools:has(.permission:first-child) .modeltext { max-width: calc(100cqw - 246px) }
+ }
+@container(max-width: 359px) {
+  .writerTools:has(.permission:first-child) .permission { grid-column: 1/3 }
+ }
+@media(max-height: 530px) {
+  .reading .writer textarea { min-height: 28px; max-height: 56px }
+  .reading .launch { margin-top: 4px }
+  .reading .under { padding-block: 6px }
+ }
+.writer .chat-composer-input { min-width: 0; padding: 0 7px }
+.under .chat-context-progress { width: 25px; height: 24px }
+.writerTools .chat-stop { border-radius: 28px; height: 48px; white-space: nowrap }
+.writerTools>span:has([aria-label=发送消息]) { display: flex }
+.welcome .chat-mention-popover [role=listbox]{ max-height: min(240px,23vh) }
+.welcome .writer .chat-context-progress { width: 28px; height: 34px }
+@container(max-width: 530px) {
+ .writerTools .chat-stop { font-size: 0; gap: 0; width: 48px; padding: 0 }
+ .writerTools .chat-stop svg { width: 18px; height: 18px }
+ .welcome .writer .chat-context-progress { width: 22px }
+ .writerTools { gap: 5px }
+ }
+@container(max-width: 359px) {
+ .writerTools>span:has([aria-label=发送消息]),.writerTools>.chat-stop { grid-area: send }
+ .writerTools { gap: 7px }
+ }
+.writer #mention-load-more { margin: 3px 9px 7px }
+.writer .chat-mention-popover { border-radius: 18px }
+.writer .chat-reference-chips { max-height: 15vh; overflow: auto }
+.welcome .launch:has(.chat-mention-popover) .greeting { visibility: hidden }
+@container(max-width: 530px) {
+ .writerTools .modeltext { max-width: clamp(50px,100cqw - 304px,104px) }
+ .writerTools .modelpick { padding-inline: 10px }
+ }
+@container(max-width: 389px) {
+ .welcome .writer .chat-context-progress { position: absolute; top: 8px; right: 14px }
+ .welcome .writer .chat-composer-input-area { padding-right: 26px }
+ .writerTools .modeltext { max-width: clamp(64px,100cqw - 282px,100px) }
+ }
+@container(max-width: 359px) {
+ .writerTools .modeltext { max-width: 109px }
+ .writerTools .push { display: none }
+ }
+@media(max-height: 670px) {
+ .welcome .launch:has(.chat-mention-popover) { padding-top: 100px }
+ .welcome .chat-mention-popover [role=listbox]{ max-height: 21vh }
+ }
+.desk { color: var(--fg); }
+.scenery { background: center / 100% 100% no-repeat url('../../assets/day.webp'); }
+.dark .scenery { background-image: url('../../assets/night.webp'); }
+@container (max-width: 565px) { .scenery { background-size: cover; } }
+.core > .chat-message-panel { width: 100%; }
+.writer .chat-access-mode { border-radius: 999px; color: inherit; }
+.writer [aria-label="发送消息"] { color: var(--onAction); }
+.writer textarea { border: none; }
+.modeltext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .writer { transition: none; } }

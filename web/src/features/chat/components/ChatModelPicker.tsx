@@ -31,8 +31,8 @@ export function ChatModelPicker({ models, value, onChange, disabled, loading }: 
   return <GlassPopover from="top" tempo="quick" onOpenChange={open => {
     if (open) { setQuery(''); setProviderId(undefined) }
   }}>
-    <GlassPopoverTrigger className="chat-model-trigger max-w-[240px] text-k-text" aria-label="对话模型" aria-busy={loading} disabled={disabled || loading} title={label}>
-      <span className="chat-model-trigger-label">{label}</span><CaretDownIcon aria-hidden />
+    <GlassPopoverTrigger className="modelpick" aria-label="对话模型" aria-busy={loading} disabled={disabled || loading} title={label}>
+      <span className="modeltext cut">{label}</span><CaretDownIcon className="model-caret" aria-hidden />
     </GlassPopoverTrigger>
     <GlassPopoverContent className="chat-model-picker w-[400px]" over="edge" side="top" align="end" sideOffset={8} initialFocus={() => searchInput.current}>
       <div className="chat-model-picker-header">

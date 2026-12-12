@@ -18,7 +18,11 @@ import { ProjectPanel } from '../../features/project/ProjectPanel'
 import type { Project } from '../../features/project/api'
 import { fetchProject } from '../../features/project/api'
 import type { ConversationTarget, Reference, TitleJobStatus } from '../../features/chat/types'
+import { ContextProgress } from '../../features/chat/components/ContextProgress'
+import { Moon } from './Moon'
+import { Starters } from './Starters'
 import './chat.css'
+import './workspace.css'
 
 // 代码浏览器连同 diff 视图库只在打开时加载，避免进入主包。
 const CodeBrowserDrawer = lazy(() => import('../../features/code/components/CodeBrowserDrawer').then(module => ({ default: module.CodeBrowserDrawer })))
@@ -118,6 +122,9 @@ export function ChatPage() {
   }
   const showConversations = view === '对话' || !!project || !!chat.projectId || !!chat.turns.length
   const activeProjectId = chat.conversation ? chat.conversation.project_id : chat.projectId ?? (view === '项目' ? project?.id : undefined)
+  const opening = !chat.id && !chat.streaming && !chat.turns.length
+  const [scenery, setScenery] = useState(true)
+  const composer = useRef<HTMLDivElement>(null)
   const newChat = <Button size="small" icon={<PlusIcon aria-hidden />} disabled={saving || !showConversations} onClick={() => select('')}>新建对话</Button>
   const sidebar = (mobile: boolean) => <div className="chat-sidebar-inner">
     <div className="chat-sidebar-head">
@@ -156,13 +163,15 @@ export function ChatPage() {
     <div className="chat-workspace">
     {!sidebarCollapsed && <aside className="chat-sidebar">{sidebar(false)}</aside>}
     <Drawer title="对话管理" extra={newChat} placement="left" open={showSidebar} onClose={() => setShowSidebar(false)} styles={{ body: { padding: 0 } }}>{sidebar(true)}</Drawer>
-    <section className="chat-main">
+    <section className={`chat-main desk ${opening ? 'welcome' : 'reading'}`}>
+      {scenery && <div className="scenery" aria-hidden />}
+      <div className="veil" aria-hidden />
       <header className="chat-header"><div className="chat-header-title">{project && <span className="chat-project-crumb"><FolderIcon aria-hidden /><span title={project.name}>{project.name}</span><CaretRightIcon aria-hidden /></span>}<h1>{chat.conversation?.title || '新对话'}</h1>{chat.streaming && <span className="chat-pill is-running" role="status">正在生成</span>}{chat.conversation?.title === '新对话' && chat.conversation.title_job_status && <span className="chat-pill" role="status">{titleJobLabels[chat.conversation.title_job_status]}</span>}{MEMORY_ENABLED && (chat.conversation?.memory_refs?.items.length ?? 0) > 0 && <Popover trigger="click" placement="bottom" title="本轮记忆目录" content={<div className="chat-memory-directory"><p>模型获得的标题与说明。正文是否读取，请查看 memory_read 执行记录。</p><ul>{chat.conversation!.memory_refs!.items.map(item => <li key={item.page_id}><strong>{item.deleted ? '已删除的记忆' : item.title}</strong><small>v{item.version}{item.deleted ? ' · 已删除' : ''}</small></li>)}</ul></div>}><Button type="text" className="chat-memory-trigger">本轮提供 {chat.conversation!.memory_refs!.items.length} 条记忆目录</Button></Popover>}</div>
         <div className="chat-header-actions">
           {activeProjectId && <Tooltip title="项目 Skill"><Button type="text" aria-label="项目 Skill" aria-haspopup="dialog"
             icon={<PuzzlePieceIcon aria-hidden />} onClick={() => setSkillProject(activeProjectId)} /></Tooltip>}
           {activeProjectId && <Button type="text" aria-label="查看代码与改动" icon={<CodeIcon aria-hidden />} disabled={!chat.id || chat.streaming || saving || chat.loading} onClick={() => setCodeOpen(true)} />}
-          <Dropdown key={chat.sessionKey} menu={{ items: [...(activeProjectId ? [{ key: 'code', label: '查看代码与改动', icon: <CodeIcon aria-hidden /> }] : []), { key: 'reload', label: '重新加载历史', icon: <ArrowClockwiseIcon aria-hidden /> }, { key: 'generate-title', label: '补生成标题', disabled: chat.conversation?.title !== '新对话' }, { key: 'rename', label: '重命名', icon: <PencilSimpleIcon aria-hidden />, disabled: !chat.conversation }, ...(MEMORY_ENABLED ? [{
+          <Dropdown key={chat.sessionKey} menu={{ items: [...(activeProjectId ? [{ key: 'code', label: '查看代码与改动', icon: <CodeIcon aria-hidden /> }] : []), { key: 'scenery', label: scenery ? '隐藏山水背景' : '显示山水背景' }, { key: 'reload', label: '重新加载历史', icon: <ArrowClockwiseIcon aria-hidden /> }, { key: 'generate-title', label: '补生成标题', disabled: chat.conversation?.title !== '新对话' }, { key: 'rename', label: '重命名', icon: <PencilSimpleIcon aria-hidden />, disabled: !chat.conversation }, ...(MEMORY_ENABLED ? [{
             key: 'memory', label: '本会话记忆', disabled: !chat.conversation,
             children: [
               { key: 'memory-inherit', label: '继承全局' },
@@ -171,6 +180,7 @@ export function ChatPage() {
             ],
           }] : []), { key: 'delete', label: '删除对话', danger: true, icon: <TrashIcon aria-hidden />, disabled: !chat.conversation }], onClick: ({ key }) => {
             if (key === 'code') { setCodeOpen(true); return }
+            if (key === 'scenery') setScenery(value => !value)
             if (key === 'reload') void chat.select(chat.id)
             if (key === 'generate-title') { void generateTitle(); return }
             if (key === 'rename') { setTitle(chat.conversation?.title ?? ''); setRenaming(true) }
@@ -189,12 +199,26 @@ export function ChatPage() {
         action={<Button size="small" disabled={chat.streaming || saving} onClick={() => void upgradeInstructions()}>升级指令</Button>}
       />}
       <AssistantThread key={chat.sessionKey} turns={chat.turns} streaming={chat.streaming} disabled={!showConversations || chat.loading || saving} onSend={send} onStop={chat.stop}>
-      <MessageList liveApprovals={chat.approvals} activeApprovalIds={pendingApprovals.map(approval => approval.approval_id)} conversationId={chat.id} canRestoreReferences={!!(chat.conversation ? chat.conversation.project_id : chat.projectId)} onRestoreReferences={async turn => { const count = await chat.restoreReferences(turn); if (count) void message.success(`已恢复 ${count} 项引用选择`) }} onContinue={() => void chat.send("继续上一轮尚未完成的任务，从已保存的工具结果接着执行。", modelId, chat.conversation?.project_id ?? project?.id)} key={chat.viewKey} turns={chat.turns} loading={chat.loading} streaming={chat.streaming} page={chat.page} totalPages={chat.totalPages} onPageChange={chat.goToPage} initialEnd={chat.initialEnd} />
+      <div className="core">
+      {!opening && <MessageList liveApprovals={chat.approvals} activeApprovalIds={pendingApprovals.map(approval => approval.approval_id)} conversationId={chat.id} canRestoreReferences={!!(chat.conversation ? chat.conversation.project_id : chat.projectId)} onRestoreReferences={async turn => { const count = await chat.restoreReferences(turn); if (count) void message.success(`已恢复 ${count} 项引用选择`) }} onContinue={() => void chat.send("继续上一轮尚未完成的任务，从已保存的工具结果接着执行。", modelId, chat.conversation?.project_id ?? project?.id)} key={chat.viewKey} turns={chat.turns} loading={chat.loading} streaming={chat.streaming} page={chat.page} totalPages={chat.totalPages} onPageChange={chat.goToPage} initialEnd={chat.initialEnd} />}
       {pendingApprovals.length > 0 && <div className="chat-approvals" aria-label="工具审批">
         {pendingApprovals.map(approval => <ApprovalCard key={approval.approval_id} approval={approval} onDecide={chat.decideApproval} />)}
       </div>}
-      <Composer projectId={chat.conversation ? chat.conversation.project_id ?? undefined : chat.projectId ?? (view === "项目" ? project?.id : undefined)} conversationId={chat.conversation?.id} turnCount={chat.conversation?.turn_count} modelId={modelId} onModelChange={setModelId} value={draft} onChange={setDraft} references={references} onReferencesChange={setReferences} skillSelections={chat.skillSelections} skillSelectionRejected={chat.skillSelectionRejected}
+      <div className="launch" ref={composer}>
+        {opening && <div className="greeting"><Moon /><h2>{showConversations ? '今天想做些什么？' : '选择一个项目以开始对话'}</h2></div>}
+        <Composer projectId={chat.conversation ? chat.conversation.project_id ?? undefined : chat.projectId ?? (view === "项目" ? project?.id : undefined)} conversationId={chat.conversation?.id} modelId={modelId} onModelChange={setModelId} value={draft} onChange={setDraft} references={references} onReferencesChange={setReferences} skillSelections={chat.skillSelections} skillSelectionRejected={chat.skillSelectionRejected}
         placeholder={showConversations ? undefined : '选择一个项目以开始对话'} onSkillSelectionsChange={items => chat.setSkillSelections(items, activeProjectId ?? undefined)} permissionMode={chat.permissionMode} onPermissionChange={changePermission} streaming={chat.streaming} disabled={!showConversations || chat.loading || saving || (!!chat.id && !chat.conversation && !chat.turns.length)} />
+        {opening && showConversations && <Starters project={!!activeProjectId} onChoose={prompt => {
+          if (saving) return
+          setDraft(draft ? draft + '\n' + prompt : prompt)
+          composer.current?.querySelector('textarea')?.focus()
+        }} />}
+        {!opening && <div className="under">
+          <span>Enter 发送 · Shift + Enter 换行</span>
+          <span>上下文<ContextProgress conversationId={chat.id} turnCount={chat.conversation?.turn_count} /></span>
+        </div>}
+      </div>
+      </div>
       </AssistantThread>
     </section>
     </div>
