@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
+import { StarIcon } from '@phosphor-icons/react'
 import { Alert, Button, Dropdown, Spin } from 'antd'
-import { DownOutlined, FolderOpenOutlined, MessageOutlined, MoreOutlined, RightOutlined } from '@ant-design/icons'
+import { DownOutlined, FolderOpenOutlined, MoreOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { useConversations } from '../chat/useConversations'
 import { ConversationRowMenu } from '../chat/components/ConversationRowMenu'
 import { VirtualList } from '../chat/components/VirtualList'
@@ -29,7 +30,8 @@ export function ProjectGroup({ project, expanded, onToggle, activeId, selected, 
     <div className="project-group-header">
       <button className={`project-group-name ${selected ? 'selected' : ''}`} title={`${project.path}${project.description ? `\n${project.description}` : ''}`} disabled={disabled} onClick={onSelect}><FolderOpenOutlined /><span>{project.name}</span></button>
       <Button type="text" className="project-group-toggle" aria-label={`${expanded ? '收起' : '展开'}项目 ${project.name}`} aria-expanded={expanded} icon={expanded ? <DownOutlined /> : <RightOutlined />} disabled={disabled} onClick={onToggle} />
-      <Dropdown menu={{ items: [{ key: 'new', label: '新建对话' }, { key: 'edit', label: '编辑项目' }, { key: 'delete', label: '删除项目', danger: true }], onClick: ({ key }) => { if (key === 'new') onSelect(); if (key === 'edit') onEdit(); if (key === 'delete') onDelete() } }}><Button type="text" aria-label={`${project.name} 项目操作`} icon={<MoreOutlined />} disabled={disabled} /></Dropdown>
+      <Button className="project-create-chat" type="text" aria-label={`在 ${project.name} 中新建对话`} title="新建项目对话" icon={<PlusOutlined />} disabled={disabled} onClick={onSelect} />
+      <Dropdown trigger={['click', 'hover']} menu={{ items: [{ key: 'new', label: '新建对话' }, { key: 'edit', label: '编辑项目' }, { key: 'delete', label: '删除项目', danger: true }], onClick: ({ key }) => { if (key === 'new') onSelect(); if (key === 'edit') onEdit(); if (key === 'delete') onDelete() } }}><Button type="text" aria-label={`${project.name} 项目操作`} icon={<MoreOutlined />} disabled={disabled} /></Dropdown>
     </div>
     {expanded && <>
       {sessions.error && <Alert type="error" title={sessions.error} action={<Button onClick={refresh}>重试</Button>} />}
@@ -37,7 +39,7 @@ export function ProjectGroup({ project, expanded, onToggle, activeId, selected, 
       {sessions.loading && !sessions.items.length && <Spin size="small" />}
       {!sessions.loading && !sessions.error && !items.length && <p className="project-empty">暂无对话</p>}
       {items.length > 0 && <VirtualList className="project-conversations" items={items} itemKey={item => item.id} estimate={38} onEnd={sessions.loadMore} reveal={revealKey && reveal ? { key: revealKey, request: reveal } : undefined} renderItem={item => <div className="chat-session-row">
-        <button className={`project-conversation ${item.id === activeId ? 'active' : ''}`} disabled={disabled} onClick={() => onConversationSelect(item.id)} title={item.title}><MessageOutlined className="session-icon" aria-hidden="true" /><span className="project-conversation-text">{item.title}</span></button>
+        <button className={`project-conversation ${item.id === activeId ? 'active' : ''}`} disabled={disabled} onClick={() => onConversationSelect(item.id)} title={item.title}><span className="project-conversation-text">{item.title}</span>{'favorite' in item && item.favorite === true && <StarIcon size={12} weight="fill" color="var(--gold)" aria-hidden />}</button>
         {onConversationRemove && item !== localTarget && <ConversationRowMenu title={item.title} disabled={disabled || !!streamingConversationIds?.has(item.id)} onRemove={() => onConversationRemove(item.id, items)} />}
       </div>} />}
     </>}

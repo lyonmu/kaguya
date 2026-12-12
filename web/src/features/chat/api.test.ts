@@ -1,13 +1,27 @@
 /// <reference types="node" />
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { fetchBlock, fetchTurnPage, streamChat, updateConversation } from './api'
+import { searchProjectConversations, fetchBlock, fetchTurnPage, streamChat, updateConversation } from './api'
 import { isBlock } from './guards'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
 
 describe('chat API', () => {
+  it('searches all project conversations by prefix without selecting a single project', async () => {
+    const controller = new AbortController()
+    globalThis.fetch = (async (url, init) => {
+      const params = new URL(String(url), 'http://localhost').searchParams
+      assert.equal(params.get('keyword'), '压缩')
+      assert.equal(params.get('is_project'), 'true')
+      assert.equal(params.has('project_id'), false)
+      assert.ok(init?.signal)
+      return Response.json({ code: 100000, data: { items: [{ id: 'c2', title: '压缩测试', project_id: 'p1' }], total: 1 } })
+    }) as typeof fetch
+    const result = await searchProjectConversations('压缩', controller.signal)
+    assert.equal(result.items[0].project_id, 'p1')
+  })
+
   it('validates phase in historical blocks without narrowing legacy or extension fields', async () => {
     for (const phase of [undefined, 'start', 'delta', 'block_end', null, 'future', 1, false, {}]) {
       const block = { type: 'text', phase, future_extension: true }

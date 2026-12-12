@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useEffectEvent } from 'react'
 import { Alert, App, Button, Input, Modal, Space, Spin } from 'antd'
 import { FolderOutlined } from '@ant-design/icons'
-import { ArrowClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, CaretRightIcon, FolderPlusIcon } from '@phosphor-icons/react'
 import { SidebarSearch } from '../chat/components/SidebarSearch'
 import type { Project, ProjectInput } from './types'
 import type { ConversationTarget } from '../chat/types'
@@ -15,11 +15,17 @@ import { ProjectGroup } from './ProjectGroup'
 const empty: ProjectInput = { name: '', path: '', description: '' }
 const errorText = (error: unknown) => error instanceof Error ? error.message : '项目操作失败'
 
-export function ProjectPanel({ selected, disabled, onSelect, activeId, onConversationSelect, refreshVersion = 0, listRefreshRequest = 0, reveal, localTarget, onSelectedConversations, onConversationRemove, streamingConversationIds }: { selected?: Project; disabled: boolean; onSelect: (project?: Project) => void; activeId?: string; onConversationSelect?: (project: Project, id: string) => void; refreshVersion?: number; listRefreshRequest?: number; reveal?: ConversationTarget; localTarget?: ConversationTarget; onSelectedConversations?: (projectId: string, items: readonly ConversationTarget[]) => void; onConversationRemove?: (id: string, items: readonly ConversationTarget[]) => void; streamingConversationIds?: ReadonlySet<string> }) {
+export function ProjectPanel({ combined, editRequest, onEdited, onRemoved, selected, disabled, onSelect, activeId, onConversationSelect, refreshVersion = 0, listRefreshRequest = 0, reveal, localTarget, onSelectedConversations, onConversationRemove, streamingConversationIds }: {
+  combined?: boolean
+  editRequest?: { project?: Project }
+  onEdited?: () => void
+  onRemoved?: (id: string) => void
+  selected?: Project; disabled: boolean; onSelect: (project?: Project) => void; activeId?: string; onConversationSelect?: (project: Project, id: string) => void; refreshVersion?: number; listRefreshRequest?: number; reveal?: ConversationTarget; localTarget?: ConversationTarget; onSelectedConversations?: (projectId: string, items: readonly ConversationTarget[]) => void; onConversationRemove?: (id: string, items: readonly ConversationTarget[]) => void; streamingConversationIds?: ReadonlySet<string> }) {
   const { message, modal } = App.useApp()
   const { keyword, setKeyword, items, revision, loading, loadingMore, error, refresh, loadMore, saving, loadDetail, save: saveRecord, remove: removeRecord, cancelOperation } = useProjects(listRefreshRequest)
   const { directories, browsing, directoryError, browse: browseDirectories, cancel: cancelBrowse } = useProjectDirectories()
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
+  const [hidden, setHidden] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState<ProjectInput>(empty)
 
@@ -28,6 +34,7 @@ export function ProjectPanel({ selected, disabled, onSelect, activeId, onConvers
   }, [reveal, setKeyword])
   useEffect(() => {
     if (!selected) return
+    setHidden(false)
     setExpanded(current => current.has(selected.id) ? current : new Set(current).add(selected.id))
   }, [selected])
   const toggle = (id: string) => setExpanded(current => {
@@ -55,6 +62,14 @@ export function ProjectPanel({ selected, disabled, onSelect, activeId, onConvers
       void browse('', !detail) // Editing keeps the saved path until the user navigates.
     } catch (error) { void message.error(errorText(error)) }
   }
+  const openEditor = useEffectEvent((project?: Project) => {
+    onEdited?.()
+    void edit(project)
+  })
+  useEffect(() => {
+    if (editRequest) openEditor(editRequest.project)
+  }, [editRequest])
+
   const save = async () => {
     try {
       const project = await saveRecord(editing ?? '', { ...form, name: form.name.trim() })
@@ -67,26 +82,32 @@ export function ProjectPanel({ selected, disabled, onSelect, activeId, onConvers
   const remove = (project: Project) => modal.confirm({
     title: `删除项目“${project.name}”？`, content: '仅删除项目记录；对话解除项目归属并保留在普通对话列表，主机文件不会删除。', okText: '删除', okButtonProps: { danger: true },
     onOk: async () => {
-      try { if (await removeRecord(project.id) && selected?.id === project.id) onSelect(undefined) }
+      try { if (await removeRecord(project.id)) {
+        if (selected?.id === project.id) onSelect(undefined)
+        onRemoved?.(project.id)
+      } }
       catch (error) { void message.error(errorText(error)); throw error }
     },
   })
   // Keep a directly selected project reachable even when it is outside the loaded page.
   const visibleItems = reveal && selected && selected.id === reveal.projectId && !items.some(item => item.id === selected.id) ? [selected, ...items] : items
   return <>
-    <SidebarSearch scope="项目" value={keyword} onChange={setKeyword} />
+    {!combined && <SidebarSearch scope="项目" value={keyword} onChange={value => { setHidden(false); setKeyword(value) }} />}
     <div className="project-panel project-panel-list">
         <div className="project-panel-head">
-          <div className="project-panel-actions">
-            <Button type="text" icon={<PlusIcon aria-hidden />} disabled={disabled || saving} onClick={() => void edit()}>新建项目</Button>
-            <Button type="text" aria-label="刷新" title="刷新" icon={<ArrowClockwiseIcon aria-hidden />} onClick={refresh} />
+          <div className="project-panel-actions section-actions">
+            <button aria-expanded={!hidden} onClick={() => setHidden(value => !value)}>项目<CaretRightIcon /></button>
+            <Button type="text" icon={<FolderPlusIcon aria-hidden />} disabled={disabled || saving} onClick={() => void edit()}>新建项目</Button>
+            <Button type="text" aria-label="刷新项目列表" title="刷新项目列表" icon={<ArrowClockwiseIcon aria-hidden />} onClick={refresh} />
           </div>
           {error && <Alert type="error" title={error} action={<Button onClick={() => refresh()}>重试</Button>} />}
         </div>
+        {!hidden && <>
         {loading && !visibleItems.length && <div className="chat-center"><Spin size="small" /></div>}
         {!loading && !error && !visibleItems.length && <p className="chat-center chat-muted">暂无项目</p>}
         {visibleItems.length > 0 && <VirtualList className="project-list" items={visibleItems} itemKey={project => project.id} estimate={44} onEnd={loadMore} reveal={reveal && selected && selected.id === reveal.projectId ? { key: selected.id, request: reveal } : undefined} renderItem={project => <ProjectGroup key={project.id} project={project} expanded={expanded.has(project.id)} onToggle={() => toggle(project.id)} activeId={activeId} selected={selected?.id === project.id} disabled={disabled || saving || loading} reveal={reveal?.projectId === project.id ? reveal : undefined} localTarget={localTarget?.projectId === project.id ? localTarget : undefined} version={revision + refreshVersion} onSelectedConversations={onSelectedConversations} onConversationRemove={onConversationRemove} streamingConversationIds={streamingConversationIds} onSelect={() => select(project)} onConversationSelect={id => onConversationSelect?.(project, id)} onEdit={() => void edit(project)} onDelete={() => remove(project)} />} />}
         {loadingMore && <div className="project-list-more"><Spin size="small" /></div>}
+        </>}
     </div>
     <Modal title={editing ? '编辑项目' : '新建项目'} open={editing !== null} confirmLoading={saving} onCancel={() => { if (!saving) { setEditing(null); cancelBrowse(); cancelOperation() } }} onOk={() => void save()} okButtonProps={{ disabled: disabled || browsing || !!directoryError || !form.name.trim() || !form.path }}>
       <Space orientation="vertical" style={{ width: '100%' }}>

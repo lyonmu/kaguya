@@ -11,6 +11,10 @@ const PATH = '/v1/chat/conversation'
 export function fetchConversations(keyword: string, favorite: boolean, page: number, signal?: AbortSignal, projectId?: string) {
   return get<ConversationPage>(`${PATH}/page`, { keyword, favorite: favorite || undefined, is_project: !!projectId, project_id: projectId || undefined, page, page_size: 20 }, signal, conversationPageGuard)
 }
+// 省略 project_id，按标题前缀检索所有项目会话，普通会话仍走原分页接口。
+export function searchProjectConversations(keyword: string, signal: AbortSignal) {
+  return get<ConversationPage>(`${PATH}/page`, { keyword, is_project: true, page: 1, page_size: 20 }, signal, conversationPageGuard)
+}
 export function fetchConversation(id: string, signal?: AbortSignal) {
   return get<Conversation>(`${PATH}/${encodeURIComponent(id)}`, undefined, signal, conversationGuard)
 }

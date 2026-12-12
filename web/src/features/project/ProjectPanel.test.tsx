@@ -5,11 +5,20 @@ import { Window } from 'happy-dom'
 
 const dom = new Window({ url: 'http://localhost' })
 const globals = {
+  matchMedia: dom.matchMedia.bind(dom),
   window: dom, document: dom.document, navigator: dom.navigator,
   HTMLElement: dom.HTMLElement, Element: dom.Element, Node: dom.Node,
+  HTMLFieldSetElement: dom.HTMLFieldSetElement, HTMLButtonElement: dom.HTMLButtonElement,
+  HTMLInputElement: dom.HTMLInputElement, HTMLFormElement: dom.HTMLFormElement,
+  HTMLLabelElement: dom.HTMLLabelElement, HTMLSlotElement: dom.HTMLSlotElement, NodeFilter: dom.NodeFilter,
+  Event: dom.Event, CustomEvent: dom.CustomEvent,
+  HTMLBodyElement: dom.HTMLBodyElement, HTMLHtmlElement: dom.HTMLHtmlElement,
   SVGElement: dom.SVGElement, ShadowRoot: dom.ShadowRoot,
   MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver,
-  getComputedStyle: dom.getComputedStyle.bind(dom), IS_REACT_ACT_ENVIRONMENT: true,
+  cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+  getComputedStyle: dom.getComputedStyle.bind(dom),
+  requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+  IS_REACT_ACT_ENVIRONMENT: true,
 }
 const previous = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
 for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
