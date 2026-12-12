@@ -29,6 +29,8 @@ type KaguyaChatTurn struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// 删除时间
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+	// ChannelDelivery holds the value of the "channel_delivery" field.
+	ChannelDelivery string `json:"channel_delivery,omitempty"`
 	// ConversationID holds the value of the "conversation_id" field.
 	ConversationID string `json:"conversation_id,omitempty"`
 	// TurnIndex holds the value of the "turn_index" field.
@@ -143,7 +145,7 @@ func (*KaguyaChatTurn) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case kaguyachatturn.FieldTurnIndex, kaguyachatturn.FieldDurationMs, kaguyachatturn.FieldToolCalls, kaguyachatturn.FieldInputTokens, kaguyachatturn.FieldOutputTokens, kaguyachatturn.FieldTotalTokens, kaguyachatturn.FieldCachedTokens, kaguyachatturn.FieldReasoningTokens, kaguyachatturn.FieldCacheCreationTokens, kaguyachatturn.FieldContextTokens, kaguyachatturn.FieldContextWindow, kaguyachatturn.FieldContextFingerprintVersion, kaguyachatturn.FieldCompactionCount, kaguyachatturn.FieldGlobalInstructionVersion:
 			values[i] = new(sql.NullInt64)
-		case kaguyachatturn.FieldID, kaguyachatturn.FieldConversationID, kaguyachatturn.FieldUserContent, kaguyachatturn.FieldProviderID, kaguyachatturn.FieldProviderName, kaguyachatturn.FieldModelID, kaguyachatturn.FieldModelName, kaguyachatturn.FieldAPIProtocol, kaguyachatturn.FieldStatus, kaguyachatturn.FieldFinishReason, kaguyachatturn.FieldContextFingerprint, kaguyachatturn.FieldPermissionMode, kaguyachatturn.FieldGlobalInstructionHash:
+		case kaguyachatturn.FieldID, kaguyachatturn.FieldChannelDelivery, kaguyachatturn.FieldConversationID, kaguyachatturn.FieldUserContent, kaguyachatturn.FieldProviderID, kaguyachatturn.FieldProviderName, kaguyachatturn.FieldModelID, kaguyachatturn.FieldModelName, kaguyachatturn.FieldAPIProtocol, kaguyachatturn.FieldStatus, kaguyachatturn.FieldFinishReason, kaguyachatturn.FieldContextFingerprint, kaguyachatturn.FieldPermissionMode, kaguyachatturn.FieldGlobalInstructionHash:
 			values[i] = new(sql.NullString)
 		case kaguyachatturn.FieldCreatedAt, kaguyachatturn.FieldUpdatedAt, kaguyachatturn.FieldDeletedAt, kaguyachatturn.FieldStartedAt, kaguyachatturn.FieldFinishedAt:
 			values[i] = new(sql.NullTime)
@@ -186,6 +188,12 @@ func (_m *KaguyaChatTurn) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
+			}
+		case kaguyachatturn.FieldChannelDelivery:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field channel_delivery", values[i])
+			} else if value.Valid {
+				_m.ChannelDelivery = value.String
 			}
 		case kaguyachatturn.FieldConversationID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -463,6 +471,9 @@ func (_m *KaguyaChatTurn) String() string {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("channel_delivery=")
+	builder.WriteString(_m.ChannelDelivery)
 	builder.WriteString(", ")
 	builder.WriteString("conversation_id=")
 	builder.WriteString(_m.ConversationID)

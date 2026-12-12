@@ -68,6 +68,48 @@ func (_c *KaguyaConversationCreate) SetNillableDeletedAt(v *time.Time) *KaguyaCo
 	return _c
 }
 
+// SetSource sets the "source" field.
+func (_c *KaguyaConversationCreate) SetSource(v kaguyaconversation.Source) *KaguyaConversationCreate {
+	_c.mutation.SetSource(v)
+	return _c
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_c *KaguyaConversationCreate) SetNillableSource(v *kaguyaconversation.Source) *KaguyaConversationCreate {
+	if v != nil {
+		_c.SetSource(*v)
+	}
+	return _c
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (_c *KaguyaConversationCreate) SetChannelKind(v string) *KaguyaConversationCreate {
+	_c.mutation.SetChannelKind(v)
+	return _c
+}
+
+// SetNillableChannelKind sets the "channel_kind" field if the given value is not nil.
+func (_c *KaguyaConversationCreate) SetNillableChannelKind(v *string) *KaguyaConversationCreate {
+	if v != nil {
+		_c.SetChannelKind(*v)
+	}
+	return _c
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (_c *KaguyaConversationCreate) SetChannelBindingID(v string) *KaguyaConversationCreate {
+	_c.mutation.SetChannelBindingID(v)
+	return _c
+}
+
+// SetNillableChannelBindingID sets the "channel_binding_id" field if the given value is not nil.
+func (_c *KaguyaConversationCreate) SetNillableChannelBindingID(v *string) *KaguyaConversationCreate {
+	if v != nil {
+		_c.SetChannelBindingID(*v)
+	}
+	return _c
+}
+
 // SetDisabledSkillNames sets the "disabled_skill_names" field.
 func (_c *KaguyaConversationCreate) SetDisabledSkillNames(v []string) *KaguyaConversationCreate {
 	_c.mutation.SetDisabledSkillNames(v)
@@ -436,6 +478,18 @@ func (_c *KaguyaConversationCreate) defaults() error {
 		v := kaguyaconversation.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Source(); !ok {
+		v := kaguyaconversation.DefaultSource
+		_c.mutation.SetSource(v)
+	}
+	if _, ok := _c.mutation.ChannelKind(); !ok {
+		v := kaguyaconversation.DefaultChannelKind
+		_c.mutation.SetChannelKind(v)
+	}
+	if _, ok := _c.mutation.ChannelBindingID(); !ok {
+		v := kaguyaconversation.DefaultChannelBindingID
+		_c.mutation.SetChannelBindingID(v)
+	}
 	if _, ok := _c.mutation.SkillRevision(); !ok {
 		v := kaguyaconversation.DefaultSkillRevision
 		_c.mutation.SetSkillRevision(v)
@@ -509,6 +563,20 @@ func (_c *KaguyaConversationCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "KaguyaConversation.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Source(); !ok {
+		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "KaguyaConversation.source"`)}
+	}
+	if v, ok := _c.mutation.Source(); ok {
+		if err := kaguyaconversation.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.source": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ChannelKind(); !ok {
+		return &ValidationError{Name: "channel_kind", err: errors.New(`ent: missing required field "KaguyaConversation.channel_kind"`)}
+	}
+	if _, ok := _c.mutation.ChannelBindingID(); !ok {
+		return &ValidationError{Name: "channel_binding_id", err: errors.New(`ent: missing required field "KaguyaConversation.channel_binding_id"`)}
 	}
 	if _, ok := _c.mutation.SkillRevision(); !ok {
 		return &ValidationError{Name: "skill_revision", err: errors.New(`ent: missing required field "KaguyaConversation.skill_revision"`)}
@@ -686,6 +754,18 @@ func (_c *KaguyaConversationCreate) createSpec() (*KaguyaConversation, *sqlgraph
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(kaguyaconversation.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
+	}
+	if value, ok := _c.mutation.Source(); ok {
+		_spec.SetField(kaguyaconversation.FieldSource, field.TypeEnum, value)
+		_node.Source = value
+	}
+	if value, ok := _c.mutation.ChannelKind(); ok {
+		_spec.SetField(kaguyaconversation.FieldChannelKind, field.TypeString, value)
+		_node.ChannelKind = value
+	}
+	if value, ok := _c.mutation.ChannelBindingID(); ok {
+		_spec.SetField(kaguyaconversation.FieldChannelBindingID, field.TypeString, value)
+		_node.ChannelBindingID = value
 	}
 	if value, ok := _c.mutation.DisabledSkillNames(); ok {
 		_spec.SetField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON, value)
@@ -899,6 +979,42 @@ func (u *KaguyaConversationUpsert) UpdateDeletedAt() *KaguyaConversationUpsert {
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (u *KaguyaConversationUpsert) ClearDeletedAt() *KaguyaConversationUpsert {
 	u.SetNull(kaguyaconversation.FieldDeletedAt)
+	return u
+}
+
+// SetSource sets the "source" field.
+func (u *KaguyaConversationUpsert) SetSource(v kaguyaconversation.Source) *KaguyaConversationUpsert {
+	u.Set(kaguyaconversation.FieldSource, v)
+	return u
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *KaguyaConversationUpsert) UpdateSource() *KaguyaConversationUpsert {
+	u.SetExcluded(kaguyaconversation.FieldSource)
+	return u
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (u *KaguyaConversationUpsert) SetChannelKind(v string) *KaguyaConversationUpsert {
+	u.Set(kaguyaconversation.FieldChannelKind, v)
+	return u
+}
+
+// UpdateChannelKind sets the "channel_kind" field to the value that was provided on create.
+func (u *KaguyaConversationUpsert) UpdateChannelKind() *KaguyaConversationUpsert {
+	u.SetExcluded(kaguyaconversation.FieldChannelKind)
+	return u
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (u *KaguyaConversationUpsert) SetChannelBindingID(v string) *KaguyaConversationUpsert {
+	u.Set(kaguyaconversation.FieldChannelBindingID, v)
+	return u
+}
+
+// UpdateChannelBindingID sets the "channel_binding_id" field to the value that was provided on create.
+func (u *KaguyaConversationUpsert) UpdateChannelBindingID() *KaguyaConversationUpsert {
+	u.SetExcluded(kaguyaconversation.FieldChannelBindingID)
 	return u
 }
 
@@ -1333,6 +1449,48 @@ func (u *KaguyaConversationUpsertOne) UpdateDeletedAt() *KaguyaConversationUpser
 func (u *KaguyaConversationUpsertOne) ClearDeletedAt() *KaguyaConversationUpsertOne {
 	return u.Update(func(s *KaguyaConversationUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetSource sets the "source" field.
+func (u *KaguyaConversationUpsertOne) SetSource(v kaguyaconversation.Source) *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetSource(v)
+	})
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertOne) UpdateSource() *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateSource()
+	})
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (u *KaguyaConversationUpsertOne) SetChannelKind(v string) *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetChannelKind(v)
+	})
+}
+
+// UpdateChannelKind sets the "channel_kind" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertOne) UpdateChannelKind() *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateChannelKind()
+	})
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (u *KaguyaConversationUpsertOne) SetChannelBindingID(v string) *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetChannelBindingID(v)
+	})
+}
+
+// UpdateChannelBindingID sets the "channel_binding_id" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertOne) UpdateChannelBindingID() *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateChannelBindingID()
 	})
 }
 
@@ -1992,6 +2150,48 @@ func (u *KaguyaConversationUpsertBulk) UpdateDeletedAt() *KaguyaConversationUpse
 func (u *KaguyaConversationUpsertBulk) ClearDeletedAt() *KaguyaConversationUpsertBulk {
 	return u.Update(func(s *KaguyaConversationUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetSource sets the "source" field.
+func (u *KaguyaConversationUpsertBulk) SetSource(v kaguyaconversation.Source) *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetSource(v)
+	})
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertBulk) UpdateSource() *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateSource()
+	})
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (u *KaguyaConversationUpsertBulk) SetChannelKind(v string) *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetChannelKind(v)
+	})
+}
+
+// UpdateChannelKind sets the "channel_kind" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertBulk) UpdateChannelKind() *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateChannelKind()
+	})
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (u *KaguyaConversationUpsertBulk) SetChannelBindingID(v string) *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetChannelBindingID(v)
+	})
+}
+
+// UpdateChannelBindingID sets the "channel_binding_id" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertBulk) UpdateChannelBindingID() *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateChannelBindingID()
 	})
 }
 

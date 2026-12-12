@@ -18,6 +18,9 @@ type KaguyaConversation struct{ ent.Schema }
 
 func (KaguyaConversation) Fields() []ent.Field {
 	return []ent.Field{
+		field.Enum("source").Values("local", "channel").Default("local"),
+		field.String("channel_kind").Default(""),
+		field.String("channel_binding_id").Default(""),
 		field.JSON("disabled_skill_names", []string{}).Optional(),
 		field.Int64("skill_revision").Default(0).NonNegative(),
 		field.String("title").MaxLen(200).NotEmpty(),

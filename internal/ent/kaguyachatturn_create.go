@@ -70,6 +70,20 @@ func (_c *KaguyaChatTurnCreate) SetNillableDeletedAt(v *time.Time) *KaguyaChatTu
 	return _c
 }
 
+// SetChannelDelivery sets the "channel_delivery" field.
+func (_c *KaguyaChatTurnCreate) SetChannelDelivery(v string) *KaguyaChatTurnCreate {
+	_c.mutation.SetChannelDelivery(v)
+	return _c
+}
+
+// SetNillableChannelDelivery sets the "channel_delivery" field if the given value is not nil.
+func (_c *KaguyaChatTurnCreate) SetNillableChannelDelivery(v *string) *KaguyaChatTurnCreate {
+	if v != nil {
+		_c.SetChannelDelivery(*v)
+	}
+	return _c
+}
+
 // SetConversationID sets the "conversation_id" field.
 func (_c *KaguyaChatTurnCreate) SetConversationID(v string) *KaguyaChatTurnCreate {
 	_c.mutation.SetConversationID(v)
@@ -455,6 +469,10 @@ func (_c *KaguyaChatTurnCreate) defaults() error {
 		v := kaguyachatturn.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.ChannelDelivery(); !ok {
+		v := kaguyachatturn.DefaultChannelDelivery
+		_c.mutation.SetChannelDelivery(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := kaguyachatturn.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -496,6 +514,9 @@ func (_c *KaguyaChatTurnCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "KaguyaChatTurn.updated_at"`)}
+	}
+	if _, ok := _c.mutation.ChannelDelivery(); !ok {
+		return &ValidationError{Name: "channel_delivery", err: errors.New(`ent: missing required field "KaguyaChatTurn.channel_delivery"`)}
 	}
 	if _, ok := _c.mutation.ConversationID(); !ok {
 		return &ValidationError{Name: "conversation_id", err: errors.New(`ent: missing required field "KaguyaChatTurn.conversation_id"`)}
@@ -712,6 +733,10 @@ func (_c *KaguyaChatTurnCreate) createSpec() (*KaguyaChatTurn, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(kaguyachatturn.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
+	}
+	if value, ok := _c.mutation.ChannelDelivery(); ok {
+		_spec.SetField(kaguyachatturn.FieldChannelDelivery, field.TypeString, value)
+		_node.ChannelDelivery = value
 	}
 	if value, ok := _c.mutation.TurnIndex(); ok {
 		_spec.SetField(kaguyachatturn.FieldTurnIndex, field.TypeInt64, value)
@@ -957,6 +982,18 @@ func (u *KaguyaChatTurnUpsert) UpdateDeletedAt() *KaguyaChatTurnUpsert {
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (u *KaguyaChatTurnUpsert) ClearDeletedAt() *KaguyaChatTurnUpsert {
 	u.SetNull(kaguyachatturn.FieldDeletedAt)
+	return u
+}
+
+// SetChannelDelivery sets the "channel_delivery" field.
+func (u *KaguyaChatTurnUpsert) SetChannelDelivery(v string) *KaguyaChatTurnUpsert {
+	u.Set(kaguyachatturn.FieldChannelDelivery, v)
+	return u
+}
+
+// UpdateChannelDelivery sets the "channel_delivery" field to the value that was provided on create.
+func (u *KaguyaChatTurnUpsert) UpdateChannelDelivery() *KaguyaChatTurnUpsert {
+	u.SetExcluded(kaguyachatturn.FieldChannelDelivery)
 	return u
 }
 
@@ -1589,6 +1626,20 @@ func (u *KaguyaChatTurnUpsertOne) UpdateDeletedAt() *KaguyaChatTurnUpsertOne {
 func (u *KaguyaChatTurnUpsertOne) ClearDeletedAt() *KaguyaChatTurnUpsertOne {
 	return u.Update(func(s *KaguyaChatTurnUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetChannelDelivery sets the "channel_delivery" field.
+func (u *KaguyaChatTurnUpsertOne) SetChannelDelivery(v string) *KaguyaChatTurnUpsertOne {
+	return u.Update(func(s *KaguyaChatTurnUpsert) {
+		s.SetChannelDelivery(v)
+	})
+}
+
+// UpdateChannelDelivery sets the "channel_delivery" field to the value that was provided on create.
+func (u *KaguyaChatTurnUpsertOne) UpdateChannelDelivery() *KaguyaChatTurnUpsertOne {
+	return u.Update(func(s *KaguyaChatTurnUpsert) {
+		s.UpdateChannelDelivery()
 	})
 }
 
@@ -2479,6 +2530,20 @@ func (u *KaguyaChatTurnUpsertBulk) UpdateDeletedAt() *KaguyaChatTurnUpsertBulk {
 func (u *KaguyaChatTurnUpsertBulk) ClearDeletedAt() *KaguyaChatTurnUpsertBulk {
 	return u.Update(func(s *KaguyaChatTurnUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetChannelDelivery sets the "channel_delivery" field.
+func (u *KaguyaChatTurnUpsertBulk) SetChannelDelivery(v string) *KaguyaChatTurnUpsertBulk {
+	return u.Update(func(s *KaguyaChatTurnUpsert) {
+		s.SetChannelDelivery(v)
+	})
+}
+
+// UpdateChannelDelivery sets the "channel_delivery" field to the value that was provided on create.
+func (u *KaguyaChatTurnUpsertBulk) UpdateChannelDelivery() *KaguyaChatTurnUpsertBulk {
+	return u.Update(func(s *KaguyaChatTurnUpsert) {
+		s.UpdateChannelDelivery()
 	})
 }
 

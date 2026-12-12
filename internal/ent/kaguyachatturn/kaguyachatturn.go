@@ -22,6 +22,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
+	// FieldChannelDelivery holds the string denoting the channel_delivery field in the database.
+	FieldChannelDelivery = "channel_delivery"
 	// FieldConversationID holds the string denoting the conversation_id field in the database.
 	FieldConversationID = "conversation_id"
 	// FieldTurnIndex holds the string denoting the turn_index field in the database.
@@ -118,6 +120,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldDeletedAt,
+	FieldChannelDelivery,
 	FieldConversationID,
 	FieldTurnIndex,
 	FieldUserContent,
@@ -177,6 +180,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultChannelDelivery holds the default value on creation for the "channel_delivery" field.
+	DefaultChannelDelivery string
 	// ConversationIDValidator is a validator for the "conversation_id" field. It is called by the builders before save.
 	ConversationIDValidator func(string) error
 	// TurnIndexValidator is a validator for the "turn_index" field. It is called by the builders before save.
@@ -298,6 +303,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
+}
+
+// ByChannelDelivery orders the results by the channel_delivery field.
+func ByChannelDelivery(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChannelDelivery, opts...).ToFunc()
 }
 
 // ByConversationID orders the results by the conversation_id field.

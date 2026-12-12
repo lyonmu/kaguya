@@ -80,6 +80,16 @@ func DeletedAt(v time.Time) predicate.KaguyaConversation {
 	return predicate.KaguyaConversation(sql.FieldEQ(FieldDeletedAt, v))
 }
 
+// ChannelKind applies equality check predicate on the "channel_kind" field. It's identical to ChannelKindEQ.
+func ChannelKind(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldChannelKind, v))
+}
+
+// ChannelBindingID applies equality check predicate on the "channel_binding_id" field. It's identical to ChannelBindingIDEQ.
+func ChannelBindingID(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldChannelBindingID, v))
+}
+
 // SkillRevision applies equality check predicate on the "skill_revision" field. It's identical to SkillRevisionEQ.
 func SkillRevision(v int64) predicate.KaguyaConversation {
 	return predicate.KaguyaConversation(sql.FieldEQ(FieldSkillRevision, v))
@@ -298,6 +308,156 @@ func DeletedAtIsNil() predicate.KaguyaConversation {
 // DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
 func DeletedAtNotNil() predicate.KaguyaConversation {
 	return predicate.KaguyaConversation(sql.FieldNotNull(FieldDeletedAt))
+}
+
+// SourceEQ applies the EQ predicate on the "source" field.
+func SourceEQ(v Source) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldSource, v))
+}
+
+// SourceNEQ applies the NEQ predicate on the "source" field.
+func SourceNEQ(v Source) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNEQ(FieldSource, v))
+}
+
+// SourceIn applies the In predicate on the "source" field.
+func SourceIn(vs ...Source) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldIn(FieldSource, vs...))
+}
+
+// SourceNotIn applies the NotIn predicate on the "source" field.
+func SourceNotIn(vs ...Source) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNotIn(FieldSource, vs...))
+}
+
+// ChannelKindEQ applies the EQ predicate on the "channel_kind" field.
+func ChannelKindEQ(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldChannelKind, v))
+}
+
+// ChannelKindNEQ applies the NEQ predicate on the "channel_kind" field.
+func ChannelKindNEQ(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNEQ(FieldChannelKind, v))
+}
+
+// ChannelKindIn applies the In predicate on the "channel_kind" field.
+func ChannelKindIn(vs ...string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldIn(FieldChannelKind, vs...))
+}
+
+// ChannelKindNotIn applies the NotIn predicate on the "channel_kind" field.
+func ChannelKindNotIn(vs ...string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNotIn(FieldChannelKind, vs...))
+}
+
+// ChannelKindGT applies the GT predicate on the "channel_kind" field.
+func ChannelKindGT(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldGT(FieldChannelKind, v))
+}
+
+// ChannelKindGTE applies the GTE predicate on the "channel_kind" field.
+func ChannelKindGTE(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldGTE(FieldChannelKind, v))
+}
+
+// ChannelKindLT applies the LT predicate on the "channel_kind" field.
+func ChannelKindLT(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldLT(FieldChannelKind, v))
+}
+
+// ChannelKindLTE applies the LTE predicate on the "channel_kind" field.
+func ChannelKindLTE(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldLTE(FieldChannelKind, v))
+}
+
+// ChannelKindContains applies the Contains predicate on the "channel_kind" field.
+func ChannelKindContains(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldContains(FieldChannelKind, v))
+}
+
+// ChannelKindHasPrefix applies the HasPrefix predicate on the "channel_kind" field.
+func ChannelKindHasPrefix(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldHasPrefix(FieldChannelKind, v))
+}
+
+// ChannelKindHasSuffix applies the HasSuffix predicate on the "channel_kind" field.
+func ChannelKindHasSuffix(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldHasSuffix(FieldChannelKind, v))
+}
+
+// ChannelKindEqualFold applies the EqualFold predicate on the "channel_kind" field.
+func ChannelKindEqualFold(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEqualFold(FieldChannelKind, v))
+}
+
+// ChannelKindContainsFold applies the ContainsFold predicate on the "channel_kind" field.
+func ChannelKindContainsFold(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldContainsFold(FieldChannelKind, v))
+}
+
+// ChannelBindingIDEQ applies the EQ predicate on the "channel_binding_id" field.
+func ChannelBindingIDEQ(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDNEQ applies the NEQ predicate on the "channel_binding_id" field.
+func ChannelBindingIDNEQ(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNEQ(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDIn applies the In predicate on the "channel_binding_id" field.
+func ChannelBindingIDIn(vs ...string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldIn(FieldChannelBindingID, vs...))
+}
+
+// ChannelBindingIDNotIn applies the NotIn predicate on the "channel_binding_id" field.
+func ChannelBindingIDNotIn(vs ...string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNotIn(FieldChannelBindingID, vs...))
+}
+
+// ChannelBindingIDGT applies the GT predicate on the "channel_binding_id" field.
+func ChannelBindingIDGT(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldGT(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDGTE applies the GTE predicate on the "channel_binding_id" field.
+func ChannelBindingIDGTE(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldGTE(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDLT applies the LT predicate on the "channel_binding_id" field.
+func ChannelBindingIDLT(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldLT(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDLTE applies the LTE predicate on the "channel_binding_id" field.
+func ChannelBindingIDLTE(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldLTE(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDContains applies the Contains predicate on the "channel_binding_id" field.
+func ChannelBindingIDContains(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldContains(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDHasPrefix applies the HasPrefix predicate on the "channel_binding_id" field.
+func ChannelBindingIDHasPrefix(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldHasPrefix(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDHasSuffix applies the HasSuffix predicate on the "channel_binding_id" field.
+func ChannelBindingIDHasSuffix(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldHasSuffix(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDEqualFold applies the EqualFold predicate on the "channel_binding_id" field.
+func ChannelBindingIDEqualFold(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEqualFold(FieldChannelBindingID, v))
+}
+
+// ChannelBindingIDContainsFold applies the ContainsFold predicate on the "channel_binding_id" field.
+func ChannelBindingIDContainsFold(v string) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldContainsFold(FieldChannelBindingID, v))
 }
 
 // DisabledSkillNamesIsNil applies the IsNil predicate on the "disabled_skill_names" field.

@@ -16,7 +16,7 @@ type KaguyaChatTurn struct{ ent.Schema }
 
 func (KaguyaChatTurn) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("conversation_id").MaxLen(64).NotEmpty(),
+		field.String("channel_delivery").Default(""), field.String("conversation_id").MaxLen(64).NotEmpty(),
 		field.Int64("turn_index").Positive(),
 		field.Text("user_content"),
 		field.String("provider_id"), field.String("provider_name"),

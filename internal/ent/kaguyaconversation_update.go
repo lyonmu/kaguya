@@ -59,6 +59,48 @@ func (_u *KaguyaConversationUpdate) ClearDeletedAt() *KaguyaConversationUpdate {
 	return _u
 }
 
+// SetSource sets the "source" field.
+func (_u *KaguyaConversationUpdate) SetSource(v kaguyaconversation.Source) *KaguyaConversationUpdate {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_u *KaguyaConversationUpdate) SetNillableSource(v *kaguyaconversation.Source) *KaguyaConversationUpdate {
+	if v != nil {
+		_u.SetSource(*v)
+	}
+	return _u
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (_u *KaguyaConversationUpdate) SetChannelKind(v string) *KaguyaConversationUpdate {
+	_u.mutation.SetChannelKind(v)
+	return _u
+}
+
+// SetNillableChannelKind sets the "channel_kind" field if the given value is not nil.
+func (_u *KaguyaConversationUpdate) SetNillableChannelKind(v *string) *KaguyaConversationUpdate {
+	if v != nil {
+		_u.SetChannelKind(*v)
+	}
+	return _u
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (_u *KaguyaConversationUpdate) SetChannelBindingID(v string) *KaguyaConversationUpdate {
+	_u.mutation.SetChannelBindingID(v)
+	return _u
+}
+
+// SetNillableChannelBindingID sets the "channel_binding_id" field if the given value is not nil.
+func (_u *KaguyaConversationUpdate) SetNillableChannelBindingID(v *string) *KaguyaConversationUpdate {
+	if v != nil {
+		_u.SetChannelBindingID(*v)
+	}
+	return _u
+}
+
 // SetDisabledSkillNames sets the "disabled_skill_names" field.
 func (_u *KaguyaConversationUpdate) SetDisabledSkillNames(v []string) *KaguyaConversationUpdate {
 	_u.mutation.SetDisabledSkillNames(v)
@@ -591,6 +633,11 @@ func (_u *KaguyaConversationUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *KaguyaConversationUpdate) check() error {
+	if v, ok := _u.mutation.Source(); ok {
+		if err := kaguyaconversation.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.source": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.SkillRevision(); ok {
 		if err := kaguyaconversation.SkillRevisionValidator(v); err != nil {
 			return &ValidationError{Name: "skill_revision", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.skill_revision": %w`, err)}
@@ -690,6 +737,15 @@ func (_u *KaguyaConversationUpdate) sqlSave(ctx context.Context) (_node int, err
 	}
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(kaguyaconversation.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		_spec.SetField(kaguyaconversation.FieldSource, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ChannelKind(); ok {
+		_spec.SetField(kaguyaconversation.FieldChannelKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ChannelBindingID(); ok {
+		_spec.SetField(kaguyaconversation.FieldChannelBindingID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.DisabledSkillNames(); ok {
 		_spec.SetField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON, value)
@@ -962,6 +1018,48 @@ func (_u *KaguyaConversationUpdateOne) SetNillableDeletedAt(v *time.Time) *Kaguy
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *KaguyaConversationUpdateOne) ClearDeletedAt() *KaguyaConversationUpdateOne {
 	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetSource sets the "source" field.
+func (_u *KaguyaConversationUpdateOne) SetSource(v kaguyaconversation.Source) *KaguyaConversationUpdateOne {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_u *KaguyaConversationUpdateOne) SetNillableSource(v *kaguyaconversation.Source) *KaguyaConversationUpdateOne {
+	if v != nil {
+		_u.SetSource(*v)
+	}
+	return _u
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (_u *KaguyaConversationUpdateOne) SetChannelKind(v string) *KaguyaConversationUpdateOne {
+	_u.mutation.SetChannelKind(v)
+	return _u
+}
+
+// SetNillableChannelKind sets the "channel_kind" field if the given value is not nil.
+func (_u *KaguyaConversationUpdateOne) SetNillableChannelKind(v *string) *KaguyaConversationUpdateOne {
+	if v != nil {
+		_u.SetChannelKind(*v)
+	}
+	return _u
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (_u *KaguyaConversationUpdateOne) SetChannelBindingID(v string) *KaguyaConversationUpdateOne {
+	_u.mutation.SetChannelBindingID(v)
+	return _u
+}
+
+// SetNillableChannelBindingID sets the "channel_binding_id" field if the given value is not nil.
+func (_u *KaguyaConversationUpdateOne) SetNillableChannelBindingID(v *string) *KaguyaConversationUpdateOne {
+	if v != nil {
+		_u.SetChannelBindingID(*v)
+	}
 	return _u
 }
 
@@ -1510,6 +1608,11 @@ func (_u *KaguyaConversationUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *KaguyaConversationUpdateOne) check() error {
+	if v, ok := _u.mutation.Source(); ok {
+		if err := kaguyaconversation.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.source": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.SkillRevision(); ok {
 		if err := kaguyaconversation.SkillRevisionValidator(v); err != nil {
 			return &ValidationError{Name: "skill_revision", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.skill_revision": %w`, err)}
@@ -1626,6 +1729,15 @@ func (_u *KaguyaConversationUpdateOne) sqlSave(ctx context.Context) (_node *Kagu
 	}
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(kaguyaconversation.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		_spec.SetField(kaguyaconversation.FieldSource, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ChannelKind(); ok {
+		_spec.SetField(kaguyaconversation.FieldChannelKind, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ChannelBindingID(); ok {
+		_spec.SetField(kaguyaconversation.FieldChannelBindingID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.DisabledSkillNames(); ok {
 		_spec.SetField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON, value)

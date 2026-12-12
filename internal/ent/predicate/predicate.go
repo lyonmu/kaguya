@@ -9,6 +9,12 @@ import (
 // KaguyaApproval is the predicate function for kaguyaapproval builders.
 type KaguyaApproval func(*sql.Selector)
 
+// KaguyaChannelBinding is the predicate function for kaguyachannelbinding builders.
+type KaguyaChannelBinding func(*sql.Selector)
+
+// KaguyaChannelExchange is the predicate function for kaguyachannelexchange builders.
+type KaguyaChannelExchange func(*sql.Selector)
+
 // KaguyaChatBlock is the predicate function for kaguyachatblock builders.
 type KaguyaChatBlock func(*sql.Selector)
 
@@ -65,3 +71,9 @@ type KaguyaTaskUsage func(*sql.Selector)
 
 // KaguyaTitleJob is the predicate function for kaguyatitlejob builders.
 type KaguyaTitleJob func(*sql.Selector)
+
+// KaguyaWechatBinding is the predicate function for kaguyawechatbinding builders.
+type KaguyaWechatBinding func(*sql.Selector)
+
+// KaguyaWechatReply is the predicate function for kaguyawechatreply builders.
+type KaguyaWechatReply func(*sql.Selector)

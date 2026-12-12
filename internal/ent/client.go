@@ -16,6 +16,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaapproval"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
@@ -35,6 +37,8 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyasysteminfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyataskusage"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyatitlejob"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatreply"
 
 	stdsql "database/sql"
 )
@@ -46,6 +50,10 @@ type Client struct {
 	Schema *migrate.Schema
 	// KaguyaApproval is the client for interacting with the KaguyaApproval builders.
 	KaguyaApproval *KaguyaApprovalClient
+	// KaguyaChannelBinding is the client for interacting with the KaguyaChannelBinding builders.
+	KaguyaChannelBinding *KaguyaChannelBindingClient
+	// KaguyaChannelExchange is the client for interacting with the KaguyaChannelExchange builders.
+	KaguyaChannelExchange *KaguyaChannelExchangeClient
 	// KaguyaChatBlock is the client for interacting with the KaguyaChatBlock builders.
 	KaguyaChatBlock *KaguyaChatBlockClient
 	// KaguyaChatTurn is the client for interacting with the KaguyaChatTurn builders.
@@ -84,6 +92,10 @@ type Client struct {
 	KaguyaTaskUsage *KaguyaTaskUsageClient
 	// KaguyaTitleJob is the client for interacting with the KaguyaTitleJob builders.
 	KaguyaTitleJob *KaguyaTitleJobClient
+	// KaguyaWechatBinding is the client for interacting with the KaguyaWechatBinding builders.
+	KaguyaWechatBinding *KaguyaWechatBindingClient
+	// KaguyaWechatReply is the client for interacting with the KaguyaWechatReply builders.
+	KaguyaWechatReply *KaguyaWechatReplyClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -96,6 +108,8 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.KaguyaApproval = NewKaguyaApprovalClient(c.config)
+	c.KaguyaChannelBinding = NewKaguyaChannelBindingClient(c.config)
+	c.KaguyaChannelExchange = NewKaguyaChannelExchangeClient(c.config)
 	c.KaguyaChatBlock = NewKaguyaChatBlockClient(c.config)
 	c.KaguyaChatTurn = NewKaguyaChatTurnClient(c.config)
 	c.KaguyaConversation = NewKaguyaConversationClient(c.config)
@@ -115,6 +129,8 @@ func (c *Client) init() {
 	c.KaguyaSystemInfo = NewKaguyaSystemInfoClient(c.config)
 	c.KaguyaTaskUsage = NewKaguyaTaskUsageClient(c.config)
 	c.KaguyaTitleJob = NewKaguyaTitleJobClient(c.config)
+	c.KaguyaWechatBinding = NewKaguyaWechatBindingClient(c.config)
+	c.KaguyaWechatReply = NewKaguyaWechatReplyClient(c.config)
 }
 
 type (
@@ -208,6 +224,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ctx:                   ctx,
 		config:                cfg,
 		KaguyaApproval:        NewKaguyaApprovalClient(cfg),
+		KaguyaChannelBinding:  NewKaguyaChannelBindingClient(cfg),
+		KaguyaChannelExchange: NewKaguyaChannelExchangeClient(cfg),
 		KaguyaChatBlock:       NewKaguyaChatBlockClient(cfg),
 		KaguyaChatTurn:        NewKaguyaChatTurnClient(cfg),
 		KaguyaConversation:    NewKaguyaConversationClient(cfg),
@@ -227,6 +245,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		KaguyaSystemInfo:      NewKaguyaSystemInfoClient(cfg),
 		KaguyaTaskUsage:       NewKaguyaTaskUsageClient(cfg),
 		KaguyaTitleJob:        NewKaguyaTitleJobClient(cfg),
+		KaguyaWechatBinding:   NewKaguyaWechatBindingClient(cfg),
+		KaguyaWechatReply:     NewKaguyaWechatReplyClient(cfg),
 	}, nil
 }
 
@@ -247,6 +267,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ctx:                   ctx,
 		config:                cfg,
 		KaguyaApproval:        NewKaguyaApprovalClient(cfg),
+		KaguyaChannelBinding:  NewKaguyaChannelBindingClient(cfg),
+		KaguyaChannelExchange: NewKaguyaChannelExchangeClient(cfg),
 		KaguyaChatBlock:       NewKaguyaChatBlockClient(cfg),
 		KaguyaChatTurn:        NewKaguyaChatTurnClient(cfg),
 		KaguyaConversation:    NewKaguyaConversationClient(cfg),
@@ -266,6 +288,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		KaguyaSystemInfo:      NewKaguyaSystemInfoClient(cfg),
 		KaguyaTaskUsage:       NewKaguyaTaskUsageClient(cfg),
 		KaguyaTitleJob:        NewKaguyaTitleJobClient(cfg),
+		KaguyaWechatBinding:   NewKaguyaWechatBindingClient(cfg),
+		KaguyaWechatReply:     NewKaguyaWechatReplyClient(cfg),
 	}, nil
 }
 
@@ -295,12 +319,14 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.KaguyaApproval, c.KaguyaChatBlock, c.KaguyaChatTurn, c.KaguyaConversation,
-		c.KaguyaMCPServer, c.KaguyaMemoryAttempt, c.KaguyaMemoryEvidence,
-		c.KaguyaMemoryJob, c.KaguyaMemoryLink, c.KaguyaMemoryPage,
-		c.KaguyaMemoryRevision, c.KaguyaMemorySearchDoc, c.KaguyaMemorySource,
-		c.KaguyaModelsInfo, c.KaguyaProject, c.KaguyaProviderInfo, c.KaguyaSkillState,
-		c.KaguyaSystemInfo, c.KaguyaTaskUsage, c.KaguyaTitleJob,
+		c.KaguyaApproval, c.KaguyaChannelBinding, c.KaguyaChannelExchange,
+		c.KaguyaChatBlock, c.KaguyaChatTurn, c.KaguyaConversation, c.KaguyaMCPServer,
+		c.KaguyaMemoryAttempt, c.KaguyaMemoryEvidence, c.KaguyaMemoryJob,
+		c.KaguyaMemoryLink, c.KaguyaMemoryPage, c.KaguyaMemoryRevision,
+		c.KaguyaMemorySearchDoc, c.KaguyaMemorySource, c.KaguyaModelsInfo,
+		c.KaguyaProject, c.KaguyaProviderInfo, c.KaguyaSkillState, c.KaguyaSystemInfo,
+		c.KaguyaTaskUsage, c.KaguyaTitleJob, c.KaguyaWechatBinding,
+		c.KaguyaWechatReply,
 	} {
 		n.Use(hooks...)
 	}
@@ -310,12 +336,14 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.KaguyaApproval, c.KaguyaChatBlock, c.KaguyaChatTurn, c.KaguyaConversation,
-		c.KaguyaMCPServer, c.KaguyaMemoryAttempt, c.KaguyaMemoryEvidence,
-		c.KaguyaMemoryJob, c.KaguyaMemoryLink, c.KaguyaMemoryPage,
-		c.KaguyaMemoryRevision, c.KaguyaMemorySearchDoc, c.KaguyaMemorySource,
-		c.KaguyaModelsInfo, c.KaguyaProject, c.KaguyaProviderInfo, c.KaguyaSkillState,
-		c.KaguyaSystemInfo, c.KaguyaTaskUsage, c.KaguyaTitleJob,
+		c.KaguyaApproval, c.KaguyaChannelBinding, c.KaguyaChannelExchange,
+		c.KaguyaChatBlock, c.KaguyaChatTurn, c.KaguyaConversation, c.KaguyaMCPServer,
+		c.KaguyaMemoryAttempt, c.KaguyaMemoryEvidence, c.KaguyaMemoryJob,
+		c.KaguyaMemoryLink, c.KaguyaMemoryPage, c.KaguyaMemoryRevision,
+		c.KaguyaMemorySearchDoc, c.KaguyaMemorySource, c.KaguyaModelsInfo,
+		c.KaguyaProject, c.KaguyaProviderInfo, c.KaguyaSkillState, c.KaguyaSystemInfo,
+		c.KaguyaTaskUsage, c.KaguyaTitleJob, c.KaguyaWechatBinding,
+		c.KaguyaWechatReply,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -326,6 +354,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *KaguyaApprovalMutation:
 		return c.KaguyaApproval.mutate(ctx, m)
+	case *KaguyaChannelBindingMutation:
+		return c.KaguyaChannelBinding.mutate(ctx, m)
+	case *KaguyaChannelExchangeMutation:
+		return c.KaguyaChannelExchange.mutate(ctx, m)
 	case *KaguyaChatBlockMutation:
 		return c.KaguyaChatBlock.mutate(ctx, m)
 	case *KaguyaChatTurnMutation:
@@ -364,6 +396,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.KaguyaTaskUsage.mutate(ctx, m)
 	case *KaguyaTitleJobMutation:
 		return c.KaguyaTitleJob.mutate(ctx, m)
+	case *KaguyaWechatBindingMutation:
+		return c.KaguyaWechatBinding.mutate(ctx, m)
+	case *KaguyaWechatReplyMutation:
+		return c.KaguyaWechatReply.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -500,6 +536,274 @@ func (c *KaguyaApprovalClient) mutate(ctx context.Context, m *KaguyaApprovalMuta
 		return (&KaguyaApprovalDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown KaguyaApproval mutation op: %q", m.Op())
+	}
+}
+
+// KaguyaChannelBindingClient is a client for the KaguyaChannelBinding schema.
+type KaguyaChannelBindingClient struct {
+	config
+}
+
+// NewKaguyaChannelBindingClient returns a client for the KaguyaChannelBinding from the given config.
+func NewKaguyaChannelBindingClient(c config) *KaguyaChannelBindingClient {
+	return &KaguyaChannelBindingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `kaguyachannelbinding.Hooks(f(g(h())))`.
+func (c *KaguyaChannelBindingClient) Use(hooks ...Hook) {
+	c.hooks.KaguyaChannelBinding = append(c.hooks.KaguyaChannelBinding, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `kaguyachannelbinding.Intercept(f(g(h())))`.
+func (c *KaguyaChannelBindingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.KaguyaChannelBinding = append(c.inters.KaguyaChannelBinding, interceptors...)
+}
+
+// Create returns a builder for creating a KaguyaChannelBinding entity.
+func (c *KaguyaChannelBindingClient) Create() *KaguyaChannelBindingCreate {
+	mutation := newKaguyaChannelBindingMutation(c.config, OpCreate)
+	return &KaguyaChannelBindingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of KaguyaChannelBinding entities.
+func (c *KaguyaChannelBindingClient) CreateBulk(builders ...*KaguyaChannelBindingCreate) *KaguyaChannelBindingCreateBulk {
+	return &KaguyaChannelBindingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KaguyaChannelBindingClient) MapCreateBulk(slice any, setFunc func(*KaguyaChannelBindingCreate, int)) *KaguyaChannelBindingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KaguyaChannelBindingCreateBulk{err: fmt.Errorf("calling to KaguyaChannelBindingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KaguyaChannelBindingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KaguyaChannelBindingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for KaguyaChannelBinding.
+func (c *KaguyaChannelBindingClient) Update() *KaguyaChannelBindingUpdate {
+	mutation := newKaguyaChannelBindingMutation(c.config, OpUpdate)
+	return &KaguyaChannelBindingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KaguyaChannelBindingClient) UpdateOne(_m *KaguyaChannelBinding) *KaguyaChannelBindingUpdateOne {
+	mutation := newKaguyaChannelBindingMutation(c.config, OpUpdateOne, withKaguyaChannelBinding(_m))
+	return &KaguyaChannelBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KaguyaChannelBindingClient) UpdateOneID(id string) *KaguyaChannelBindingUpdateOne {
+	mutation := newKaguyaChannelBindingMutation(c.config, OpUpdateOne, withKaguyaChannelBindingID(id))
+	return &KaguyaChannelBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for KaguyaChannelBinding.
+func (c *KaguyaChannelBindingClient) Delete() *KaguyaChannelBindingDelete {
+	mutation := newKaguyaChannelBindingMutation(c.config, OpDelete)
+	return &KaguyaChannelBindingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KaguyaChannelBindingClient) DeleteOne(_m *KaguyaChannelBinding) *KaguyaChannelBindingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KaguyaChannelBindingClient) DeleteOneID(id string) *KaguyaChannelBindingDeleteOne {
+	builder := c.Delete().Where(kaguyachannelbinding.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KaguyaChannelBindingDeleteOne{builder}
+}
+
+// Query returns a query builder for KaguyaChannelBinding.
+func (c *KaguyaChannelBindingClient) Query() *KaguyaChannelBindingQuery {
+	return &KaguyaChannelBindingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKaguyaChannelBinding},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a KaguyaChannelBinding entity by its id.
+func (c *KaguyaChannelBindingClient) Get(ctx context.Context, id string) (*KaguyaChannelBinding, error) {
+	return c.Query().Where(kaguyachannelbinding.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KaguyaChannelBindingClient) GetX(ctx context.Context, id string) *KaguyaChannelBinding {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *KaguyaChannelBindingClient) Hooks() []Hook {
+	hooks := c.hooks.KaguyaChannelBinding
+	return append(hooks[:len(hooks):len(hooks)], kaguyachannelbinding.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *KaguyaChannelBindingClient) Interceptors() []Interceptor {
+	return c.inters.KaguyaChannelBinding
+}
+
+func (c *KaguyaChannelBindingClient) mutate(ctx context.Context, m *KaguyaChannelBindingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KaguyaChannelBindingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KaguyaChannelBindingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KaguyaChannelBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KaguyaChannelBindingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown KaguyaChannelBinding mutation op: %q", m.Op())
+	}
+}
+
+// KaguyaChannelExchangeClient is a client for the KaguyaChannelExchange schema.
+type KaguyaChannelExchangeClient struct {
+	config
+}
+
+// NewKaguyaChannelExchangeClient returns a client for the KaguyaChannelExchange from the given config.
+func NewKaguyaChannelExchangeClient(c config) *KaguyaChannelExchangeClient {
+	return &KaguyaChannelExchangeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `kaguyachannelexchange.Hooks(f(g(h())))`.
+func (c *KaguyaChannelExchangeClient) Use(hooks ...Hook) {
+	c.hooks.KaguyaChannelExchange = append(c.hooks.KaguyaChannelExchange, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `kaguyachannelexchange.Intercept(f(g(h())))`.
+func (c *KaguyaChannelExchangeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.KaguyaChannelExchange = append(c.inters.KaguyaChannelExchange, interceptors...)
+}
+
+// Create returns a builder for creating a KaguyaChannelExchange entity.
+func (c *KaguyaChannelExchangeClient) Create() *KaguyaChannelExchangeCreate {
+	mutation := newKaguyaChannelExchangeMutation(c.config, OpCreate)
+	return &KaguyaChannelExchangeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of KaguyaChannelExchange entities.
+func (c *KaguyaChannelExchangeClient) CreateBulk(builders ...*KaguyaChannelExchangeCreate) *KaguyaChannelExchangeCreateBulk {
+	return &KaguyaChannelExchangeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KaguyaChannelExchangeClient) MapCreateBulk(slice any, setFunc func(*KaguyaChannelExchangeCreate, int)) *KaguyaChannelExchangeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KaguyaChannelExchangeCreateBulk{err: fmt.Errorf("calling to KaguyaChannelExchangeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KaguyaChannelExchangeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KaguyaChannelExchangeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for KaguyaChannelExchange.
+func (c *KaguyaChannelExchangeClient) Update() *KaguyaChannelExchangeUpdate {
+	mutation := newKaguyaChannelExchangeMutation(c.config, OpUpdate)
+	return &KaguyaChannelExchangeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KaguyaChannelExchangeClient) UpdateOne(_m *KaguyaChannelExchange) *KaguyaChannelExchangeUpdateOne {
+	mutation := newKaguyaChannelExchangeMutation(c.config, OpUpdateOne, withKaguyaChannelExchange(_m))
+	return &KaguyaChannelExchangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KaguyaChannelExchangeClient) UpdateOneID(id string) *KaguyaChannelExchangeUpdateOne {
+	mutation := newKaguyaChannelExchangeMutation(c.config, OpUpdateOne, withKaguyaChannelExchangeID(id))
+	return &KaguyaChannelExchangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for KaguyaChannelExchange.
+func (c *KaguyaChannelExchangeClient) Delete() *KaguyaChannelExchangeDelete {
+	mutation := newKaguyaChannelExchangeMutation(c.config, OpDelete)
+	return &KaguyaChannelExchangeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KaguyaChannelExchangeClient) DeleteOne(_m *KaguyaChannelExchange) *KaguyaChannelExchangeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KaguyaChannelExchangeClient) DeleteOneID(id string) *KaguyaChannelExchangeDeleteOne {
+	builder := c.Delete().Where(kaguyachannelexchange.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KaguyaChannelExchangeDeleteOne{builder}
+}
+
+// Query returns a query builder for KaguyaChannelExchange.
+func (c *KaguyaChannelExchangeClient) Query() *KaguyaChannelExchangeQuery {
+	return &KaguyaChannelExchangeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKaguyaChannelExchange},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a KaguyaChannelExchange entity by its id.
+func (c *KaguyaChannelExchangeClient) Get(ctx context.Context, id string) (*KaguyaChannelExchange, error) {
+	return c.Query().Where(kaguyachannelexchange.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KaguyaChannelExchangeClient) GetX(ctx context.Context, id string) *KaguyaChannelExchange {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *KaguyaChannelExchangeClient) Hooks() []Hook {
+	hooks := c.hooks.KaguyaChannelExchange
+	return append(hooks[:len(hooks):len(hooks)], kaguyachannelexchange.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *KaguyaChannelExchangeClient) Interceptors() []Interceptor {
+	return c.inters.KaguyaChannelExchange
+}
+
+func (c *KaguyaChannelExchangeClient) mutate(ctx context.Context, m *KaguyaChannelExchangeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KaguyaChannelExchangeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KaguyaChannelExchangeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KaguyaChannelExchangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KaguyaChannelExchangeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown KaguyaChannelExchange mutation op: %q", m.Op())
 	}
 }
 
@@ -3207,23 +3511,293 @@ func (c *KaguyaTitleJobClient) mutate(ctx context.Context, m *KaguyaTitleJobMuta
 	}
 }
 
+// KaguyaWechatBindingClient is a client for the KaguyaWechatBinding schema.
+type KaguyaWechatBindingClient struct {
+	config
+}
+
+// NewKaguyaWechatBindingClient returns a client for the KaguyaWechatBinding from the given config.
+func NewKaguyaWechatBindingClient(c config) *KaguyaWechatBindingClient {
+	return &KaguyaWechatBindingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `kaguyawechatbinding.Hooks(f(g(h())))`.
+func (c *KaguyaWechatBindingClient) Use(hooks ...Hook) {
+	c.hooks.KaguyaWechatBinding = append(c.hooks.KaguyaWechatBinding, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `kaguyawechatbinding.Intercept(f(g(h())))`.
+func (c *KaguyaWechatBindingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.KaguyaWechatBinding = append(c.inters.KaguyaWechatBinding, interceptors...)
+}
+
+// Create returns a builder for creating a KaguyaWechatBinding entity.
+func (c *KaguyaWechatBindingClient) Create() *KaguyaWechatBindingCreate {
+	mutation := newKaguyaWechatBindingMutation(c.config, OpCreate)
+	return &KaguyaWechatBindingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of KaguyaWechatBinding entities.
+func (c *KaguyaWechatBindingClient) CreateBulk(builders ...*KaguyaWechatBindingCreate) *KaguyaWechatBindingCreateBulk {
+	return &KaguyaWechatBindingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KaguyaWechatBindingClient) MapCreateBulk(slice any, setFunc func(*KaguyaWechatBindingCreate, int)) *KaguyaWechatBindingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KaguyaWechatBindingCreateBulk{err: fmt.Errorf("calling to KaguyaWechatBindingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KaguyaWechatBindingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KaguyaWechatBindingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for KaguyaWechatBinding.
+func (c *KaguyaWechatBindingClient) Update() *KaguyaWechatBindingUpdate {
+	mutation := newKaguyaWechatBindingMutation(c.config, OpUpdate)
+	return &KaguyaWechatBindingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KaguyaWechatBindingClient) UpdateOne(_m *KaguyaWechatBinding) *KaguyaWechatBindingUpdateOne {
+	mutation := newKaguyaWechatBindingMutation(c.config, OpUpdateOne, withKaguyaWechatBinding(_m))
+	return &KaguyaWechatBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KaguyaWechatBindingClient) UpdateOneID(id string) *KaguyaWechatBindingUpdateOne {
+	mutation := newKaguyaWechatBindingMutation(c.config, OpUpdateOne, withKaguyaWechatBindingID(id))
+	return &KaguyaWechatBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for KaguyaWechatBinding.
+func (c *KaguyaWechatBindingClient) Delete() *KaguyaWechatBindingDelete {
+	mutation := newKaguyaWechatBindingMutation(c.config, OpDelete)
+	return &KaguyaWechatBindingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KaguyaWechatBindingClient) DeleteOne(_m *KaguyaWechatBinding) *KaguyaWechatBindingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KaguyaWechatBindingClient) DeleteOneID(id string) *KaguyaWechatBindingDeleteOne {
+	builder := c.Delete().Where(kaguyawechatbinding.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KaguyaWechatBindingDeleteOne{builder}
+}
+
+// Query returns a query builder for KaguyaWechatBinding.
+func (c *KaguyaWechatBindingClient) Query() *KaguyaWechatBindingQuery {
+	return &KaguyaWechatBindingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKaguyaWechatBinding},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a KaguyaWechatBinding entity by its id.
+func (c *KaguyaWechatBindingClient) Get(ctx context.Context, id string) (*KaguyaWechatBinding, error) {
+	return c.Query().Where(kaguyawechatbinding.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KaguyaWechatBindingClient) GetX(ctx context.Context, id string) *KaguyaWechatBinding {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *KaguyaWechatBindingClient) Hooks() []Hook {
+	hooks := c.hooks.KaguyaWechatBinding
+	return append(hooks[:len(hooks):len(hooks)], kaguyawechatbinding.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *KaguyaWechatBindingClient) Interceptors() []Interceptor {
+	return c.inters.KaguyaWechatBinding
+}
+
+func (c *KaguyaWechatBindingClient) mutate(ctx context.Context, m *KaguyaWechatBindingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KaguyaWechatBindingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KaguyaWechatBindingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KaguyaWechatBindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KaguyaWechatBindingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown KaguyaWechatBinding mutation op: %q", m.Op())
+	}
+}
+
+// KaguyaWechatReplyClient is a client for the KaguyaWechatReply schema.
+type KaguyaWechatReplyClient struct {
+	config
+}
+
+// NewKaguyaWechatReplyClient returns a client for the KaguyaWechatReply from the given config.
+func NewKaguyaWechatReplyClient(c config) *KaguyaWechatReplyClient {
+	return &KaguyaWechatReplyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `kaguyawechatreply.Hooks(f(g(h())))`.
+func (c *KaguyaWechatReplyClient) Use(hooks ...Hook) {
+	c.hooks.KaguyaWechatReply = append(c.hooks.KaguyaWechatReply, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `kaguyawechatreply.Intercept(f(g(h())))`.
+func (c *KaguyaWechatReplyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.KaguyaWechatReply = append(c.inters.KaguyaWechatReply, interceptors...)
+}
+
+// Create returns a builder for creating a KaguyaWechatReply entity.
+func (c *KaguyaWechatReplyClient) Create() *KaguyaWechatReplyCreate {
+	mutation := newKaguyaWechatReplyMutation(c.config, OpCreate)
+	return &KaguyaWechatReplyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of KaguyaWechatReply entities.
+func (c *KaguyaWechatReplyClient) CreateBulk(builders ...*KaguyaWechatReplyCreate) *KaguyaWechatReplyCreateBulk {
+	return &KaguyaWechatReplyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KaguyaWechatReplyClient) MapCreateBulk(slice any, setFunc func(*KaguyaWechatReplyCreate, int)) *KaguyaWechatReplyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KaguyaWechatReplyCreateBulk{err: fmt.Errorf("calling to KaguyaWechatReplyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KaguyaWechatReplyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KaguyaWechatReplyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for KaguyaWechatReply.
+func (c *KaguyaWechatReplyClient) Update() *KaguyaWechatReplyUpdate {
+	mutation := newKaguyaWechatReplyMutation(c.config, OpUpdate)
+	return &KaguyaWechatReplyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KaguyaWechatReplyClient) UpdateOne(_m *KaguyaWechatReply) *KaguyaWechatReplyUpdateOne {
+	mutation := newKaguyaWechatReplyMutation(c.config, OpUpdateOne, withKaguyaWechatReply(_m))
+	return &KaguyaWechatReplyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KaguyaWechatReplyClient) UpdateOneID(id string) *KaguyaWechatReplyUpdateOne {
+	mutation := newKaguyaWechatReplyMutation(c.config, OpUpdateOne, withKaguyaWechatReplyID(id))
+	return &KaguyaWechatReplyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for KaguyaWechatReply.
+func (c *KaguyaWechatReplyClient) Delete() *KaguyaWechatReplyDelete {
+	mutation := newKaguyaWechatReplyMutation(c.config, OpDelete)
+	return &KaguyaWechatReplyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KaguyaWechatReplyClient) DeleteOne(_m *KaguyaWechatReply) *KaguyaWechatReplyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KaguyaWechatReplyClient) DeleteOneID(id string) *KaguyaWechatReplyDeleteOne {
+	builder := c.Delete().Where(kaguyawechatreply.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KaguyaWechatReplyDeleteOne{builder}
+}
+
+// Query returns a query builder for KaguyaWechatReply.
+func (c *KaguyaWechatReplyClient) Query() *KaguyaWechatReplyQuery {
+	return &KaguyaWechatReplyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKaguyaWechatReply},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a KaguyaWechatReply entity by its id.
+func (c *KaguyaWechatReplyClient) Get(ctx context.Context, id string) (*KaguyaWechatReply, error) {
+	return c.Query().Where(kaguyawechatreply.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KaguyaWechatReplyClient) GetX(ctx context.Context, id string) *KaguyaWechatReply {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *KaguyaWechatReplyClient) Hooks() []Hook {
+	hooks := c.hooks.KaguyaWechatReply
+	return append(hooks[:len(hooks):len(hooks)], kaguyawechatreply.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *KaguyaWechatReplyClient) Interceptors() []Interceptor {
+	return c.inters.KaguyaWechatReply
+}
+
+func (c *KaguyaWechatReplyClient) mutate(ctx context.Context, m *KaguyaWechatReplyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KaguyaWechatReplyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KaguyaWechatReplyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KaguyaWechatReplyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KaguyaWechatReplyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown KaguyaWechatReply mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		KaguyaApproval, KaguyaChatBlock, KaguyaChatTurn, KaguyaConversation,
-		KaguyaMCPServer, KaguyaMemoryAttempt, KaguyaMemoryEvidence, KaguyaMemoryJob,
-		KaguyaMemoryLink, KaguyaMemoryPage, KaguyaMemoryRevision,
-		KaguyaMemorySearchDoc, KaguyaMemorySource, KaguyaModelsInfo, KaguyaProject,
-		KaguyaProviderInfo, KaguyaSkillState, KaguyaSystemInfo, KaguyaTaskUsage,
-		KaguyaTitleJob []ent.Hook
+		KaguyaApproval, KaguyaChannelBinding, KaguyaChannelExchange, KaguyaChatBlock,
+		KaguyaChatTurn, KaguyaConversation, KaguyaMCPServer, KaguyaMemoryAttempt,
+		KaguyaMemoryEvidence, KaguyaMemoryJob, KaguyaMemoryLink, KaguyaMemoryPage,
+		KaguyaMemoryRevision, KaguyaMemorySearchDoc, KaguyaMemorySource,
+		KaguyaModelsInfo, KaguyaProject, KaguyaProviderInfo, KaguyaSkillState,
+		KaguyaSystemInfo, KaguyaTaskUsage, KaguyaTitleJob, KaguyaWechatBinding,
+		KaguyaWechatReply []ent.Hook
 	}
 	inters struct {
-		KaguyaApproval, KaguyaChatBlock, KaguyaChatTurn, KaguyaConversation,
-		KaguyaMCPServer, KaguyaMemoryAttempt, KaguyaMemoryEvidence, KaguyaMemoryJob,
-		KaguyaMemoryLink, KaguyaMemoryPage, KaguyaMemoryRevision,
-		KaguyaMemorySearchDoc, KaguyaMemorySource, KaguyaModelsInfo, KaguyaProject,
-		KaguyaProviderInfo, KaguyaSkillState, KaguyaSystemInfo, KaguyaTaskUsage,
-		KaguyaTitleJob []ent.Interceptor
+		KaguyaApproval, KaguyaChannelBinding, KaguyaChannelExchange, KaguyaChatBlock,
+		KaguyaChatTurn, KaguyaConversation, KaguyaMCPServer, KaguyaMemoryAttempt,
+		KaguyaMemoryEvidence, KaguyaMemoryJob, KaguyaMemoryLink, KaguyaMemoryPage,
+		KaguyaMemoryRevision, KaguyaMemorySearchDoc, KaguyaMemorySource,
+		KaguyaModelsInfo, KaguyaProject, KaguyaProviderInfo, KaguyaSkillState,
+		KaguyaSystemInfo, KaguyaTaskUsage, KaguyaTitleJob, KaguyaWechatBinding,
+		KaguyaWechatReply []ent.Interceptor
 	}
 )
 

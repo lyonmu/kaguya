@@ -17,6 +17,8 @@ import (
 	"github.com/lyonmu/kaguya/internal/dto/chat"
 	"github.com/lyonmu/kaguya/internal/dto/memory"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaapproval"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
@@ -36,6 +38,8 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyasysteminfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyataskusage"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyatitlejob"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatreply"
 	"github.com/lyonmu/kaguya/internal/ent/predicate"
 )
 
@@ -49,6 +53,8 @@ const (
 
 	// Node types.
 	TypeKaguyaApproval        = "KaguyaApproval"
+	TypeKaguyaChannelBinding  = "KaguyaChannelBinding"
+	TypeKaguyaChannelExchange = "KaguyaChannelExchange"
 	TypeKaguyaChatBlock       = "KaguyaChatBlock"
 	TypeKaguyaChatTurn        = "KaguyaChatTurn"
 	TypeKaguyaConversation    = "KaguyaConversation"
@@ -68,6 +74,8 @@ const (
 	TypeKaguyaSystemInfo      = "KaguyaSystemInfo"
 	TypeKaguyaTaskUsage       = "KaguyaTaskUsage"
 	TypeKaguyaTitleJob        = "KaguyaTitleJob"
+	TypeKaguyaWechatBinding   = "KaguyaWechatBinding"
+	TypeKaguyaWechatReply     = "KaguyaWechatReply"
 )
 
 // KaguyaApprovalMutation represents an operation that mutates the KaguyaApproval nodes in the graph.
@@ -1580,6 +1588,3051 @@ func (m *KaguyaApprovalMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown KaguyaApproval edge %s", name)
 }
 
+// KaguyaChannelBindingMutation represents an operation that mutates the KaguyaChannelBinding nodes in the graph.
+type KaguyaChannelBindingMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *string
+	created_at             *time.Time
+	updated_at             *time.Time
+	deleted_at             *time.Time
+	kind                   *string
+	account_hint           *string
+	model_record_id        *string
+	conversation_id        *string
+	auto_connect           *bool
+	manual_pause           *bool
+	auth_expired           *bool
+	last_error_code        *string
+	credential_revision    *int64
+	addcredential_revision *int64
+	generation             *int64
+	addgeneration          *int64
+	revision               *int64
+	addrevision            *int64
+	session_revision       *int64
+	addsession_revision    *int64
+	next_ordinal           *int64
+	addnext_ordinal        *int64
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*KaguyaChannelBinding, error)
+	predicates             []predicate.KaguyaChannelBinding
+}
+
+var _ ent.Mutation = (*KaguyaChannelBindingMutation)(nil)
+
+// kaguyachannelbindingOption allows management of the mutation configuration using functional options.
+type kaguyachannelbindingOption func(*KaguyaChannelBindingMutation)
+
+// newKaguyaChannelBindingMutation creates new mutation for the KaguyaChannelBinding entity.
+func newKaguyaChannelBindingMutation(c config, op Op, opts ...kaguyachannelbindingOption) *KaguyaChannelBindingMutation {
+	m := &KaguyaChannelBindingMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKaguyaChannelBinding,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKaguyaChannelBindingID sets the ID field of the mutation.
+func withKaguyaChannelBindingID(id string) kaguyachannelbindingOption {
+	return func(m *KaguyaChannelBindingMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KaguyaChannelBinding
+		)
+		m.oldValue = func(ctx context.Context) (*KaguyaChannelBinding, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KaguyaChannelBinding.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKaguyaChannelBinding sets the old KaguyaChannelBinding of the mutation.
+func withKaguyaChannelBinding(node *KaguyaChannelBinding) kaguyachannelbindingOption {
+	return func(m *KaguyaChannelBindingMutation) {
+		m.oldValue = func(context.Context) (*KaguyaChannelBinding, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KaguyaChannelBindingMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KaguyaChannelBindingMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KaguyaChannelBinding entities.
+func (m *KaguyaChannelBindingMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KaguyaChannelBindingMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KaguyaChannelBindingMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KaguyaChannelBinding.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KaguyaChannelBindingMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KaguyaChannelBindingMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KaguyaChannelBindingMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KaguyaChannelBindingMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KaguyaChannelBindingMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KaguyaChannelBindingMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *KaguyaChannelBindingMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *KaguyaChannelBindingMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *KaguyaChannelBindingMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[kaguyachannelbinding.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *KaguyaChannelBindingMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[kaguyachannelbinding.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *KaguyaChannelBindingMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, kaguyachannelbinding.FieldDeletedAt)
+}
+
+// SetKind sets the "kind" field.
+func (m *KaguyaChannelBindingMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *KaguyaChannelBindingMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *KaguyaChannelBindingMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetAccountHint sets the "account_hint" field.
+func (m *KaguyaChannelBindingMutation) SetAccountHint(s string) {
+	m.account_hint = &s
+}
+
+// AccountHint returns the value of the "account_hint" field in the mutation.
+func (m *KaguyaChannelBindingMutation) AccountHint() (r string, exists bool) {
+	v := m.account_hint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountHint returns the old "account_hint" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldAccountHint(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountHint is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountHint requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountHint: %w", err)
+	}
+	return oldValue.AccountHint, nil
+}
+
+// ResetAccountHint resets all changes to the "account_hint" field.
+func (m *KaguyaChannelBindingMutation) ResetAccountHint() {
+	m.account_hint = nil
+}
+
+// SetModelRecordID sets the "model_record_id" field.
+func (m *KaguyaChannelBindingMutation) SetModelRecordID(s string) {
+	m.model_record_id = &s
+}
+
+// ModelRecordID returns the value of the "model_record_id" field in the mutation.
+func (m *KaguyaChannelBindingMutation) ModelRecordID() (r string, exists bool) {
+	v := m.model_record_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelRecordID returns the old "model_record_id" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldModelRecordID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelRecordID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelRecordID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelRecordID: %w", err)
+	}
+	return oldValue.ModelRecordID, nil
+}
+
+// ResetModelRecordID resets all changes to the "model_record_id" field.
+func (m *KaguyaChannelBindingMutation) ResetModelRecordID() {
+	m.model_record_id = nil
+}
+
+// SetConversationID sets the "conversation_id" field.
+func (m *KaguyaChannelBindingMutation) SetConversationID(s string) {
+	m.conversation_id = &s
+}
+
+// ConversationID returns the value of the "conversation_id" field in the mutation.
+func (m *KaguyaChannelBindingMutation) ConversationID() (r string, exists bool) {
+	v := m.conversation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConversationID returns the old "conversation_id" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldConversationID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConversationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConversationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConversationID: %w", err)
+	}
+	return oldValue.ConversationID, nil
+}
+
+// ResetConversationID resets all changes to the "conversation_id" field.
+func (m *KaguyaChannelBindingMutation) ResetConversationID() {
+	m.conversation_id = nil
+}
+
+// SetAutoConnect sets the "auto_connect" field.
+func (m *KaguyaChannelBindingMutation) SetAutoConnect(b bool) {
+	m.auto_connect = &b
+}
+
+// AutoConnect returns the value of the "auto_connect" field in the mutation.
+func (m *KaguyaChannelBindingMutation) AutoConnect() (r bool, exists bool) {
+	v := m.auto_connect
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutoConnect returns the old "auto_connect" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldAutoConnect(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutoConnect is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutoConnect requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutoConnect: %w", err)
+	}
+	return oldValue.AutoConnect, nil
+}
+
+// ResetAutoConnect resets all changes to the "auto_connect" field.
+func (m *KaguyaChannelBindingMutation) ResetAutoConnect() {
+	m.auto_connect = nil
+}
+
+// SetManualPause sets the "manual_pause" field.
+func (m *KaguyaChannelBindingMutation) SetManualPause(b bool) {
+	m.manual_pause = &b
+}
+
+// ManualPause returns the value of the "manual_pause" field in the mutation.
+func (m *KaguyaChannelBindingMutation) ManualPause() (r bool, exists bool) {
+	v := m.manual_pause
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldManualPause returns the old "manual_pause" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldManualPause(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldManualPause is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldManualPause requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldManualPause: %w", err)
+	}
+	return oldValue.ManualPause, nil
+}
+
+// ResetManualPause resets all changes to the "manual_pause" field.
+func (m *KaguyaChannelBindingMutation) ResetManualPause() {
+	m.manual_pause = nil
+}
+
+// SetAuthExpired sets the "auth_expired" field.
+func (m *KaguyaChannelBindingMutation) SetAuthExpired(b bool) {
+	m.auth_expired = &b
+}
+
+// AuthExpired returns the value of the "auth_expired" field in the mutation.
+func (m *KaguyaChannelBindingMutation) AuthExpired() (r bool, exists bool) {
+	v := m.auth_expired
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthExpired returns the old "auth_expired" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldAuthExpired(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthExpired is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthExpired requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthExpired: %w", err)
+	}
+	return oldValue.AuthExpired, nil
+}
+
+// ResetAuthExpired resets all changes to the "auth_expired" field.
+func (m *KaguyaChannelBindingMutation) ResetAuthExpired() {
+	m.auth_expired = nil
+}
+
+// SetLastErrorCode sets the "last_error_code" field.
+func (m *KaguyaChannelBindingMutation) SetLastErrorCode(s string) {
+	m.last_error_code = &s
+}
+
+// LastErrorCode returns the value of the "last_error_code" field in the mutation.
+func (m *KaguyaChannelBindingMutation) LastErrorCode() (r string, exists bool) {
+	v := m.last_error_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastErrorCode returns the old "last_error_code" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldLastErrorCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastErrorCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastErrorCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastErrorCode: %w", err)
+	}
+	return oldValue.LastErrorCode, nil
+}
+
+// ResetLastErrorCode resets all changes to the "last_error_code" field.
+func (m *KaguyaChannelBindingMutation) ResetLastErrorCode() {
+	m.last_error_code = nil
+}
+
+// SetCredentialRevision sets the "credential_revision" field.
+func (m *KaguyaChannelBindingMutation) SetCredentialRevision(i int64) {
+	m.credential_revision = &i
+	m.addcredential_revision = nil
+}
+
+// CredentialRevision returns the value of the "credential_revision" field in the mutation.
+func (m *KaguyaChannelBindingMutation) CredentialRevision() (r int64, exists bool) {
+	v := m.credential_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCredentialRevision returns the old "credential_revision" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldCredentialRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCredentialRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCredentialRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCredentialRevision: %w", err)
+	}
+	return oldValue.CredentialRevision, nil
+}
+
+// AddCredentialRevision adds i to the "credential_revision" field.
+func (m *KaguyaChannelBindingMutation) AddCredentialRevision(i int64) {
+	if m.addcredential_revision != nil {
+		*m.addcredential_revision += i
+	} else {
+		m.addcredential_revision = &i
+	}
+}
+
+// AddedCredentialRevision returns the value that was added to the "credential_revision" field in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedCredentialRevision() (r int64, exists bool) {
+	v := m.addcredential_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCredentialRevision resets all changes to the "credential_revision" field.
+func (m *KaguyaChannelBindingMutation) ResetCredentialRevision() {
+	m.credential_revision = nil
+	m.addcredential_revision = nil
+}
+
+// SetGeneration sets the "generation" field.
+func (m *KaguyaChannelBindingMutation) SetGeneration(i int64) {
+	m.generation = &i
+	m.addgeneration = nil
+}
+
+// Generation returns the value of the "generation" field in the mutation.
+func (m *KaguyaChannelBindingMutation) Generation() (r int64, exists bool) {
+	v := m.generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGeneration returns the old "generation" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldGeneration(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGeneration: %w", err)
+	}
+	return oldValue.Generation, nil
+}
+
+// AddGeneration adds i to the "generation" field.
+func (m *KaguyaChannelBindingMutation) AddGeneration(i int64) {
+	if m.addgeneration != nil {
+		*m.addgeneration += i
+	} else {
+		m.addgeneration = &i
+	}
+}
+
+// AddedGeneration returns the value that was added to the "generation" field in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedGeneration() (r int64, exists bool) {
+	v := m.addgeneration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetGeneration resets all changes to the "generation" field.
+func (m *KaguyaChannelBindingMutation) ResetGeneration() {
+	m.generation = nil
+	m.addgeneration = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *KaguyaChannelBindingMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *KaguyaChannelBindingMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *KaguyaChannelBindingMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *KaguyaChannelBindingMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetSessionRevision sets the "session_revision" field.
+func (m *KaguyaChannelBindingMutation) SetSessionRevision(i int64) {
+	m.session_revision = &i
+	m.addsession_revision = nil
+}
+
+// SessionRevision returns the value of the "session_revision" field in the mutation.
+func (m *KaguyaChannelBindingMutation) SessionRevision() (r int64, exists bool) {
+	v := m.session_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionRevision returns the old "session_revision" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldSessionRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionRevision: %w", err)
+	}
+	return oldValue.SessionRevision, nil
+}
+
+// AddSessionRevision adds i to the "session_revision" field.
+func (m *KaguyaChannelBindingMutation) AddSessionRevision(i int64) {
+	if m.addsession_revision != nil {
+		*m.addsession_revision += i
+	} else {
+		m.addsession_revision = &i
+	}
+}
+
+// AddedSessionRevision returns the value that was added to the "session_revision" field in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedSessionRevision() (r int64, exists bool) {
+	v := m.addsession_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSessionRevision resets all changes to the "session_revision" field.
+func (m *KaguyaChannelBindingMutation) ResetSessionRevision() {
+	m.session_revision = nil
+	m.addsession_revision = nil
+}
+
+// SetNextOrdinal sets the "next_ordinal" field.
+func (m *KaguyaChannelBindingMutation) SetNextOrdinal(i int64) {
+	m.next_ordinal = &i
+	m.addnext_ordinal = nil
+}
+
+// NextOrdinal returns the value of the "next_ordinal" field in the mutation.
+func (m *KaguyaChannelBindingMutation) NextOrdinal() (r int64, exists bool) {
+	v := m.next_ordinal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNextOrdinal returns the old "next_ordinal" field's value of the KaguyaChannelBinding entity.
+// If the KaguyaChannelBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelBindingMutation) OldNextOrdinal(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNextOrdinal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNextOrdinal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNextOrdinal: %w", err)
+	}
+	return oldValue.NextOrdinal, nil
+}
+
+// AddNextOrdinal adds i to the "next_ordinal" field.
+func (m *KaguyaChannelBindingMutation) AddNextOrdinal(i int64) {
+	if m.addnext_ordinal != nil {
+		*m.addnext_ordinal += i
+	} else {
+		m.addnext_ordinal = &i
+	}
+}
+
+// AddedNextOrdinal returns the value that was added to the "next_ordinal" field in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedNextOrdinal() (r int64, exists bool) {
+	v := m.addnext_ordinal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetNextOrdinal resets all changes to the "next_ordinal" field.
+func (m *KaguyaChannelBindingMutation) ResetNextOrdinal() {
+	m.next_ordinal = nil
+	m.addnext_ordinal = nil
+}
+
+// Where appends a list predicates to the KaguyaChannelBindingMutation builder.
+func (m *KaguyaChannelBindingMutation) Where(ps ...predicate.KaguyaChannelBinding) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KaguyaChannelBindingMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KaguyaChannelBindingMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KaguyaChannelBinding, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KaguyaChannelBindingMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KaguyaChannelBindingMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KaguyaChannelBinding).
+func (m *KaguyaChannelBindingMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KaguyaChannelBindingMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.created_at != nil {
+		fields = append(fields, kaguyachannelbinding.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, kaguyachannelbinding.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, kaguyachannelbinding.FieldDeletedAt)
+	}
+	if m.kind != nil {
+		fields = append(fields, kaguyachannelbinding.FieldKind)
+	}
+	if m.account_hint != nil {
+		fields = append(fields, kaguyachannelbinding.FieldAccountHint)
+	}
+	if m.model_record_id != nil {
+		fields = append(fields, kaguyachannelbinding.FieldModelRecordID)
+	}
+	if m.conversation_id != nil {
+		fields = append(fields, kaguyachannelbinding.FieldConversationID)
+	}
+	if m.auto_connect != nil {
+		fields = append(fields, kaguyachannelbinding.FieldAutoConnect)
+	}
+	if m.manual_pause != nil {
+		fields = append(fields, kaguyachannelbinding.FieldManualPause)
+	}
+	if m.auth_expired != nil {
+		fields = append(fields, kaguyachannelbinding.FieldAuthExpired)
+	}
+	if m.last_error_code != nil {
+		fields = append(fields, kaguyachannelbinding.FieldLastErrorCode)
+	}
+	if m.credential_revision != nil {
+		fields = append(fields, kaguyachannelbinding.FieldCredentialRevision)
+	}
+	if m.generation != nil {
+		fields = append(fields, kaguyachannelbinding.FieldGeneration)
+	}
+	if m.revision != nil {
+		fields = append(fields, kaguyachannelbinding.FieldRevision)
+	}
+	if m.session_revision != nil {
+		fields = append(fields, kaguyachannelbinding.FieldSessionRevision)
+	}
+	if m.next_ordinal != nil {
+		fields = append(fields, kaguyachannelbinding.FieldNextOrdinal)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KaguyaChannelBindingMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyachannelbinding.FieldCreatedAt:
+		return m.CreatedAt()
+	case kaguyachannelbinding.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case kaguyachannelbinding.FieldDeletedAt:
+		return m.DeletedAt()
+	case kaguyachannelbinding.FieldKind:
+		return m.Kind()
+	case kaguyachannelbinding.FieldAccountHint:
+		return m.AccountHint()
+	case kaguyachannelbinding.FieldModelRecordID:
+		return m.ModelRecordID()
+	case kaguyachannelbinding.FieldConversationID:
+		return m.ConversationID()
+	case kaguyachannelbinding.FieldAutoConnect:
+		return m.AutoConnect()
+	case kaguyachannelbinding.FieldManualPause:
+		return m.ManualPause()
+	case kaguyachannelbinding.FieldAuthExpired:
+		return m.AuthExpired()
+	case kaguyachannelbinding.FieldLastErrorCode:
+		return m.LastErrorCode()
+	case kaguyachannelbinding.FieldCredentialRevision:
+		return m.CredentialRevision()
+	case kaguyachannelbinding.FieldGeneration:
+		return m.Generation()
+	case kaguyachannelbinding.FieldRevision:
+		return m.Revision()
+	case kaguyachannelbinding.FieldSessionRevision:
+		return m.SessionRevision()
+	case kaguyachannelbinding.FieldNextOrdinal:
+		return m.NextOrdinal()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KaguyaChannelBindingMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case kaguyachannelbinding.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case kaguyachannelbinding.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case kaguyachannelbinding.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case kaguyachannelbinding.FieldKind:
+		return m.OldKind(ctx)
+	case kaguyachannelbinding.FieldAccountHint:
+		return m.OldAccountHint(ctx)
+	case kaguyachannelbinding.FieldModelRecordID:
+		return m.OldModelRecordID(ctx)
+	case kaguyachannelbinding.FieldConversationID:
+		return m.OldConversationID(ctx)
+	case kaguyachannelbinding.FieldAutoConnect:
+		return m.OldAutoConnect(ctx)
+	case kaguyachannelbinding.FieldManualPause:
+		return m.OldManualPause(ctx)
+	case kaguyachannelbinding.FieldAuthExpired:
+		return m.OldAuthExpired(ctx)
+	case kaguyachannelbinding.FieldLastErrorCode:
+		return m.OldLastErrorCode(ctx)
+	case kaguyachannelbinding.FieldCredentialRevision:
+		return m.OldCredentialRevision(ctx)
+	case kaguyachannelbinding.FieldGeneration:
+		return m.OldGeneration(ctx)
+	case kaguyachannelbinding.FieldRevision:
+		return m.OldRevision(ctx)
+	case kaguyachannelbinding.FieldSessionRevision:
+		return m.OldSessionRevision(ctx)
+	case kaguyachannelbinding.FieldNextOrdinal:
+		return m.OldNextOrdinal(ctx)
+	}
+	return nil, fmt.Errorf("unknown KaguyaChannelBinding field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaChannelBindingMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case kaguyachannelbinding.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case kaguyachannelbinding.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case kaguyachannelbinding.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case kaguyachannelbinding.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case kaguyachannelbinding.FieldAccountHint:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountHint(v)
+		return nil
+	case kaguyachannelbinding.FieldModelRecordID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelRecordID(v)
+		return nil
+	case kaguyachannelbinding.FieldConversationID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConversationID(v)
+		return nil
+	case kaguyachannelbinding.FieldAutoConnect:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutoConnect(v)
+		return nil
+	case kaguyachannelbinding.FieldManualPause:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetManualPause(v)
+		return nil
+	case kaguyachannelbinding.FieldAuthExpired:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthExpired(v)
+		return nil
+	case kaguyachannelbinding.FieldLastErrorCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastErrorCode(v)
+		return nil
+	case kaguyachannelbinding.FieldCredentialRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCredentialRevision(v)
+		return nil
+	case kaguyachannelbinding.FieldGeneration:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGeneration(v)
+		return nil
+	case kaguyachannelbinding.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case kaguyachannelbinding.FieldSessionRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionRevision(v)
+		return nil
+	case kaguyachannelbinding.FieldNextOrdinal:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNextOrdinal(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelBinding field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KaguyaChannelBindingMutation) AddedFields() []string {
+	var fields []string
+	if m.addcredential_revision != nil {
+		fields = append(fields, kaguyachannelbinding.FieldCredentialRevision)
+	}
+	if m.addgeneration != nil {
+		fields = append(fields, kaguyachannelbinding.FieldGeneration)
+	}
+	if m.addrevision != nil {
+		fields = append(fields, kaguyachannelbinding.FieldRevision)
+	}
+	if m.addsession_revision != nil {
+		fields = append(fields, kaguyachannelbinding.FieldSessionRevision)
+	}
+	if m.addnext_ordinal != nil {
+		fields = append(fields, kaguyachannelbinding.FieldNextOrdinal)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KaguyaChannelBindingMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyachannelbinding.FieldCredentialRevision:
+		return m.AddedCredentialRevision()
+	case kaguyachannelbinding.FieldGeneration:
+		return m.AddedGeneration()
+	case kaguyachannelbinding.FieldRevision:
+		return m.AddedRevision()
+	case kaguyachannelbinding.FieldSessionRevision:
+		return m.AddedSessionRevision()
+	case kaguyachannelbinding.FieldNextOrdinal:
+		return m.AddedNextOrdinal()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaChannelBindingMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case kaguyachannelbinding.FieldCredentialRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCredentialRevision(v)
+		return nil
+	case kaguyachannelbinding.FieldGeneration:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddGeneration(v)
+		return nil
+	case kaguyachannelbinding.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	case kaguyachannelbinding.FieldSessionRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSessionRevision(v)
+		return nil
+	case kaguyachannelbinding.FieldNextOrdinal:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddNextOrdinal(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelBinding numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KaguyaChannelBindingMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(kaguyachannelbinding.FieldDeletedAt) {
+		fields = append(fields, kaguyachannelbinding.FieldDeletedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KaguyaChannelBindingMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KaguyaChannelBindingMutation) ClearField(name string) error {
+	switch name {
+	case kaguyachannelbinding.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelBinding nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KaguyaChannelBindingMutation) ResetField(name string) error {
+	switch name {
+	case kaguyachannelbinding.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case kaguyachannelbinding.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case kaguyachannelbinding.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case kaguyachannelbinding.FieldKind:
+		m.ResetKind()
+		return nil
+	case kaguyachannelbinding.FieldAccountHint:
+		m.ResetAccountHint()
+		return nil
+	case kaguyachannelbinding.FieldModelRecordID:
+		m.ResetModelRecordID()
+		return nil
+	case kaguyachannelbinding.FieldConversationID:
+		m.ResetConversationID()
+		return nil
+	case kaguyachannelbinding.FieldAutoConnect:
+		m.ResetAutoConnect()
+		return nil
+	case kaguyachannelbinding.FieldManualPause:
+		m.ResetManualPause()
+		return nil
+	case kaguyachannelbinding.FieldAuthExpired:
+		m.ResetAuthExpired()
+		return nil
+	case kaguyachannelbinding.FieldLastErrorCode:
+		m.ResetLastErrorCode()
+		return nil
+	case kaguyachannelbinding.FieldCredentialRevision:
+		m.ResetCredentialRevision()
+		return nil
+	case kaguyachannelbinding.FieldGeneration:
+		m.ResetGeneration()
+		return nil
+	case kaguyachannelbinding.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case kaguyachannelbinding.FieldSessionRevision:
+		m.ResetSessionRevision()
+		return nil
+	case kaguyachannelbinding.FieldNextOrdinal:
+		m.ResetNextOrdinal()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelBinding field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KaguyaChannelBindingMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KaguyaChannelBindingMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KaguyaChannelBindingMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KaguyaChannelBindingMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KaguyaChannelBindingMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KaguyaChannelBindingMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaChannelBinding unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KaguyaChannelBindingMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaChannelBinding edge %s", name)
+}
+
+// KaguyaChannelExchangeMutation represents an operation that mutates the KaguyaChannelExchange nodes in the graph.
+type KaguyaChannelExchangeMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *string
+	created_at             *time.Time
+	updated_at             *time.Time
+	deleted_at             *time.Time
+	binding_id             *string
+	external_id            *string
+	peer_key               *string
+	ordinal                *int64
+	addordinal             *int64
+	generation             *int64
+	addgeneration          *int64
+	credential_revision    *int64
+	addcredential_revision *int64
+	session_revision       *int64
+	addsession_revision    *int64
+	model_record_id        *string
+	conversation_id        *string
+	turn_id                *string
+	input_enc              *string
+	output_enc             *string
+	client_id              *string
+	status                 *string
+	attempts               *int
+	addattempts            *int
+	reason_code            *string
+	received_at            *time.Time
+	expires_at             *time.Time
+	sent_at                *time.Time
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*KaguyaChannelExchange, error)
+	predicates             []predicate.KaguyaChannelExchange
+}
+
+var _ ent.Mutation = (*KaguyaChannelExchangeMutation)(nil)
+
+// kaguyachannelexchangeOption allows management of the mutation configuration using functional options.
+type kaguyachannelexchangeOption func(*KaguyaChannelExchangeMutation)
+
+// newKaguyaChannelExchangeMutation creates new mutation for the KaguyaChannelExchange entity.
+func newKaguyaChannelExchangeMutation(c config, op Op, opts ...kaguyachannelexchangeOption) *KaguyaChannelExchangeMutation {
+	m := &KaguyaChannelExchangeMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKaguyaChannelExchange,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKaguyaChannelExchangeID sets the ID field of the mutation.
+func withKaguyaChannelExchangeID(id string) kaguyachannelexchangeOption {
+	return func(m *KaguyaChannelExchangeMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KaguyaChannelExchange
+		)
+		m.oldValue = func(ctx context.Context) (*KaguyaChannelExchange, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KaguyaChannelExchange.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKaguyaChannelExchange sets the old KaguyaChannelExchange of the mutation.
+func withKaguyaChannelExchange(node *KaguyaChannelExchange) kaguyachannelexchangeOption {
+	return func(m *KaguyaChannelExchangeMutation) {
+		m.oldValue = func(context.Context) (*KaguyaChannelExchange, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KaguyaChannelExchangeMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KaguyaChannelExchangeMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KaguyaChannelExchange entities.
+func (m *KaguyaChannelExchangeMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KaguyaChannelExchangeMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KaguyaChannelExchangeMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KaguyaChannelExchange.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KaguyaChannelExchangeMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KaguyaChannelExchangeMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KaguyaChannelExchangeMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KaguyaChannelExchangeMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *KaguyaChannelExchangeMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *KaguyaChannelExchangeMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[kaguyachannelexchange.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[kaguyachannelexchange.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *KaguyaChannelExchangeMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, kaguyachannelexchange.FieldDeletedAt)
+}
+
+// SetBindingID sets the "binding_id" field.
+func (m *KaguyaChannelExchangeMutation) SetBindingID(s string) {
+	m.binding_id = &s
+}
+
+// BindingID returns the value of the "binding_id" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) BindingID() (r string, exists bool) {
+	v := m.binding_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBindingID returns the old "binding_id" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldBindingID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBindingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBindingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBindingID: %w", err)
+	}
+	return oldValue.BindingID, nil
+}
+
+// ResetBindingID resets all changes to the "binding_id" field.
+func (m *KaguyaChannelExchangeMutation) ResetBindingID() {
+	m.binding_id = nil
+}
+
+// SetExternalID sets the "external_id" field.
+func (m *KaguyaChannelExchangeMutation) SetExternalID(s string) {
+	m.external_id = &s
+}
+
+// ExternalID returns the value of the "external_id" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ExternalID() (r string, exists bool) {
+	v := m.external_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExternalID returns the old "external_id" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldExternalID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExternalID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExternalID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExternalID: %w", err)
+	}
+	return oldValue.ExternalID, nil
+}
+
+// ResetExternalID resets all changes to the "external_id" field.
+func (m *KaguyaChannelExchangeMutation) ResetExternalID() {
+	m.external_id = nil
+}
+
+// SetPeerKey sets the "peer_key" field.
+func (m *KaguyaChannelExchangeMutation) SetPeerKey(s string) {
+	m.peer_key = &s
+}
+
+// PeerKey returns the value of the "peer_key" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) PeerKey() (r string, exists bool) {
+	v := m.peer_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPeerKey returns the old "peer_key" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldPeerKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPeerKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPeerKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPeerKey: %w", err)
+	}
+	return oldValue.PeerKey, nil
+}
+
+// ResetPeerKey resets all changes to the "peer_key" field.
+func (m *KaguyaChannelExchangeMutation) ResetPeerKey() {
+	m.peer_key = nil
+}
+
+// SetOrdinal sets the "ordinal" field.
+func (m *KaguyaChannelExchangeMutation) SetOrdinal(i int64) {
+	m.ordinal = &i
+	m.addordinal = nil
+}
+
+// Ordinal returns the value of the "ordinal" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) Ordinal() (r int64, exists bool) {
+	v := m.ordinal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrdinal returns the old "ordinal" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldOrdinal(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrdinal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrdinal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrdinal: %w", err)
+	}
+	return oldValue.Ordinal, nil
+}
+
+// AddOrdinal adds i to the "ordinal" field.
+func (m *KaguyaChannelExchangeMutation) AddOrdinal(i int64) {
+	if m.addordinal != nil {
+		*m.addordinal += i
+	} else {
+		m.addordinal = &i
+	}
+}
+
+// AddedOrdinal returns the value that was added to the "ordinal" field in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedOrdinal() (r int64, exists bool) {
+	v := m.addordinal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOrdinal resets all changes to the "ordinal" field.
+func (m *KaguyaChannelExchangeMutation) ResetOrdinal() {
+	m.ordinal = nil
+	m.addordinal = nil
+}
+
+// SetGeneration sets the "generation" field.
+func (m *KaguyaChannelExchangeMutation) SetGeneration(i int64) {
+	m.generation = &i
+	m.addgeneration = nil
+}
+
+// Generation returns the value of the "generation" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) Generation() (r int64, exists bool) {
+	v := m.generation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGeneration returns the old "generation" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldGeneration(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGeneration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGeneration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGeneration: %w", err)
+	}
+	return oldValue.Generation, nil
+}
+
+// AddGeneration adds i to the "generation" field.
+func (m *KaguyaChannelExchangeMutation) AddGeneration(i int64) {
+	if m.addgeneration != nil {
+		*m.addgeneration += i
+	} else {
+		m.addgeneration = &i
+	}
+}
+
+// AddedGeneration returns the value that was added to the "generation" field in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedGeneration() (r int64, exists bool) {
+	v := m.addgeneration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetGeneration resets all changes to the "generation" field.
+func (m *KaguyaChannelExchangeMutation) ResetGeneration() {
+	m.generation = nil
+	m.addgeneration = nil
+}
+
+// SetCredentialRevision sets the "credential_revision" field.
+func (m *KaguyaChannelExchangeMutation) SetCredentialRevision(i int64) {
+	m.credential_revision = &i
+	m.addcredential_revision = nil
+}
+
+// CredentialRevision returns the value of the "credential_revision" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) CredentialRevision() (r int64, exists bool) {
+	v := m.credential_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCredentialRevision returns the old "credential_revision" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldCredentialRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCredentialRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCredentialRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCredentialRevision: %w", err)
+	}
+	return oldValue.CredentialRevision, nil
+}
+
+// AddCredentialRevision adds i to the "credential_revision" field.
+func (m *KaguyaChannelExchangeMutation) AddCredentialRevision(i int64) {
+	if m.addcredential_revision != nil {
+		*m.addcredential_revision += i
+	} else {
+		m.addcredential_revision = &i
+	}
+}
+
+// AddedCredentialRevision returns the value that was added to the "credential_revision" field in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedCredentialRevision() (r int64, exists bool) {
+	v := m.addcredential_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCredentialRevision resets all changes to the "credential_revision" field.
+func (m *KaguyaChannelExchangeMutation) ResetCredentialRevision() {
+	m.credential_revision = nil
+	m.addcredential_revision = nil
+}
+
+// SetSessionRevision sets the "session_revision" field.
+func (m *KaguyaChannelExchangeMutation) SetSessionRevision(i int64) {
+	m.session_revision = &i
+	m.addsession_revision = nil
+}
+
+// SessionRevision returns the value of the "session_revision" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) SessionRevision() (r int64, exists bool) {
+	v := m.session_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionRevision returns the old "session_revision" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldSessionRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionRevision: %w", err)
+	}
+	return oldValue.SessionRevision, nil
+}
+
+// AddSessionRevision adds i to the "session_revision" field.
+func (m *KaguyaChannelExchangeMutation) AddSessionRevision(i int64) {
+	if m.addsession_revision != nil {
+		*m.addsession_revision += i
+	} else {
+		m.addsession_revision = &i
+	}
+}
+
+// AddedSessionRevision returns the value that was added to the "session_revision" field in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedSessionRevision() (r int64, exists bool) {
+	v := m.addsession_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSessionRevision resets all changes to the "session_revision" field.
+func (m *KaguyaChannelExchangeMutation) ResetSessionRevision() {
+	m.session_revision = nil
+	m.addsession_revision = nil
+}
+
+// SetModelRecordID sets the "model_record_id" field.
+func (m *KaguyaChannelExchangeMutation) SetModelRecordID(s string) {
+	m.model_record_id = &s
+}
+
+// ModelRecordID returns the value of the "model_record_id" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ModelRecordID() (r string, exists bool) {
+	v := m.model_record_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelRecordID returns the old "model_record_id" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldModelRecordID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelRecordID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelRecordID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelRecordID: %w", err)
+	}
+	return oldValue.ModelRecordID, nil
+}
+
+// ResetModelRecordID resets all changes to the "model_record_id" field.
+func (m *KaguyaChannelExchangeMutation) ResetModelRecordID() {
+	m.model_record_id = nil
+}
+
+// SetConversationID sets the "conversation_id" field.
+func (m *KaguyaChannelExchangeMutation) SetConversationID(s string) {
+	m.conversation_id = &s
+}
+
+// ConversationID returns the value of the "conversation_id" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ConversationID() (r string, exists bool) {
+	v := m.conversation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConversationID returns the old "conversation_id" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldConversationID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConversationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConversationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConversationID: %w", err)
+	}
+	return oldValue.ConversationID, nil
+}
+
+// ResetConversationID resets all changes to the "conversation_id" field.
+func (m *KaguyaChannelExchangeMutation) ResetConversationID() {
+	m.conversation_id = nil
+}
+
+// SetTurnID sets the "turn_id" field.
+func (m *KaguyaChannelExchangeMutation) SetTurnID(s string) {
+	m.turn_id = &s
+}
+
+// TurnID returns the value of the "turn_id" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) TurnID() (r string, exists bool) {
+	v := m.turn_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTurnID returns the old "turn_id" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldTurnID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTurnID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTurnID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTurnID: %w", err)
+	}
+	return oldValue.TurnID, nil
+}
+
+// ClearTurnID clears the value of the "turn_id" field.
+func (m *KaguyaChannelExchangeMutation) ClearTurnID() {
+	m.turn_id = nil
+	m.clearedFields[kaguyachannelexchange.FieldTurnID] = struct{}{}
+}
+
+// TurnIDCleared returns if the "turn_id" field was cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) TurnIDCleared() bool {
+	_, ok := m.clearedFields[kaguyachannelexchange.FieldTurnID]
+	return ok
+}
+
+// ResetTurnID resets all changes to the "turn_id" field.
+func (m *KaguyaChannelExchangeMutation) ResetTurnID() {
+	m.turn_id = nil
+	delete(m.clearedFields, kaguyachannelexchange.FieldTurnID)
+}
+
+// SetInputEnc sets the "input_enc" field.
+func (m *KaguyaChannelExchangeMutation) SetInputEnc(s string) {
+	m.input_enc = &s
+}
+
+// InputEnc returns the value of the "input_enc" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) InputEnc() (r string, exists bool) {
+	v := m.input_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputEnc returns the old "input_enc" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldInputEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputEnc: %w", err)
+	}
+	return oldValue.InputEnc, nil
+}
+
+// ResetInputEnc resets all changes to the "input_enc" field.
+func (m *KaguyaChannelExchangeMutation) ResetInputEnc() {
+	m.input_enc = nil
+}
+
+// SetOutputEnc sets the "output_enc" field.
+func (m *KaguyaChannelExchangeMutation) SetOutputEnc(s string) {
+	m.output_enc = &s
+}
+
+// OutputEnc returns the value of the "output_enc" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) OutputEnc() (r string, exists bool) {
+	v := m.output_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputEnc returns the old "output_enc" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldOutputEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputEnc: %w", err)
+	}
+	return oldValue.OutputEnc, nil
+}
+
+// ResetOutputEnc resets all changes to the "output_enc" field.
+func (m *KaguyaChannelExchangeMutation) ResetOutputEnc() {
+	m.output_enc = nil
+}
+
+// SetClientID sets the "client_id" field.
+func (m *KaguyaChannelExchangeMutation) SetClientID(s string) {
+	m.client_id = &s
+}
+
+// ClientID returns the value of the "client_id" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ClientID() (r string, exists bool) {
+	v := m.client_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClientID returns the old "client_id" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldClientID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClientID: %w", err)
+	}
+	return oldValue.ClientID, nil
+}
+
+// ClearClientID clears the value of the "client_id" field.
+func (m *KaguyaChannelExchangeMutation) ClearClientID() {
+	m.client_id = nil
+	m.clearedFields[kaguyachannelexchange.FieldClientID] = struct{}{}
+}
+
+// ClientIDCleared returns if the "client_id" field was cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) ClientIDCleared() bool {
+	_, ok := m.clearedFields[kaguyachannelexchange.FieldClientID]
+	return ok
+}
+
+// ResetClientID resets all changes to the "client_id" field.
+func (m *KaguyaChannelExchangeMutation) ResetClientID() {
+	m.client_id = nil
+	delete(m.clearedFields, kaguyachannelexchange.FieldClientID)
+}
+
+// SetStatus sets the "status" field.
+func (m *KaguyaChannelExchangeMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *KaguyaChannelExchangeMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetAttempts sets the "attempts" field.
+func (m *KaguyaChannelExchangeMutation) SetAttempts(i int) {
+	m.attempts = &i
+	m.addattempts = nil
+}
+
+// Attempts returns the value of the "attempts" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) Attempts() (r int, exists bool) {
+	v := m.attempts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttempts returns the old "attempts" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldAttempts(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttempts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttempts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttempts: %w", err)
+	}
+	return oldValue.Attempts, nil
+}
+
+// AddAttempts adds i to the "attempts" field.
+func (m *KaguyaChannelExchangeMutation) AddAttempts(i int) {
+	if m.addattempts != nil {
+		*m.addattempts += i
+	} else {
+		m.addattempts = &i
+	}
+}
+
+// AddedAttempts returns the value that was added to the "attempts" field in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedAttempts() (r int, exists bool) {
+	v := m.addattempts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttempts resets all changes to the "attempts" field.
+func (m *KaguyaChannelExchangeMutation) ResetAttempts() {
+	m.attempts = nil
+	m.addattempts = nil
+}
+
+// SetReasonCode sets the "reason_code" field.
+func (m *KaguyaChannelExchangeMutation) SetReasonCode(s string) {
+	m.reason_code = &s
+}
+
+// ReasonCode returns the value of the "reason_code" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ReasonCode() (r string, exists bool) {
+	v := m.reason_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReasonCode returns the old "reason_code" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldReasonCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReasonCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReasonCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReasonCode: %w", err)
+	}
+	return oldValue.ReasonCode, nil
+}
+
+// ResetReasonCode resets all changes to the "reason_code" field.
+func (m *KaguyaChannelExchangeMutation) ResetReasonCode() {
+	m.reason_code = nil
+}
+
+// SetReceivedAt sets the "received_at" field.
+func (m *KaguyaChannelExchangeMutation) SetReceivedAt(t time.Time) {
+	m.received_at = &t
+}
+
+// ReceivedAt returns the value of the "received_at" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ReceivedAt() (r time.Time, exists bool) {
+	v := m.received_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceivedAt returns the old "received_at" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldReceivedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceivedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceivedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceivedAt: %w", err)
+	}
+	return oldValue.ReceivedAt, nil
+}
+
+// ResetReceivedAt resets all changes to the "received_at" field.
+func (m *KaguyaChannelExchangeMutation) ResetReceivedAt() {
+	m.received_at = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *KaguyaChannelExchangeMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *KaguyaChannelExchangeMutation) ResetExpiresAt() {
+	m.expires_at = nil
+}
+
+// SetSentAt sets the "sent_at" field.
+func (m *KaguyaChannelExchangeMutation) SetSentAt(t time.Time) {
+	m.sent_at = &t
+}
+
+// SentAt returns the value of the "sent_at" field in the mutation.
+func (m *KaguyaChannelExchangeMutation) SentAt() (r time.Time, exists bool) {
+	v := m.sent_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSentAt returns the old "sent_at" field's value of the KaguyaChannelExchange entity.
+// If the KaguyaChannelExchange object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChannelExchangeMutation) OldSentAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSentAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSentAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSentAt: %w", err)
+	}
+	return oldValue.SentAt, nil
+}
+
+// ClearSentAt clears the value of the "sent_at" field.
+func (m *KaguyaChannelExchangeMutation) ClearSentAt() {
+	m.sent_at = nil
+	m.clearedFields[kaguyachannelexchange.FieldSentAt] = struct{}{}
+}
+
+// SentAtCleared returns if the "sent_at" field was cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) SentAtCleared() bool {
+	_, ok := m.clearedFields[kaguyachannelexchange.FieldSentAt]
+	return ok
+}
+
+// ResetSentAt resets all changes to the "sent_at" field.
+func (m *KaguyaChannelExchangeMutation) ResetSentAt() {
+	m.sent_at = nil
+	delete(m.clearedFields, kaguyachannelexchange.FieldSentAt)
+}
+
+// Where appends a list predicates to the KaguyaChannelExchangeMutation builder.
+func (m *KaguyaChannelExchangeMutation) Where(ps ...predicate.KaguyaChannelExchange) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KaguyaChannelExchangeMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KaguyaChannelExchangeMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KaguyaChannelExchange, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KaguyaChannelExchangeMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KaguyaChannelExchangeMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KaguyaChannelExchange).
+func (m *KaguyaChannelExchangeMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KaguyaChannelExchangeMutation) Fields() []string {
+	fields := make([]string, 0, 22)
+	if m.created_at != nil {
+		fields = append(fields, kaguyachannelexchange.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, kaguyachannelexchange.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, kaguyachannelexchange.FieldDeletedAt)
+	}
+	if m.binding_id != nil {
+		fields = append(fields, kaguyachannelexchange.FieldBindingID)
+	}
+	if m.external_id != nil {
+		fields = append(fields, kaguyachannelexchange.FieldExternalID)
+	}
+	if m.peer_key != nil {
+		fields = append(fields, kaguyachannelexchange.FieldPeerKey)
+	}
+	if m.ordinal != nil {
+		fields = append(fields, kaguyachannelexchange.FieldOrdinal)
+	}
+	if m.generation != nil {
+		fields = append(fields, kaguyachannelexchange.FieldGeneration)
+	}
+	if m.credential_revision != nil {
+		fields = append(fields, kaguyachannelexchange.FieldCredentialRevision)
+	}
+	if m.session_revision != nil {
+		fields = append(fields, kaguyachannelexchange.FieldSessionRevision)
+	}
+	if m.model_record_id != nil {
+		fields = append(fields, kaguyachannelexchange.FieldModelRecordID)
+	}
+	if m.conversation_id != nil {
+		fields = append(fields, kaguyachannelexchange.FieldConversationID)
+	}
+	if m.turn_id != nil {
+		fields = append(fields, kaguyachannelexchange.FieldTurnID)
+	}
+	if m.input_enc != nil {
+		fields = append(fields, kaguyachannelexchange.FieldInputEnc)
+	}
+	if m.output_enc != nil {
+		fields = append(fields, kaguyachannelexchange.FieldOutputEnc)
+	}
+	if m.client_id != nil {
+		fields = append(fields, kaguyachannelexchange.FieldClientID)
+	}
+	if m.status != nil {
+		fields = append(fields, kaguyachannelexchange.FieldStatus)
+	}
+	if m.attempts != nil {
+		fields = append(fields, kaguyachannelexchange.FieldAttempts)
+	}
+	if m.reason_code != nil {
+		fields = append(fields, kaguyachannelexchange.FieldReasonCode)
+	}
+	if m.received_at != nil {
+		fields = append(fields, kaguyachannelexchange.FieldReceivedAt)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, kaguyachannelexchange.FieldExpiresAt)
+	}
+	if m.sent_at != nil {
+		fields = append(fields, kaguyachannelexchange.FieldSentAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KaguyaChannelExchangeMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyachannelexchange.FieldCreatedAt:
+		return m.CreatedAt()
+	case kaguyachannelexchange.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case kaguyachannelexchange.FieldDeletedAt:
+		return m.DeletedAt()
+	case kaguyachannelexchange.FieldBindingID:
+		return m.BindingID()
+	case kaguyachannelexchange.FieldExternalID:
+		return m.ExternalID()
+	case kaguyachannelexchange.FieldPeerKey:
+		return m.PeerKey()
+	case kaguyachannelexchange.FieldOrdinal:
+		return m.Ordinal()
+	case kaguyachannelexchange.FieldGeneration:
+		return m.Generation()
+	case kaguyachannelexchange.FieldCredentialRevision:
+		return m.CredentialRevision()
+	case kaguyachannelexchange.FieldSessionRevision:
+		return m.SessionRevision()
+	case kaguyachannelexchange.FieldModelRecordID:
+		return m.ModelRecordID()
+	case kaguyachannelexchange.FieldConversationID:
+		return m.ConversationID()
+	case kaguyachannelexchange.FieldTurnID:
+		return m.TurnID()
+	case kaguyachannelexchange.FieldInputEnc:
+		return m.InputEnc()
+	case kaguyachannelexchange.FieldOutputEnc:
+		return m.OutputEnc()
+	case kaguyachannelexchange.FieldClientID:
+		return m.ClientID()
+	case kaguyachannelexchange.FieldStatus:
+		return m.Status()
+	case kaguyachannelexchange.FieldAttempts:
+		return m.Attempts()
+	case kaguyachannelexchange.FieldReasonCode:
+		return m.ReasonCode()
+	case kaguyachannelexchange.FieldReceivedAt:
+		return m.ReceivedAt()
+	case kaguyachannelexchange.FieldExpiresAt:
+		return m.ExpiresAt()
+	case kaguyachannelexchange.FieldSentAt:
+		return m.SentAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KaguyaChannelExchangeMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case kaguyachannelexchange.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case kaguyachannelexchange.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case kaguyachannelexchange.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case kaguyachannelexchange.FieldBindingID:
+		return m.OldBindingID(ctx)
+	case kaguyachannelexchange.FieldExternalID:
+		return m.OldExternalID(ctx)
+	case kaguyachannelexchange.FieldPeerKey:
+		return m.OldPeerKey(ctx)
+	case kaguyachannelexchange.FieldOrdinal:
+		return m.OldOrdinal(ctx)
+	case kaguyachannelexchange.FieldGeneration:
+		return m.OldGeneration(ctx)
+	case kaguyachannelexchange.FieldCredentialRevision:
+		return m.OldCredentialRevision(ctx)
+	case kaguyachannelexchange.FieldSessionRevision:
+		return m.OldSessionRevision(ctx)
+	case kaguyachannelexchange.FieldModelRecordID:
+		return m.OldModelRecordID(ctx)
+	case kaguyachannelexchange.FieldConversationID:
+		return m.OldConversationID(ctx)
+	case kaguyachannelexchange.FieldTurnID:
+		return m.OldTurnID(ctx)
+	case kaguyachannelexchange.FieldInputEnc:
+		return m.OldInputEnc(ctx)
+	case kaguyachannelexchange.FieldOutputEnc:
+		return m.OldOutputEnc(ctx)
+	case kaguyachannelexchange.FieldClientID:
+		return m.OldClientID(ctx)
+	case kaguyachannelexchange.FieldStatus:
+		return m.OldStatus(ctx)
+	case kaguyachannelexchange.FieldAttempts:
+		return m.OldAttempts(ctx)
+	case kaguyachannelexchange.FieldReasonCode:
+		return m.OldReasonCode(ctx)
+	case kaguyachannelexchange.FieldReceivedAt:
+		return m.OldReceivedAt(ctx)
+	case kaguyachannelexchange.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case kaguyachannelexchange.FieldSentAt:
+		return m.OldSentAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown KaguyaChannelExchange field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaChannelExchangeMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case kaguyachannelexchange.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case kaguyachannelexchange.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case kaguyachannelexchange.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case kaguyachannelexchange.FieldBindingID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBindingID(v)
+		return nil
+	case kaguyachannelexchange.FieldExternalID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExternalID(v)
+		return nil
+	case kaguyachannelexchange.FieldPeerKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPeerKey(v)
+		return nil
+	case kaguyachannelexchange.FieldOrdinal:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrdinal(v)
+		return nil
+	case kaguyachannelexchange.FieldGeneration:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGeneration(v)
+		return nil
+	case kaguyachannelexchange.FieldCredentialRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCredentialRevision(v)
+		return nil
+	case kaguyachannelexchange.FieldSessionRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionRevision(v)
+		return nil
+	case kaguyachannelexchange.FieldModelRecordID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelRecordID(v)
+		return nil
+	case kaguyachannelexchange.FieldConversationID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConversationID(v)
+		return nil
+	case kaguyachannelexchange.FieldTurnID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTurnID(v)
+		return nil
+	case kaguyachannelexchange.FieldInputEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputEnc(v)
+		return nil
+	case kaguyachannelexchange.FieldOutputEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputEnc(v)
+		return nil
+	case kaguyachannelexchange.FieldClientID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClientID(v)
+		return nil
+	case kaguyachannelexchange.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case kaguyachannelexchange.FieldAttempts:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttempts(v)
+		return nil
+	case kaguyachannelexchange.FieldReasonCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReasonCode(v)
+		return nil
+	case kaguyachannelexchange.FieldReceivedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceivedAt(v)
+		return nil
+	case kaguyachannelexchange.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case kaguyachannelexchange.FieldSentAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSentAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelExchange field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedFields() []string {
+	var fields []string
+	if m.addordinal != nil {
+		fields = append(fields, kaguyachannelexchange.FieldOrdinal)
+	}
+	if m.addgeneration != nil {
+		fields = append(fields, kaguyachannelexchange.FieldGeneration)
+	}
+	if m.addcredential_revision != nil {
+		fields = append(fields, kaguyachannelexchange.FieldCredentialRevision)
+	}
+	if m.addsession_revision != nil {
+		fields = append(fields, kaguyachannelexchange.FieldSessionRevision)
+	}
+	if m.addattempts != nil {
+		fields = append(fields, kaguyachannelexchange.FieldAttempts)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KaguyaChannelExchangeMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyachannelexchange.FieldOrdinal:
+		return m.AddedOrdinal()
+	case kaguyachannelexchange.FieldGeneration:
+		return m.AddedGeneration()
+	case kaguyachannelexchange.FieldCredentialRevision:
+		return m.AddedCredentialRevision()
+	case kaguyachannelexchange.FieldSessionRevision:
+		return m.AddedSessionRevision()
+	case kaguyachannelexchange.FieldAttempts:
+		return m.AddedAttempts()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaChannelExchangeMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case kaguyachannelexchange.FieldOrdinal:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOrdinal(v)
+		return nil
+	case kaguyachannelexchange.FieldGeneration:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddGeneration(v)
+		return nil
+	case kaguyachannelexchange.FieldCredentialRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCredentialRevision(v)
+		return nil
+	case kaguyachannelexchange.FieldSessionRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSessionRevision(v)
+		return nil
+	case kaguyachannelexchange.FieldAttempts:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttempts(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelExchange numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KaguyaChannelExchangeMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(kaguyachannelexchange.FieldDeletedAt) {
+		fields = append(fields, kaguyachannelexchange.FieldDeletedAt)
+	}
+	if m.FieldCleared(kaguyachannelexchange.FieldTurnID) {
+		fields = append(fields, kaguyachannelexchange.FieldTurnID)
+	}
+	if m.FieldCleared(kaguyachannelexchange.FieldClientID) {
+		fields = append(fields, kaguyachannelexchange.FieldClientID)
+	}
+	if m.FieldCleared(kaguyachannelexchange.FieldSentAt) {
+		fields = append(fields, kaguyachannelexchange.FieldSentAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KaguyaChannelExchangeMutation) ClearField(name string) error {
+	switch name {
+	case kaguyachannelexchange.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case kaguyachannelexchange.FieldTurnID:
+		m.ClearTurnID()
+		return nil
+	case kaguyachannelexchange.FieldClientID:
+		m.ClearClientID()
+		return nil
+	case kaguyachannelexchange.FieldSentAt:
+		m.ClearSentAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelExchange nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KaguyaChannelExchangeMutation) ResetField(name string) error {
+	switch name {
+	case kaguyachannelexchange.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case kaguyachannelexchange.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case kaguyachannelexchange.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case kaguyachannelexchange.FieldBindingID:
+		m.ResetBindingID()
+		return nil
+	case kaguyachannelexchange.FieldExternalID:
+		m.ResetExternalID()
+		return nil
+	case kaguyachannelexchange.FieldPeerKey:
+		m.ResetPeerKey()
+		return nil
+	case kaguyachannelexchange.FieldOrdinal:
+		m.ResetOrdinal()
+		return nil
+	case kaguyachannelexchange.FieldGeneration:
+		m.ResetGeneration()
+		return nil
+	case kaguyachannelexchange.FieldCredentialRevision:
+		m.ResetCredentialRevision()
+		return nil
+	case kaguyachannelexchange.FieldSessionRevision:
+		m.ResetSessionRevision()
+		return nil
+	case kaguyachannelexchange.FieldModelRecordID:
+		m.ResetModelRecordID()
+		return nil
+	case kaguyachannelexchange.FieldConversationID:
+		m.ResetConversationID()
+		return nil
+	case kaguyachannelexchange.FieldTurnID:
+		m.ResetTurnID()
+		return nil
+	case kaguyachannelexchange.FieldInputEnc:
+		m.ResetInputEnc()
+		return nil
+	case kaguyachannelexchange.FieldOutputEnc:
+		m.ResetOutputEnc()
+		return nil
+	case kaguyachannelexchange.FieldClientID:
+		m.ResetClientID()
+		return nil
+	case kaguyachannelexchange.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case kaguyachannelexchange.FieldAttempts:
+		m.ResetAttempts()
+		return nil
+	case kaguyachannelexchange.FieldReasonCode:
+		m.ResetReasonCode()
+		return nil
+	case kaguyachannelexchange.FieldReceivedAt:
+		m.ResetReceivedAt()
+		return nil
+	case kaguyachannelexchange.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case kaguyachannelexchange.FieldSentAt:
+		m.ResetSentAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChannelExchange field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KaguyaChannelExchangeMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KaguyaChannelExchangeMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KaguyaChannelExchangeMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KaguyaChannelExchangeMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KaguyaChannelExchangeMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaChannelExchange unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KaguyaChannelExchangeMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaChannelExchange edge %s", name)
+}
+
 // KaguyaChatBlockMutation represents an operation that mutates the KaguyaChatBlock nodes in the graph.
 type KaguyaChatBlockMutation struct {
 	config
@@ -3053,6 +6106,7 @@ type KaguyaChatTurnMutation struct {
 	created_at                     *time.Time
 	updated_at                     *time.Time
 	deleted_at                     *time.Time
+	channel_delivery               *string
 	turn_index                     *int64
 	addturn_index                  *int64
 	user_content                   *string
@@ -3337,6 +6391,42 @@ func (m *KaguyaChatTurnMutation) DeletedAtCleared() bool {
 func (m *KaguyaChatTurnMutation) ResetDeletedAt() {
 	m.deleted_at = nil
 	delete(m.clearedFields, kaguyachatturn.FieldDeletedAt)
+}
+
+// SetChannelDelivery sets the "channel_delivery" field.
+func (m *KaguyaChatTurnMutation) SetChannelDelivery(s string) {
+	m.channel_delivery = &s
+}
+
+// ChannelDelivery returns the value of the "channel_delivery" field in the mutation.
+func (m *KaguyaChatTurnMutation) ChannelDelivery() (r string, exists bool) {
+	v := m.channel_delivery
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelDelivery returns the old "channel_delivery" field's value of the KaguyaChatTurn entity.
+// If the KaguyaChatTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatTurnMutation) OldChannelDelivery(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelDelivery is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelDelivery requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelDelivery: %w", err)
+	}
+	return oldValue.ChannelDelivery, nil
+}
+
+// ResetChannelDelivery resets all changes to the "channel_delivery" field.
+func (m *KaguyaChatTurnMutation) ResetChannelDelivery() {
+	m.channel_delivery = nil
 }
 
 // SetConversationID sets the "conversation_id" field.
@@ -5124,7 +8214,7 @@ func (m *KaguyaChatTurnMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KaguyaChatTurnMutation) Fields() []string {
-	fields := make([]string, 0, 37)
+	fields := make([]string, 0, 38)
 	if m.created_at != nil {
 		fields = append(fields, kaguyachatturn.FieldCreatedAt)
 	}
@@ -5133,6 +8223,9 @@ func (m *KaguyaChatTurnMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kaguyachatturn.FieldDeletedAt)
+	}
+	if m.channel_delivery != nil {
+		fields = append(fields, kaguyachatturn.FieldChannelDelivery)
 	}
 	if m.conversation != nil {
 		fields = append(fields, kaguyachatturn.FieldConversationID)
@@ -5250,6 +8343,8 @@ func (m *KaguyaChatTurnMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case kaguyachatturn.FieldDeletedAt:
 		return m.DeletedAt()
+	case kaguyachatturn.FieldChannelDelivery:
+		return m.ChannelDelivery()
 	case kaguyachatturn.FieldConversationID:
 		return m.ConversationID()
 	case kaguyachatturn.FieldTurnIndex:
@@ -5333,6 +8428,8 @@ func (m *KaguyaChatTurnMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldUpdatedAt(ctx)
 	case kaguyachatturn.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
+	case kaguyachatturn.FieldChannelDelivery:
+		return m.OldChannelDelivery(ctx)
 	case kaguyachatturn.FieldConversationID:
 		return m.OldConversationID(ctx)
 	case kaguyachatturn.FieldTurnIndex:
@@ -5430,6 +8527,13 @@ func (m *KaguyaChatTurnMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
+		return nil
+	case kaguyachatturn.FieldChannelDelivery:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelDelivery(v)
 		return nil
 	case kaguyachatturn.FieldConversationID:
 		v, ok := value.(string)
@@ -5961,6 +9065,9 @@ func (m *KaguyaChatTurnMutation) ResetField(name string) error {
 	case kaguyachatturn.FieldDeletedAt:
 		m.ResetDeletedAt()
 		return nil
+	case kaguyachatturn.FieldChannelDelivery:
+		m.ResetChannelDelivery()
+		return nil
 	case kaguyachatturn.FieldConversationID:
 		m.ResetConversationID()
 		return nil
@@ -6178,6 +9285,9 @@ type KaguyaConversationMutation struct {
 	created_at                 *time.Time
 	updated_at                 *time.Time
 	deleted_at                 *time.Time
+	source                     *kaguyaconversation.Source
+	channel_kind               *string
+	channel_binding_id         *string
 	disabled_skill_names       *[]string
 	appenddisabled_skill_names []string
 	skill_revision             *int64
@@ -6447,6 +9557,114 @@ func (m *KaguyaConversationMutation) DeletedAtCleared() bool {
 func (m *KaguyaConversationMutation) ResetDeletedAt() {
 	m.deleted_at = nil
 	delete(m.clearedFields, kaguyaconversation.FieldDeletedAt)
+}
+
+// SetSource sets the "source" field.
+func (m *KaguyaConversationMutation) SetSource(k kaguyaconversation.Source) {
+	m.source = &k
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *KaguyaConversationMutation) Source() (r kaguyaconversation.Source, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the KaguyaConversation entity.
+// If the KaguyaConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaConversationMutation) OldSource(ctx context.Context) (v kaguyaconversation.Source, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *KaguyaConversationMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetChannelKind sets the "channel_kind" field.
+func (m *KaguyaConversationMutation) SetChannelKind(s string) {
+	m.channel_kind = &s
+}
+
+// ChannelKind returns the value of the "channel_kind" field in the mutation.
+func (m *KaguyaConversationMutation) ChannelKind() (r string, exists bool) {
+	v := m.channel_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelKind returns the old "channel_kind" field's value of the KaguyaConversation entity.
+// If the KaguyaConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaConversationMutation) OldChannelKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelKind: %w", err)
+	}
+	return oldValue.ChannelKind, nil
+}
+
+// ResetChannelKind resets all changes to the "channel_kind" field.
+func (m *KaguyaConversationMutation) ResetChannelKind() {
+	m.channel_kind = nil
+}
+
+// SetChannelBindingID sets the "channel_binding_id" field.
+func (m *KaguyaConversationMutation) SetChannelBindingID(s string) {
+	m.channel_binding_id = &s
+}
+
+// ChannelBindingID returns the value of the "channel_binding_id" field in the mutation.
+func (m *KaguyaConversationMutation) ChannelBindingID() (r string, exists bool) {
+	v := m.channel_binding_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelBindingID returns the old "channel_binding_id" field's value of the KaguyaConversation entity.
+// If the KaguyaConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaConversationMutation) OldChannelBindingID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelBindingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelBindingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelBindingID: %w", err)
+	}
+	return oldValue.ChannelBindingID, nil
+}
+
+// ResetChannelBindingID resets all changes to the "channel_binding_id" field.
+func (m *KaguyaConversationMutation) ResetChannelBindingID() {
+	m.channel_binding_id = nil
 }
 
 // SetDisabledSkillNames sets the "disabled_skill_names" field.
@@ -7678,7 +10896,7 @@ func (m *KaguyaConversationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KaguyaConversationMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 28)
 	if m.created_at != nil {
 		fields = append(fields, kaguyaconversation.FieldCreatedAt)
 	}
@@ -7687,6 +10905,15 @@ func (m *KaguyaConversationMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kaguyaconversation.FieldDeletedAt)
+	}
+	if m.source != nil {
+		fields = append(fields, kaguyaconversation.FieldSource)
+	}
+	if m.channel_kind != nil {
+		fields = append(fields, kaguyaconversation.FieldChannelKind)
+	}
+	if m.channel_binding_id != nil {
+		fields = append(fields, kaguyaconversation.FieldChannelBindingID)
 	}
 	if m.disabled_skill_names != nil {
 		fields = append(fields, kaguyaconversation.FieldDisabledSkillNames)
@@ -7768,6 +10995,12 @@ func (m *KaguyaConversationMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case kaguyaconversation.FieldDeletedAt:
 		return m.DeletedAt()
+	case kaguyaconversation.FieldSource:
+		return m.Source()
+	case kaguyaconversation.FieldChannelKind:
+		return m.ChannelKind()
+	case kaguyaconversation.FieldChannelBindingID:
+		return m.ChannelBindingID()
 	case kaguyaconversation.FieldDisabledSkillNames:
 		return m.DisabledSkillNames()
 	case kaguyaconversation.FieldSkillRevision:
@@ -7827,6 +11060,12 @@ func (m *KaguyaConversationMutation) OldField(ctx context.Context, name string) 
 		return m.OldUpdatedAt(ctx)
 	case kaguyaconversation.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
+	case kaguyaconversation.FieldSource:
+		return m.OldSource(ctx)
+	case kaguyaconversation.FieldChannelKind:
+		return m.OldChannelKind(ctx)
+	case kaguyaconversation.FieldChannelBindingID:
+		return m.OldChannelBindingID(ctx)
 	case kaguyaconversation.FieldDisabledSkillNames:
 		return m.OldDisabledSkillNames(ctx)
 	case kaguyaconversation.FieldSkillRevision:
@@ -7900,6 +11139,27 @@ func (m *KaguyaConversationMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
+		return nil
+	case kaguyaconversation.FieldSource:
+		v, ok := value.(kaguyaconversation.Source)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case kaguyaconversation.FieldChannelKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelKind(v)
+		return nil
+	case kaguyaconversation.FieldChannelBindingID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelBindingID(v)
 		return nil
 	case kaguyaconversation.FieldDisabledSkillNames:
 		v, ok := value.([]string)
@@ -8268,6 +11528,15 @@ func (m *KaguyaConversationMutation) ResetField(name string) error {
 		return nil
 	case kaguyaconversation.FieldDeletedAt:
 		m.ResetDeletedAt()
+		return nil
+	case kaguyaconversation.FieldSource:
+		m.ResetSource()
+		return nil
+	case kaguyaconversation.FieldChannelKind:
+		m.ResetChannelKind()
+		return nil
+	case kaguyaconversation.FieldChannelBindingID:
+		m.ResetChannelBindingID()
 		return nil
 	case kaguyaconversation.FieldDisabledSkillNames:
 		m.ResetDisabledSkillNames()
@@ -27575,4 +30844,1664 @@ func (m *KaguyaTitleJobMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown KaguyaTitleJob edge %s", name)
+}
+
+// KaguyaWechatBindingMutation represents an operation that mutates the KaguyaWechatBinding nodes in the graph.
+type KaguyaWechatBindingMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *string
+	created_at        *time.Time
+	updated_at        *time.Time
+	deleted_at        *time.Time
+	binding_id        *string
+	slot              *int
+	addslot           *int
+	bot_id            *string
+	owner_id          *string
+	bot_token_enc     *string
+	base_url          *string
+	cursor_enc        *string
+	cursor_version    *int64
+	addcursor_version *int64
+	last_poll_at      *time.Time
+	authorized_at     *time.Time
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*KaguyaWechatBinding, error)
+	predicates        []predicate.KaguyaWechatBinding
+}
+
+var _ ent.Mutation = (*KaguyaWechatBindingMutation)(nil)
+
+// kaguyawechatbindingOption allows management of the mutation configuration using functional options.
+type kaguyawechatbindingOption func(*KaguyaWechatBindingMutation)
+
+// newKaguyaWechatBindingMutation creates new mutation for the KaguyaWechatBinding entity.
+func newKaguyaWechatBindingMutation(c config, op Op, opts ...kaguyawechatbindingOption) *KaguyaWechatBindingMutation {
+	m := &KaguyaWechatBindingMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKaguyaWechatBinding,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKaguyaWechatBindingID sets the ID field of the mutation.
+func withKaguyaWechatBindingID(id string) kaguyawechatbindingOption {
+	return func(m *KaguyaWechatBindingMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KaguyaWechatBinding
+		)
+		m.oldValue = func(ctx context.Context) (*KaguyaWechatBinding, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KaguyaWechatBinding.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKaguyaWechatBinding sets the old KaguyaWechatBinding of the mutation.
+func withKaguyaWechatBinding(node *KaguyaWechatBinding) kaguyawechatbindingOption {
+	return func(m *KaguyaWechatBindingMutation) {
+		m.oldValue = func(context.Context) (*KaguyaWechatBinding, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KaguyaWechatBindingMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KaguyaWechatBindingMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KaguyaWechatBinding entities.
+func (m *KaguyaWechatBindingMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KaguyaWechatBindingMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KaguyaWechatBindingMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KaguyaWechatBinding.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KaguyaWechatBindingMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KaguyaWechatBindingMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KaguyaWechatBindingMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KaguyaWechatBindingMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KaguyaWechatBindingMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KaguyaWechatBindingMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *KaguyaWechatBindingMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *KaguyaWechatBindingMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *KaguyaWechatBindingMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[kaguyawechatbinding.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *KaguyaWechatBindingMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[kaguyawechatbinding.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *KaguyaWechatBindingMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, kaguyawechatbinding.FieldDeletedAt)
+}
+
+// SetBindingID sets the "binding_id" field.
+func (m *KaguyaWechatBindingMutation) SetBindingID(s string) {
+	m.binding_id = &s
+}
+
+// BindingID returns the value of the "binding_id" field in the mutation.
+func (m *KaguyaWechatBindingMutation) BindingID() (r string, exists bool) {
+	v := m.binding_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBindingID returns the old "binding_id" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldBindingID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBindingID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBindingID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBindingID: %w", err)
+	}
+	return oldValue.BindingID, nil
+}
+
+// ResetBindingID resets all changes to the "binding_id" field.
+func (m *KaguyaWechatBindingMutation) ResetBindingID() {
+	m.binding_id = nil
+}
+
+// SetSlot sets the "slot" field.
+func (m *KaguyaWechatBindingMutation) SetSlot(i int) {
+	m.slot = &i
+	m.addslot = nil
+}
+
+// Slot returns the value of the "slot" field in the mutation.
+func (m *KaguyaWechatBindingMutation) Slot() (r int, exists bool) {
+	v := m.slot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlot returns the old "slot" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldSlot(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlot: %w", err)
+	}
+	return oldValue.Slot, nil
+}
+
+// AddSlot adds i to the "slot" field.
+func (m *KaguyaWechatBindingMutation) AddSlot(i int) {
+	if m.addslot != nil {
+		*m.addslot += i
+	} else {
+		m.addslot = &i
+	}
+}
+
+// AddedSlot returns the value that was added to the "slot" field in this mutation.
+func (m *KaguyaWechatBindingMutation) AddedSlot() (r int, exists bool) {
+	v := m.addslot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSlot resets all changes to the "slot" field.
+func (m *KaguyaWechatBindingMutation) ResetSlot() {
+	m.slot = nil
+	m.addslot = nil
+}
+
+// SetBotID sets the "bot_id" field.
+func (m *KaguyaWechatBindingMutation) SetBotID(s string) {
+	m.bot_id = &s
+}
+
+// BotID returns the value of the "bot_id" field in the mutation.
+func (m *KaguyaWechatBindingMutation) BotID() (r string, exists bool) {
+	v := m.bot_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBotID returns the old "bot_id" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldBotID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBotID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBotID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBotID: %w", err)
+	}
+	return oldValue.BotID, nil
+}
+
+// ResetBotID resets all changes to the "bot_id" field.
+func (m *KaguyaWechatBindingMutation) ResetBotID() {
+	m.bot_id = nil
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (m *KaguyaWechatBindingMutation) SetOwnerID(s string) {
+	m.owner_id = &s
+}
+
+// OwnerID returns the value of the "owner_id" field in the mutation.
+func (m *KaguyaWechatBindingMutation) OwnerID() (r string, exists bool) {
+	v := m.owner_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnerID returns the old "owner_id" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldOwnerID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnerID: %w", err)
+	}
+	return oldValue.OwnerID, nil
+}
+
+// ResetOwnerID resets all changes to the "owner_id" field.
+func (m *KaguyaWechatBindingMutation) ResetOwnerID() {
+	m.owner_id = nil
+}
+
+// SetBotTokenEnc sets the "bot_token_enc" field.
+func (m *KaguyaWechatBindingMutation) SetBotTokenEnc(s string) {
+	m.bot_token_enc = &s
+}
+
+// BotTokenEnc returns the value of the "bot_token_enc" field in the mutation.
+func (m *KaguyaWechatBindingMutation) BotTokenEnc() (r string, exists bool) {
+	v := m.bot_token_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBotTokenEnc returns the old "bot_token_enc" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldBotTokenEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBotTokenEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBotTokenEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBotTokenEnc: %w", err)
+	}
+	return oldValue.BotTokenEnc, nil
+}
+
+// ResetBotTokenEnc resets all changes to the "bot_token_enc" field.
+func (m *KaguyaWechatBindingMutation) ResetBotTokenEnc() {
+	m.bot_token_enc = nil
+}
+
+// SetBaseURL sets the "base_url" field.
+func (m *KaguyaWechatBindingMutation) SetBaseURL(s string) {
+	m.base_url = &s
+}
+
+// BaseURL returns the value of the "base_url" field in the mutation.
+func (m *KaguyaWechatBindingMutation) BaseURL() (r string, exists bool) {
+	v := m.base_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBaseURL returns the old "base_url" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldBaseURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBaseURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBaseURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBaseURL: %w", err)
+	}
+	return oldValue.BaseURL, nil
+}
+
+// ResetBaseURL resets all changes to the "base_url" field.
+func (m *KaguyaWechatBindingMutation) ResetBaseURL() {
+	m.base_url = nil
+}
+
+// SetCursorEnc sets the "cursor_enc" field.
+func (m *KaguyaWechatBindingMutation) SetCursorEnc(s string) {
+	m.cursor_enc = &s
+}
+
+// CursorEnc returns the value of the "cursor_enc" field in the mutation.
+func (m *KaguyaWechatBindingMutation) CursorEnc() (r string, exists bool) {
+	v := m.cursor_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCursorEnc returns the old "cursor_enc" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldCursorEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCursorEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCursorEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCursorEnc: %w", err)
+	}
+	return oldValue.CursorEnc, nil
+}
+
+// ResetCursorEnc resets all changes to the "cursor_enc" field.
+func (m *KaguyaWechatBindingMutation) ResetCursorEnc() {
+	m.cursor_enc = nil
+}
+
+// SetCursorVersion sets the "cursor_version" field.
+func (m *KaguyaWechatBindingMutation) SetCursorVersion(i int64) {
+	m.cursor_version = &i
+	m.addcursor_version = nil
+}
+
+// CursorVersion returns the value of the "cursor_version" field in the mutation.
+func (m *KaguyaWechatBindingMutation) CursorVersion() (r int64, exists bool) {
+	v := m.cursor_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCursorVersion returns the old "cursor_version" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldCursorVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCursorVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCursorVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCursorVersion: %w", err)
+	}
+	return oldValue.CursorVersion, nil
+}
+
+// AddCursorVersion adds i to the "cursor_version" field.
+func (m *KaguyaWechatBindingMutation) AddCursorVersion(i int64) {
+	if m.addcursor_version != nil {
+		*m.addcursor_version += i
+	} else {
+		m.addcursor_version = &i
+	}
+}
+
+// AddedCursorVersion returns the value that was added to the "cursor_version" field in this mutation.
+func (m *KaguyaWechatBindingMutation) AddedCursorVersion() (r int64, exists bool) {
+	v := m.addcursor_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCursorVersion resets all changes to the "cursor_version" field.
+func (m *KaguyaWechatBindingMutation) ResetCursorVersion() {
+	m.cursor_version = nil
+	m.addcursor_version = nil
+}
+
+// SetLastPollAt sets the "last_poll_at" field.
+func (m *KaguyaWechatBindingMutation) SetLastPollAt(t time.Time) {
+	m.last_poll_at = &t
+}
+
+// LastPollAt returns the value of the "last_poll_at" field in the mutation.
+func (m *KaguyaWechatBindingMutation) LastPollAt() (r time.Time, exists bool) {
+	v := m.last_poll_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastPollAt returns the old "last_poll_at" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldLastPollAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastPollAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastPollAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastPollAt: %w", err)
+	}
+	return oldValue.LastPollAt, nil
+}
+
+// ClearLastPollAt clears the value of the "last_poll_at" field.
+func (m *KaguyaWechatBindingMutation) ClearLastPollAt() {
+	m.last_poll_at = nil
+	m.clearedFields[kaguyawechatbinding.FieldLastPollAt] = struct{}{}
+}
+
+// LastPollAtCleared returns if the "last_poll_at" field was cleared in this mutation.
+func (m *KaguyaWechatBindingMutation) LastPollAtCleared() bool {
+	_, ok := m.clearedFields[kaguyawechatbinding.FieldLastPollAt]
+	return ok
+}
+
+// ResetLastPollAt resets all changes to the "last_poll_at" field.
+func (m *KaguyaWechatBindingMutation) ResetLastPollAt() {
+	m.last_poll_at = nil
+	delete(m.clearedFields, kaguyawechatbinding.FieldLastPollAt)
+}
+
+// SetAuthorizedAt sets the "authorized_at" field.
+func (m *KaguyaWechatBindingMutation) SetAuthorizedAt(t time.Time) {
+	m.authorized_at = &t
+}
+
+// AuthorizedAt returns the value of the "authorized_at" field in the mutation.
+func (m *KaguyaWechatBindingMutation) AuthorizedAt() (r time.Time, exists bool) {
+	v := m.authorized_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthorizedAt returns the old "authorized_at" field's value of the KaguyaWechatBinding entity.
+// If the KaguyaWechatBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatBindingMutation) OldAuthorizedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthorizedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthorizedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthorizedAt: %w", err)
+	}
+	return oldValue.AuthorizedAt, nil
+}
+
+// ResetAuthorizedAt resets all changes to the "authorized_at" field.
+func (m *KaguyaWechatBindingMutation) ResetAuthorizedAt() {
+	m.authorized_at = nil
+}
+
+// Where appends a list predicates to the KaguyaWechatBindingMutation builder.
+func (m *KaguyaWechatBindingMutation) Where(ps ...predicate.KaguyaWechatBinding) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KaguyaWechatBindingMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KaguyaWechatBindingMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KaguyaWechatBinding, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KaguyaWechatBindingMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KaguyaWechatBindingMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KaguyaWechatBinding).
+func (m *KaguyaWechatBindingMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KaguyaWechatBindingMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.created_at != nil {
+		fields = append(fields, kaguyawechatbinding.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, kaguyawechatbinding.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, kaguyawechatbinding.FieldDeletedAt)
+	}
+	if m.binding_id != nil {
+		fields = append(fields, kaguyawechatbinding.FieldBindingID)
+	}
+	if m.slot != nil {
+		fields = append(fields, kaguyawechatbinding.FieldSlot)
+	}
+	if m.bot_id != nil {
+		fields = append(fields, kaguyawechatbinding.FieldBotID)
+	}
+	if m.owner_id != nil {
+		fields = append(fields, kaguyawechatbinding.FieldOwnerID)
+	}
+	if m.bot_token_enc != nil {
+		fields = append(fields, kaguyawechatbinding.FieldBotTokenEnc)
+	}
+	if m.base_url != nil {
+		fields = append(fields, kaguyawechatbinding.FieldBaseURL)
+	}
+	if m.cursor_enc != nil {
+		fields = append(fields, kaguyawechatbinding.FieldCursorEnc)
+	}
+	if m.cursor_version != nil {
+		fields = append(fields, kaguyawechatbinding.FieldCursorVersion)
+	}
+	if m.last_poll_at != nil {
+		fields = append(fields, kaguyawechatbinding.FieldLastPollAt)
+	}
+	if m.authorized_at != nil {
+		fields = append(fields, kaguyawechatbinding.FieldAuthorizedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KaguyaWechatBindingMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyawechatbinding.FieldCreatedAt:
+		return m.CreatedAt()
+	case kaguyawechatbinding.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case kaguyawechatbinding.FieldDeletedAt:
+		return m.DeletedAt()
+	case kaguyawechatbinding.FieldBindingID:
+		return m.BindingID()
+	case kaguyawechatbinding.FieldSlot:
+		return m.Slot()
+	case kaguyawechatbinding.FieldBotID:
+		return m.BotID()
+	case kaguyawechatbinding.FieldOwnerID:
+		return m.OwnerID()
+	case kaguyawechatbinding.FieldBotTokenEnc:
+		return m.BotTokenEnc()
+	case kaguyawechatbinding.FieldBaseURL:
+		return m.BaseURL()
+	case kaguyawechatbinding.FieldCursorEnc:
+		return m.CursorEnc()
+	case kaguyawechatbinding.FieldCursorVersion:
+		return m.CursorVersion()
+	case kaguyawechatbinding.FieldLastPollAt:
+		return m.LastPollAt()
+	case kaguyawechatbinding.FieldAuthorizedAt:
+		return m.AuthorizedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KaguyaWechatBindingMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case kaguyawechatbinding.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case kaguyawechatbinding.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case kaguyawechatbinding.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case kaguyawechatbinding.FieldBindingID:
+		return m.OldBindingID(ctx)
+	case kaguyawechatbinding.FieldSlot:
+		return m.OldSlot(ctx)
+	case kaguyawechatbinding.FieldBotID:
+		return m.OldBotID(ctx)
+	case kaguyawechatbinding.FieldOwnerID:
+		return m.OldOwnerID(ctx)
+	case kaguyawechatbinding.FieldBotTokenEnc:
+		return m.OldBotTokenEnc(ctx)
+	case kaguyawechatbinding.FieldBaseURL:
+		return m.OldBaseURL(ctx)
+	case kaguyawechatbinding.FieldCursorEnc:
+		return m.OldCursorEnc(ctx)
+	case kaguyawechatbinding.FieldCursorVersion:
+		return m.OldCursorVersion(ctx)
+	case kaguyawechatbinding.FieldLastPollAt:
+		return m.OldLastPollAt(ctx)
+	case kaguyawechatbinding.FieldAuthorizedAt:
+		return m.OldAuthorizedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown KaguyaWechatBinding field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaWechatBindingMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case kaguyawechatbinding.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case kaguyawechatbinding.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case kaguyawechatbinding.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case kaguyawechatbinding.FieldBindingID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBindingID(v)
+		return nil
+	case kaguyawechatbinding.FieldSlot:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlot(v)
+		return nil
+	case kaguyawechatbinding.FieldBotID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBotID(v)
+		return nil
+	case kaguyawechatbinding.FieldOwnerID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnerID(v)
+		return nil
+	case kaguyawechatbinding.FieldBotTokenEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBotTokenEnc(v)
+		return nil
+	case kaguyawechatbinding.FieldBaseURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBaseURL(v)
+		return nil
+	case kaguyawechatbinding.FieldCursorEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCursorEnc(v)
+		return nil
+	case kaguyawechatbinding.FieldCursorVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCursorVersion(v)
+		return nil
+	case kaguyawechatbinding.FieldLastPollAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastPollAt(v)
+		return nil
+	case kaguyawechatbinding.FieldAuthorizedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthorizedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatBinding field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KaguyaWechatBindingMutation) AddedFields() []string {
+	var fields []string
+	if m.addslot != nil {
+		fields = append(fields, kaguyawechatbinding.FieldSlot)
+	}
+	if m.addcursor_version != nil {
+		fields = append(fields, kaguyawechatbinding.FieldCursorVersion)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KaguyaWechatBindingMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyawechatbinding.FieldSlot:
+		return m.AddedSlot()
+	case kaguyawechatbinding.FieldCursorVersion:
+		return m.AddedCursorVersion()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaWechatBindingMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case kaguyawechatbinding.FieldSlot:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSlot(v)
+		return nil
+	case kaguyawechatbinding.FieldCursorVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCursorVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatBinding numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KaguyaWechatBindingMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(kaguyawechatbinding.FieldDeletedAt) {
+		fields = append(fields, kaguyawechatbinding.FieldDeletedAt)
+	}
+	if m.FieldCleared(kaguyawechatbinding.FieldLastPollAt) {
+		fields = append(fields, kaguyawechatbinding.FieldLastPollAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KaguyaWechatBindingMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KaguyaWechatBindingMutation) ClearField(name string) error {
+	switch name {
+	case kaguyawechatbinding.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case kaguyawechatbinding.FieldLastPollAt:
+		m.ClearLastPollAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatBinding nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KaguyaWechatBindingMutation) ResetField(name string) error {
+	switch name {
+	case kaguyawechatbinding.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case kaguyawechatbinding.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case kaguyawechatbinding.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case kaguyawechatbinding.FieldBindingID:
+		m.ResetBindingID()
+		return nil
+	case kaguyawechatbinding.FieldSlot:
+		m.ResetSlot()
+		return nil
+	case kaguyawechatbinding.FieldBotID:
+		m.ResetBotID()
+		return nil
+	case kaguyawechatbinding.FieldOwnerID:
+		m.ResetOwnerID()
+		return nil
+	case kaguyawechatbinding.FieldBotTokenEnc:
+		m.ResetBotTokenEnc()
+		return nil
+	case kaguyawechatbinding.FieldBaseURL:
+		m.ResetBaseURL()
+		return nil
+	case kaguyawechatbinding.FieldCursorEnc:
+		m.ResetCursorEnc()
+		return nil
+	case kaguyawechatbinding.FieldCursorVersion:
+		m.ResetCursorVersion()
+		return nil
+	case kaguyawechatbinding.FieldLastPollAt:
+		m.ResetLastPollAt()
+		return nil
+	case kaguyawechatbinding.FieldAuthorizedAt:
+		m.ResetAuthorizedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatBinding field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KaguyaWechatBindingMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KaguyaWechatBindingMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KaguyaWechatBindingMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KaguyaWechatBindingMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KaguyaWechatBindingMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KaguyaWechatBindingMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KaguyaWechatBindingMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaWechatBinding unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KaguyaWechatBindingMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaWechatBinding edge %s", name)
+}
+
+// KaguyaWechatReplyMutation represents an operation that mutates the KaguyaWechatReply nodes in the graph.
+type KaguyaWechatReplyMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *string
+	created_at        *time.Time
+	updated_at        *time.Time
+	deleted_at        *time.Time
+	exchange_id       *string
+	context_token_enc *string
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*KaguyaWechatReply, error)
+	predicates        []predicate.KaguyaWechatReply
+}
+
+var _ ent.Mutation = (*KaguyaWechatReplyMutation)(nil)
+
+// kaguyawechatreplyOption allows management of the mutation configuration using functional options.
+type kaguyawechatreplyOption func(*KaguyaWechatReplyMutation)
+
+// newKaguyaWechatReplyMutation creates new mutation for the KaguyaWechatReply entity.
+func newKaguyaWechatReplyMutation(c config, op Op, opts ...kaguyawechatreplyOption) *KaguyaWechatReplyMutation {
+	m := &KaguyaWechatReplyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKaguyaWechatReply,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKaguyaWechatReplyID sets the ID field of the mutation.
+func withKaguyaWechatReplyID(id string) kaguyawechatreplyOption {
+	return func(m *KaguyaWechatReplyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KaguyaWechatReply
+		)
+		m.oldValue = func(ctx context.Context) (*KaguyaWechatReply, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KaguyaWechatReply.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKaguyaWechatReply sets the old KaguyaWechatReply of the mutation.
+func withKaguyaWechatReply(node *KaguyaWechatReply) kaguyawechatreplyOption {
+	return func(m *KaguyaWechatReplyMutation) {
+		m.oldValue = func(context.Context) (*KaguyaWechatReply, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KaguyaWechatReplyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KaguyaWechatReplyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KaguyaWechatReply entities.
+func (m *KaguyaWechatReplyMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KaguyaWechatReplyMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KaguyaWechatReplyMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KaguyaWechatReply.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KaguyaWechatReplyMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KaguyaWechatReplyMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KaguyaWechatReply entity.
+// If the KaguyaWechatReply object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatReplyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KaguyaWechatReplyMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KaguyaWechatReplyMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KaguyaWechatReplyMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the KaguyaWechatReply entity.
+// If the KaguyaWechatReply object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatReplyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KaguyaWechatReplyMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *KaguyaWechatReplyMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *KaguyaWechatReplyMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the KaguyaWechatReply entity.
+// If the KaguyaWechatReply object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatReplyMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *KaguyaWechatReplyMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[kaguyawechatreply.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *KaguyaWechatReplyMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[kaguyawechatreply.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *KaguyaWechatReplyMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, kaguyawechatreply.FieldDeletedAt)
+}
+
+// SetExchangeID sets the "exchange_id" field.
+func (m *KaguyaWechatReplyMutation) SetExchangeID(s string) {
+	m.exchange_id = &s
+}
+
+// ExchangeID returns the value of the "exchange_id" field in the mutation.
+func (m *KaguyaWechatReplyMutation) ExchangeID() (r string, exists bool) {
+	v := m.exchange_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExchangeID returns the old "exchange_id" field's value of the KaguyaWechatReply entity.
+// If the KaguyaWechatReply object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatReplyMutation) OldExchangeID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExchangeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExchangeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExchangeID: %w", err)
+	}
+	return oldValue.ExchangeID, nil
+}
+
+// ResetExchangeID resets all changes to the "exchange_id" field.
+func (m *KaguyaWechatReplyMutation) ResetExchangeID() {
+	m.exchange_id = nil
+}
+
+// SetContextTokenEnc sets the "context_token_enc" field.
+func (m *KaguyaWechatReplyMutation) SetContextTokenEnc(s string) {
+	m.context_token_enc = &s
+}
+
+// ContextTokenEnc returns the value of the "context_token_enc" field in the mutation.
+func (m *KaguyaWechatReplyMutation) ContextTokenEnc() (r string, exists bool) {
+	v := m.context_token_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContextTokenEnc returns the old "context_token_enc" field's value of the KaguyaWechatReply entity.
+// If the KaguyaWechatReply object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaWechatReplyMutation) OldContextTokenEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContextTokenEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContextTokenEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContextTokenEnc: %w", err)
+	}
+	return oldValue.ContextTokenEnc, nil
+}
+
+// ResetContextTokenEnc resets all changes to the "context_token_enc" field.
+func (m *KaguyaWechatReplyMutation) ResetContextTokenEnc() {
+	m.context_token_enc = nil
+}
+
+// Where appends a list predicates to the KaguyaWechatReplyMutation builder.
+func (m *KaguyaWechatReplyMutation) Where(ps ...predicate.KaguyaWechatReply) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KaguyaWechatReplyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KaguyaWechatReplyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KaguyaWechatReply, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KaguyaWechatReplyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KaguyaWechatReplyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KaguyaWechatReply).
+func (m *KaguyaWechatReplyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KaguyaWechatReplyMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.created_at != nil {
+		fields = append(fields, kaguyawechatreply.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, kaguyawechatreply.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, kaguyawechatreply.FieldDeletedAt)
+	}
+	if m.exchange_id != nil {
+		fields = append(fields, kaguyawechatreply.FieldExchangeID)
+	}
+	if m.context_token_enc != nil {
+		fields = append(fields, kaguyawechatreply.FieldContextTokenEnc)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KaguyaWechatReplyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyawechatreply.FieldCreatedAt:
+		return m.CreatedAt()
+	case kaguyawechatreply.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case kaguyawechatreply.FieldDeletedAt:
+		return m.DeletedAt()
+	case kaguyawechatreply.FieldExchangeID:
+		return m.ExchangeID()
+	case kaguyawechatreply.FieldContextTokenEnc:
+		return m.ContextTokenEnc()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KaguyaWechatReplyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case kaguyawechatreply.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case kaguyawechatreply.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case kaguyawechatreply.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case kaguyawechatreply.FieldExchangeID:
+		return m.OldExchangeID(ctx)
+	case kaguyawechatreply.FieldContextTokenEnc:
+		return m.OldContextTokenEnc(ctx)
+	}
+	return nil, fmt.Errorf("unknown KaguyaWechatReply field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaWechatReplyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case kaguyawechatreply.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case kaguyawechatreply.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case kaguyawechatreply.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case kaguyawechatreply.FieldExchangeID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExchangeID(v)
+		return nil
+	case kaguyawechatreply.FieldContextTokenEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContextTokenEnc(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatReply field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KaguyaWechatReplyMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KaguyaWechatReplyMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaWechatReplyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown KaguyaWechatReply numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KaguyaWechatReplyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(kaguyawechatreply.FieldDeletedAt) {
+		fields = append(fields, kaguyawechatreply.FieldDeletedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KaguyaWechatReplyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KaguyaWechatReplyMutation) ClearField(name string) error {
+	switch name {
+	case kaguyawechatreply.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatReply nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KaguyaWechatReplyMutation) ResetField(name string) error {
+	switch name {
+	case kaguyawechatreply.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case kaguyawechatreply.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case kaguyawechatreply.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case kaguyawechatreply.FieldExchangeID:
+		m.ResetExchangeID()
+		return nil
+	case kaguyawechatreply.FieldContextTokenEnc:
+		m.ResetContextTokenEnc()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaWechatReply field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KaguyaWechatReplyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KaguyaWechatReplyMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KaguyaWechatReplyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KaguyaWechatReplyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KaguyaWechatReplyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KaguyaWechatReplyMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KaguyaWechatReplyMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaWechatReply unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KaguyaWechatReplyMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaWechatReply edge %s", name)
 }

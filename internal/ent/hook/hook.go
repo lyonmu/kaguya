@@ -21,6 +21,30 @@ func (f KaguyaApprovalFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaApprovalMutation", m)
 }
 
+// The KaguyaChannelBindingFunc type is an adapter to allow the use of ordinary
+// function as KaguyaChannelBinding mutator.
+type KaguyaChannelBindingFunc func(context.Context, *ent.KaguyaChannelBindingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KaguyaChannelBindingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KaguyaChannelBindingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaChannelBindingMutation", m)
+}
+
+// The KaguyaChannelExchangeFunc type is an adapter to allow the use of ordinary
+// function as KaguyaChannelExchange mutator.
+type KaguyaChannelExchangeFunc func(context.Context, *ent.KaguyaChannelExchangeMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KaguyaChannelExchangeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KaguyaChannelExchangeMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaChannelExchangeMutation", m)
+}
+
 // The KaguyaChatBlockFunc type is an adapter to allow the use of ordinary
 // function as KaguyaChatBlock mutator.
 type KaguyaChatBlockFunc func(context.Context, *ent.KaguyaChatBlockMutation) (ent.Value, error)
@@ -247,6 +271,30 @@ func (f KaguyaTitleJobFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaTitleJobMutation", m)
+}
+
+// The KaguyaWechatBindingFunc type is an adapter to allow the use of ordinary
+// function as KaguyaWechatBinding mutator.
+type KaguyaWechatBindingFunc func(context.Context, *ent.KaguyaWechatBindingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KaguyaWechatBindingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KaguyaWechatBindingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaWechatBindingMutation", m)
+}
+
+// The KaguyaWechatReplyFunc type is an adapter to allow the use of ordinary
+// function as KaguyaWechatReply mutator.
+type KaguyaWechatReplyFunc func(context.Context, *ent.KaguyaWechatReplyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KaguyaWechatReplyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KaguyaWechatReplyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaWechatReplyMutation", m)
 }
 
 // Condition is a hook condition function.

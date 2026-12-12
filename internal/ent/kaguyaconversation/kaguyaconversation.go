@@ -22,6 +22,12 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
+	// FieldSource holds the string denoting the source field in the database.
+	FieldSource = "source"
+	// FieldChannelKind holds the string denoting the channel_kind field in the database.
+	FieldChannelKind = "channel_kind"
+	// FieldChannelBindingID holds the string denoting the channel_binding_id field in the database.
+	FieldChannelBindingID = "channel_binding_id"
 	// FieldDisabledSkillNames holds the string denoting the disabled_skill_names field in the database.
 	FieldDisabledSkillNames = "disabled_skill_names"
 	// FieldSkillRevision holds the string denoting the skill_revision field in the database.
@@ -103,6 +109,9 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldDeletedAt,
+	FieldSource,
+	FieldChannelKind,
+	FieldChannelBindingID,
 	FieldDisabledSkillNames,
 	FieldSkillRevision,
 	FieldTitle,
@@ -150,6 +159,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultChannelKind holds the default value on creation for the "channel_kind" field.
+	DefaultChannelKind string
+	// DefaultChannelBindingID holds the default value on creation for the "channel_binding_id" field.
+	DefaultChannelBindingID string
 	// DefaultSkillRevision holds the default value on creation for the "skill_revision" field.
 	DefaultSkillRevision int64
 	// SkillRevisionValidator is a validator for the "skill_revision" field. It is called by the builders before save.
@@ -199,6 +212,32 @@ var (
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+// Source defines the type for the "source" enum field.
+type Source string
+
+// SourceLocal is the default value of the Source enum.
+const DefaultSource = SourceLocal
+
+// Source values.
+const (
+	SourceLocal   Source = "local"
+	SourceChannel Source = "channel"
+)
+
+func (s Source) String() string {
+	return string(s)
+}
+
+// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
+func SourceValidator(s Source) error {
+	switch s {
+	case SourceLocal, SourceChannel:
+		return nil
+	default:
+		return fmt.Errorf("kaguyaconversation: invalid enum value for source field: %q", s)
+	}
+}
 
 // InstructionsFormat defines the type for the "instructions_format" enum field.
 type InstructionsFormat string
@@ -301,6 +340,21 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
+}
+
+// BySource orders the results by the source field.
+func BySource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSource, opts...).ToFunc()
+}
+
+// ByChannelKind orders the results by the channel_kind field.
+func ByChannelKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChannelKind, opts...).ToFunc()
+}
+
+// ByChannelBindingID orders the results by the channel_binding_id field.
+func ByChannelBindingID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChannelBindingID, opts...).ToFunc()
 }
 
 // BySkillRevision orders the results by the skill_revision field.

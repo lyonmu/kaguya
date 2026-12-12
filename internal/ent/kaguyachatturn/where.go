@@ -80,6 +80,11 @@ func DeletedAt(v time.Time) predicate.KaguyaChatTurn {
 	return predicate.KaguyaChatTurn(sql.FieldEQ(FieldDeletedAt, v))
 }
 
+// ChannelDelivery applies equality check predicate on the "channel_delivery" field. It's identical to ChannelDeliveryEQ.
+func ChannelDelivery(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldEQ(FieldChannelDelivery, v))
+}
+
 // ConversationID applies equality check predicate on the "conversation_id" field. It's identical to ConversationIDEQ.
 func ConversationID(v string) predicate.KaguyaChatTurn {
 	return predicate.KaguyaChatTurn(sql.FieldEQ(FieldConversationID, v))
@@ -338,6 +343,71 @@ func DeletedAtIsNil() predicate.KaguyaChatTurn {
 // DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
 func DeletedAtNotNil() predicate.KaguyaChatTurn {
 	return predicate.KaguyaChatTurn(sql.FieldNotNull(FieldDeletedAt))
+}
+
+// ChannelDeliveryEQ applies the EQ predicate on the "channel_delivery" field.
+func ChannelDeliveryEQ(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldEQ(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryNEQ applies the NEQ predicate on the "channel_delivery" field.
+func ChannelDeliveryNEQ(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldNEQ(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryIn applies the In predicate on the "channel_delivery" field.
+func ChannelDeliveryIn(vs ...string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldIn(FieldChannelDelivery, vs...))
+}
+
+// ChannelDeliveryNotIn applies the NotIn predicate on the "channel_delivery" field.
+func ChannelDeliveryNotIn(vs ...string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldNotIn(FieldChannelDelivery, vs...))
+}
+
+// ChannelDeliveryGT applies the GT predicate on the "channel_delivery" field.
+func ChannelDeliveryGT(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldGT(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryGTE applies the GTE predicate on the "channel_delivery" field.
+func ChannelDeliveryGTE(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldGTE(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryLT applies the LT predicate on the "channel_delivery" field.
+func ChannelDeliveryLT(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldLT(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryLTE applies the LTE predicate on the "channel_delivery" field.
+func ChannelDeliveryLTE(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldLTE(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryContains applies the Contains predicate on the "channel_delivery" field.
+func ChannelDeliveryContains(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldContains(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryHasPrefix applies the HasPrefix predicate on the "channel_delivery" field.
+func ChannelDeliveryHasPrefix(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldHasPrefix(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryHasSuffix applies the HasSuffix predicate on the "channel_delivery" field.
+func ChannelDeliveryHasSuffix(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldHasSuffix(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryEqualFold applies the EqualFold predicate on the "channel_delivery" field.
+func ChannelDeliveryEqualFold(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldEqualFold(FieldChannelDelivery, v))
+}
+
+// ChannelDeliveryContainsFold applies the ContainsFold predicate on the "channel_delivery" field.
+func ChannelDeliveryContainsFold(v string) predicate.KaguyaChatTurn {
+	return predicate.KaguyaChatTurn(sql.FieldContainsFold(FieldChannelDelivery, v))
 }
 
 // ConversationIDEQ applies the EQ predicate on the "conversation_id" field.

@@ -83,6 +83,130 @@ var (
 			},
 		},
 	}
+	// KaguyaChannelBindingColumns holds the columns for the "kaguya_channel_binding" table.
+	KaguyaChannelBindingColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Size: 64, Comment: "主键ID"},
+		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "kind", Type: field.TypeString},
+		{Name: "account_hint", Type: field.TypeString},
+		{Name: "model_record_id", Type: field.TypeString},
+		{Name: "conversation_id", Type: field.TypeString, Default: ""},
+		{Name: "auto_connect", Type: field.TypeBool, Default: true},
+		{Name: "manual_pause", Type: field.TypeBool, Default: false},
+		{Name: "auth_expired", Type: field.TypeBool, Default: false},
+		{Name: "last_error_code", Type: field.TypeString, Default: ""},
+		{Name: "credential_revision", Type: field.TypeInt64, Default: 1},
+		{Name: "generation", Type: field.TypeInt64, Default: 0},
+		{Name: "revision", Type: field.TypeInt64, Default: 1},
+		{Name: "session_revision", Type: field.TypeInt64, Default: 1},
+		{Name: "next_ordinal", Type: field.TypeInt64, Default: 0},
+	}
+	// KaguyaChannelBindingTable holds the schema information for the "kaguya_channel_binding" table.
+	KaguyaChannelBindingTable = &schema.Table{
+		Name:       "kaguya_channel_binding",
+		Comment:    "消息渠道绑定",
+		Columns:    KaguyaChannelBindingColumns,
+		PrimaryKey: []*schema.Column{KaguyaChannelBindingColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "kaguyachannelbinding_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelBindingColumns[1]},
+			},
+			{
+				Name:    "kaguyachannelbinding_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelBindingColumns[2]},
+			},
+			{
+				Name:    "kaguyachannelbinding_deleted_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelBindingColumns[3]},
+			},
+			{
+				Name:    "kaguyachannelbinding_id",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelBindingColumns[0]},
+			},
+			{
+				Name:    "kaguyachannelbinding_kind",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelBindingColumns[4]},
+			},
+		},
+	}
+	// KaguyaChannelExchangeColumns holds the columns for the "kaguya_channel_exchange" table.
+	KaguyaChannelExchangeColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Size: 64, Comment: "主键ID"},
+		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "binding_id", Type: field.TypeString},
+		{Name: "external_id", Type: field.TypeString},
+		{Name: "peer_key", Type: field.TypeString},
+		{Name: "ordinal", Type: field.TypeInt64},
+		{Name: "generation", Type: field.TypeInt64},
+		{Name: "credential_revision", Type: field.TypeInt64},
+		{Name: "session_revision", Type: field.TypeInt64},
+		{Name: "model_record_id", Type: field.TypeString},
+		{Name: "conversation_id", Type: field.TypeString, Default: ""},
+		{Name: "turn_id", Type: field.TypeString, Unique: true, Nullable: true},
+		{Name: "input_enc", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "output_enc", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "client_id", Type: field.TypeString, Unique: true, Nullable: true},
+		{Name: "status", Type: field.TypeString, Default: "accepted"},
+		{Name: "attempts", Type: field.TypeInt, Default: 0},
+		{Name: "reason_code", Type: field.TypeString, Default: ""},
+		{Name: "received_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "sent_at", Type: field.TypeTime, Nullable: true},
+	}
+	// KaguyaChannelExchangeTable holds the schema information for the "kaguya_channel_exchange" table.
+	KaguyaChannelExchangeTable = &schema.Table{
+		Name:       "kaguya_channel_exchange",
+		Comment:    "渠道收发记录",
+		Columns:    KaguyaChannelExchangeColumns,
+		PrimaryKey: []*schema.Column{KaguyaChannelExchangeColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "kaguyachannelexchange_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[1]},
+			},
+			{
+				Name:    "kaguyachannelexchange_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[2]},
+			},
+			{
+				Name:    "kaguyachannelexchange_deleted_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[3]},
+			},
+			{
+				Name:    "kaguyachannelexchange_id",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[0]},
+			},
+			{
+				Name:    "kaguyachannelexchange_binding_id_peer_key_external_id",
+				Unique:  true,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[4], KaguyaChannelExchangeColumns[6], KaguyaChannelExchangeColumns[5]},
+			},
+			{
+				Name:    "kaguyachannelexchange_binding_id_ordinal",
+				Unique:  true,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[4], KaguyaChannelExchangeColumns[7]},
+			},
+			{
+				Name:    "kaguyachannelexchange_binding_id_status_ordinal",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChannelExchangeColumns[4], KaguyaChannelExchangeColumns[17], KaguyaChannelExchangeColumns[7]},
+			},
+		},
+	}
 	// KaguyaChatBlockColumns holds the columns for the "kaguya_chat_block" table.
 	KaguyaChatBlockColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true, Size: 64, Comment: "主键ID"},
@@ -153,6 +277,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "channel_delivery", Type: field.TypeString, Default: ""},
 		{Name: "turn_index", Type: field.TypeInt64},
 		{Name: "user_content", Type: field.TypeString, Size: 2147483647},
 		{Name: "provider_id", Type: field.TypeString},
@@ -197,7 +322,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "kaguya_chat_turn_kaguya_conversation_turns",
-				Columns:    []*schema.Column{KaguyaChatTurnColumns[37]},
+				Columns:    []*schema.Column{KaguyaChatTurnColumns[38]},
 				RefColumns: []*schema.Column{KaguyaConversationColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -226,12 +351,12 @@ var (
 			{
 				Name:    "kaguyachatturn_conversation_id_turn_index",
 				Unique:  true,
-				Columns: []*schema.Column{KaguyaChatTurnColumns[37], KaguyaChatTurnColumns[4]},
+				Columns: []*schema.Column{KaguyaChatTurnColumns[38], KaguyaChatTurnColumns[5]},
 			},
 			{
 				Name:    "kaguyachatturn_finished_at",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaChatTurnColumns[13]},
+				Columns: []*schema.Column{KaguyaChatTurnColumns[14]},
 			},
 		},
 	}
@@ -241,6 +366,9 @@ var (
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "source", Type: field.TypeEnum, Enums: []string{"local", "channel"}, Default: "local"},
+		{Name: "channel_kind", Type: field.TypeString, Default: ""},
+		{Name: "channel_binding_id", Type: field.TypeString, Default: ""},
 		{Name: "disabled_skill_names", Type: field.TypeJSON, Nullable: true},
 		{Name: "skill_revision", Type: field.TypeInt64, Default: 0},
 		{Name: "title", Type: field.TypeString, Size: 200},
@@ -273,7 +401,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "kaguya_conversation_kaguya_project_conversations",
-				Columns:    []*schema.Column{KaguyaConversationColumns[25]},
+				Columns:    []*schema.Column{KaguyaConversationColumns[28]},
 				RefColumns: []*schema.Column{KaguyaProjectColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -302,22 +430,22 @@ var (
 			{
 				Name:    "kaguyaconversation_deleted_at_last_message_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[15], KaguyaConversationColumns[0]},
+				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[18], KaguyaConversationColumns[0]},
 			},
 			{
 				Name:    "kaguyaconversation_deleted_at_favorite_last_message_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[12], KaguyaConversationColumns[15], KaguyaConversationColumns[0]},
+				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[15], KaguyaConversationColumns[18], KaguyaConversationColumns[0]},
 			},
 			{
 				Name:    "kaguyaconversation_deleted_at_title",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[6]},
+				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[9]},
 			},
 			{
 				Name:    "kaguyaconversation_project_id_deleted_at_last_message_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[25], KaguyaConversationColumns[3], KaguyaConversationColumns[15], KaguyaConversationColumns[0]},
+				Columns: []*schema.Column{KaguyaConversationColumns[28], KaguyaConversationColumns[3], KaguyaConversationColumns[18], KaguyaConversationColumns[0]},
 			},
 		},
 	}
@@ -1193,9 +1321,95 @@ var (
 			},
 		},
 	}
+	// KaguyaWechatBindingColumns holds the columns for the "kaguya_wechat_binding" table.
+	KaguyaWechatBindingColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Size: 64, Comment: "主键ID"},
+		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "binding_id", Type: field.TypeString, Unique: true},
+		{Name: "slot", Type: field.TypeInt, Unique: true},
+		{Name: "bot_id", Type: field.TypeString},
+		{Name: "owner_id", Type: field.TypeString},
+		{Name: "bot_token_enc", Type: field.TypeString, Size: 2147483647},
+		{Name: "base_url", Type: field.TypeString},
+		{Name: "cursor_enc", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "cursor_version", Type: field.TypeInt64, Default: 0},
+		{Name: "last_poll_at", Type: field.TypeTime, Nullable: true},
+		{Name: "authorized_at", Type: field.TypeTime},
+	}
+	// KaguyaWechatBindingTable holds the schema information for the "kaguya_wechat_binding" table.
+	KaguyaWechatBindingTable = &schema.Table{
+		Name:       "kaguya_wechat_binding",
+		Comment:    "微信授权",
+		Columns:    KaguyaWechatBindingColumns,
+		PrimaryKey: []*schema.Column{KaguyaWechatBindingColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "kaguyawechatbinding_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatBindingColumns[1]},
+			},
+			{
+				Name:    "kaguyawechatbinding_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatBindingColumns[2]},
+			},
+			{
+				Name:    "kaguyawechatbinding_deleted_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatBindingColumns[3]},
+			},
+			{
+				Name:    "kaguyawechatbinding_id",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatBindingColumns[0]},
+			},
+		},
+	}
+	// KaguyaWechatReplyColumns holds the columns for the "kaguya_wechat_reply" table.
+	KaguyaWechatReplyColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Size: 64, Comment: "主键ID"},
+		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
+		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "exchange_id", Type: field.TypeString, Unique: true},
+		{Name: "context_token_enc", Type: field.TypeString, Size: 2147483647},
+	}
+	// KaguyaWechatReplyTable holds the schema information for the "kaguya_wechat_reply" table.
+	KaguyaWechatReplyTable = &schema.Table{
+		Name:       "kaguya_wechat_reply",
+		Comment:    "微信单条回复凭据",
+		Columns:    KaguyaWechatReplyColumns,
+		PrimaryKey: []*schema.Column{KaguyaWechatReplyColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "kaguyawechatreply_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatReplyColumns[1]},
+			},
+			{
+				Name:    "kaguyawechatreply_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatReplyColumns[2]},
+			},
+			{
+				Name:    "kaguyawechatreply_deleted_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatReplyColumns[3]},
+			},
+			{
+				Name:    "kaguyawechatreply_id",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaWechatReplyColumns[0]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		KaguyaApprovalTable,
+		KaguyaChannelBindingTable,
+		KaguyaChannelExchangeTable,
 		KaguyaChatBlockTable,
 		KaguyaChatTurnTable,
 		KaguyaConversationTable,
@@ -1215,12 +1429,20 @@ var (
 		KaguyaSystemInfoTable,
 		KaguyaTaskUsageTable,
 		KaguyaTitleJobTable,
+		KaguyaWechatBindingTable,
+		KaguyaWechatReplyTable,
 	}
 )
 
 func init() {
 	KaguyaApprovalTable.Annotation = &entsql.Annotation{
 		Table: "kaguya_approval",
+	}
+	KaguyaChannelBindingTable.Annotation = &entsql.Annotation{
+		Table: "kaguya_channel_binding",
+	}
+	KaguyaChannelExchangeTable.Annotation = &entsql.Annotation{
+		Table: "kaguya_channel_exchange",
 	}
 	KaguyaChatBlockTable.ForeignKeys[0].RefTable = KaguyaChatTurnTable
 	KaguyaChatBlockTable.Annotation = &entsql.Annotation{
@@ -1283,5 +1505,11 @@ func init() {
 	KaguyaTitleJobTable.ForeignKeys[0].RefTable = KaguyaConversationTable
 	KaguyaTitleJobTable.Annotation = &entsql.Annotation{
 		Table: "kaguya_title_job",
+	}
+	KaguyaWechatBindingTable.Annotation = &entsql.Annotation{
+		Table: "kaguya_wechat_binding",
+	}
+	KaguyaWechatReplyTable.Annotation = &entsql.Annotation{
+		Table: "kaguya_wechat_reply",
 	}
 }

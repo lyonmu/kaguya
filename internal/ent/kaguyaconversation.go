@@ -26,6 +26,12 @@ type KaguyaConversation struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// 删除时间
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+	// Source holds the value of the "source" field.
+	Source kaguyaconversation.Source `json:"source,omitempty"`
+	// ChannelKind holds the value of the "channel_kind" field.
+	ChannelKind string `json:"channel_kind,omitempty"`
+	// ChannelBindingID holds the value of the "channel_binding_id" field.
+	ChannelBindingID string `json:"channel_binding_id,omitempty"`
 	// DisabledSkillNames holds the value of the "disabled_skill_names" field.
 	DisabledSkillNames []string `json:"disabled_skill_names,omitempty"`
 	// SkillRevision holds the value of the "skill_revision" field.
@@ -129,7 +135,7 @@ func (*KaguyaConversation) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case kaguyaconversation.FieldSkillRevision, kaguyaconversation.FieldTitleRevision, kaguyaconversation.FieldTurnCount, kaguyaconversation.FieldDurationMs, kaguyaconversation.FieldToolCalls, kaguyaconversation.FieldInputTokens, kaguyaconversation.FieldOutputTokens, kaguyaconversation.FieldTotalTokens, kaguyaconversation.FieldCachedTokens, kaguyaconversation.FieldReasoningTokens:
 			values[i] = new(sql.NullInt64)
-		case kaguyaconversation.FieldID, kaguyaconversation.FieldTitle, kaguyaconversation.FieldProjectID, kaguyaconversation.FieldAgentInstructions, kaguyaconversation.FieldProjectInstructions, kaguyaconversation.FieldInstructionsFormat, kaguyaconversation.FieldPermissionMode, kaguyaconversation.FieldMemoryMode, kaguyaconversation.FieldModelID, kaguyaconversation.FieldModelName:
+		case kaguyaconversation.FieldID, kaguyaconversation.FieldSource, kaguyaconversation.FieldChannelKind, kaguyaconversation.FieldChannelBindingID, kaguyaconversation.FieldTitle, kaguyaconversation.FieldProjectID, kaguyaconversation.FieldAgentInstructions, kaguyaconversation.FieldProjectInstructions, kaguyaconversation.FieldInstructionsFormat, kaguyaconversation.FieldPermissionMode, kaguyaconversation.FieldMemoryMode, kaguyaconversation.FieldModelID, kaguyaconversation.FieldModelName:
 			values[i] = new(sql.NullString)
 		case kaguyaconversation.FieldCreatedAt, kaguyaconversation.FieldUpdatedAt, kaguyaconversation.FieldDeletedAt, kaguyaconversation.FieldLastMessageAt:
 			values[i] = new(sql.NullTime)
@@ -172,6 +178,24 @@ func (_m *KaguyaConversation) assignValues(columns []string, values []any) error
 			} else if value.Valid {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
+			}
+		case kaguyaconversation.FieldSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field source", values[i])
+			} else if value.Valid {
+				_m.Source = kaguyaconversation.Source(value.String)
+			}
+		case kaguyaconversation.FieldChannelKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field channel_kind", values[i])
+			} else if value.Valid {
+				_m.ChannelKind = value.String
+			}
+		case kaguyaconversation.FieldChannelBindingID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field channel_binding_id", values[i])
+			} else if value.Valid {
+				_m.ChannelBindingID = value.String
 			}
 		case kaguyaconversation.FieldDisabledSkillNames:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -371,6 +395,15 @@ func (_m *KaguyaConversation) String() string {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("source=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Source))
+	builder.WriteString(", ")
+	builder.WriteString("channel_kind=")
+	builder.WriteString(_m.ChannelKind)
+	builder.WriteString(", ")
+	builder.WriteString("channel_binding_id=")
+	builder.WriteString(_m.ChannelBindingID)
 	builder.WriteString(", ")
 	builder.WriteString("disabled_skill_names=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DisabledSkillNames))

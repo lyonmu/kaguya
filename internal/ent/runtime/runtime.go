@@ -7,6 +7,8 @@ import (
 
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaapproval"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
@@ -26,6 +28,8 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyasysteminfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyataskusage"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyatitlejob"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatreply"
 	"github.com/lyonmu/kaguya/internal/ent/schema"
 )
 
@@ -193,6 +197,158 @@ func init() {
 			return nil
 		}
 	}()
+	kaguyachannelbindingMixin := schema.KaguyaChannelBinding{}.Mixin()
+	kaguyachannelbindingMixinHooks1 := kaguyachannelbindingMixin[1].Hooks()
+	kaguyachannelbinding.Hooks[0] = kaguyachannelbindingMixinHooks1[0]
+	kaguyachannelbinding.Hooks[1] = kaguyachannelbindingMixinHooks1[1]
+	kaguyachannelbindingMixinFields0 := kaguyachannelbindingMixin[0].Fields()
+	_ = kaguyachannelbindingMixinFields0
+	kaguyachannelbindingMixinFields1 := kaguyachannelbindingMixin[1].Fields()
+	_ = kaguyachannelbindingMixinFields1
+	kaguyachannelbindingFields := schema.KaguyaChannelBinding{}.Fields()
+	_ = kaguyachannelbindingFields
+	// kaguyachannelbindingDescCreatedAt is the schema descriptor for created_at field.
+	kaguyachannelbindingDescCreatedAt := kaguyachannelbindingMixinFields1[0].Descriptor()
+	// kaguyachannelbinding.DefaultCreatedAt holds the default value on creation for the created_at field.
+	kaguyachannelbinding.DefaultCreatedAt = kaguyachannelbindingDescCreatedAt.Default.(func() time.Time)
+	// kaguyachannelbindingDescUpdatedAt is the schema descriptor for updated_at field.
+	kaguyachannelbindingDescUpdatedAt := kaguyachannelbindingMixinFields1[1].Descriptor()
+	// kaguyachannelbinding.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	kaguyachannelbinding.DefaultUpdatedAt = kaguyachannelbindingDescUpdatedAt.Default.(func() time.Time)
+	// kaguyachannelbinding.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	kaguyachannelbinding.UpdateDefaultUpdatedAt = kaguyachannelbindingDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyachannelbindingDescKind is the schema descriptor for kind field.
+	kaguyachannelbindingDescKind := kaguyachannelbindingFields[0].Descriptor()
+	// kaguyachannelbinding.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	kaguyachannelbinding.KindValidator = kaguyachannelbindingDescKind.Validators[0].(func(string) error)
+	// kaguyachannelbindingDescModelRecordID is the schema descriptor for model_record_id field.
+	kaguyachannelbindingDescModelRecordID := kaguyachannelbindingFields[2].Descriptor()
+	// kaguyachannelbinding.ModelRecordIDValidator is a validator for the "model_record_id" field. It is called by the builders before save.
+	kaguyachannelbinding.ModelRecordIDValidator = kaguyachannelbindingDescModelRecordID.Validators[0].(func(string) error)
+	// kaguyachannelbindingDescConversationID is the schema descriptor for conversation_id field.
+	kaguyachannelbindingDescConversationID := kaguyachannelbindingFields[3].Descriptor()
+	// kaguyachannelbinding.DefaultConversationID holds the default value on creation for the conversation_id field.
+	kaguyachannelbinding.DefaultConversationID = kaguyachannelbindingDescConversationID.Default.(string)
+	// kaguyachannelbindingDescAutoConnect is the schema descriptor for auto_connect field.
+	kaguyachannelbindingDescAutoConnect := kaguyachannelbindingFields[4].Descriptor()
+	// kaguyachannelbinding.DefaultAutoConnect holds the default value on creation for the auto_connect field.
+	kaguyachannelbinding.DefaultAutoConnect = kaguyachannelbindingDescAutoConnect.Default.(bool)
+	// kaguyachannelbindingDescManualPause is the schema descriptor for manual_pause field.
+	kaguyachannelbindingDescManualPause := kaguyachannelbindingFields[5].Descriptor()
+	// kaguyachannelbinding.DefaultManualPause holds the default value on creation for the manual_pause field.
+	kaguyachannelbinding.DefaultManualPause = kaguyachannelbindingDescManualPause.Default.(bool)
+	// kaguyachannelbindingDescAuthExpired is the schema descriptor for auth_expired field.
+	kaguyachannelbindingDescAuthExpired := kaguyachannelbindingFields[6].Descriptor()
+	// kaguyachannelbinding.DefaultAuthExpired holds the default value on creation for the auth_expired field.
+	kaguyachannelbinding.DefaultAuthExpired = kaguyachannelbindingDescAuthExpired.Default.(bool)
+	// kaguyachannelbindingDescLastErrorCode is the schema descriptor for last_error_code field.
+	kaguyachannelbindingDescLastErrorCode := kaguyachannelbindingFields[7].Descriptor()
+	// kaguyachannelbinding.DefaultLastErrorCode holds the default value on creation for the last_error_code field.
+	kaguyachannelbinding.DefaultLastErrorCode = kaguyachannelbindingDescLastErrorCode.Default.(string)
+	// kaguyachannelbindingDescCredentialRevision is the schema descriptor for credential_revision field.
+	kaguyachannelbindingDescCredentialRevision := kaguyachannelbindingFields[8].Descriptor()
+	// kaguyachannelbinding.DefaultCredentialRevision holds the default value on creation for the credential_revision field.
+	kaguyachannelbinding.DefaultCredentialRevision = kaguyachannelbindingDescCredentialRevision.Default.(int64)
+	// kaguyachannelbindingDescGeneration is the schema descriptor for generation field.
+	kaguyachannelbindingDescGeneration := kaguyachannelbindingFields[9].Descriptor()
+	// kaguyachannelbinding.DefaultGeneration holds the default value on creation for the generation field.
+	kaguyachannelbinding.DefaultGeneration = kaguyachannelbindingDescGeneration.Default.(int64)
+	// kaguyachannelbindingDescRevision is the schema descriptor for revision field.
+	kaguyachannelbindingDescRevision := kaguyachannelbindingFields[10].Descriptor()
+	// kaguyachannelbinding.DefaultRevision holds the default value on creation for the revision field.
+	kaguyachannelbinding.DefaultRevision = kaguyachannelbindingDescRevision.Default.(int64)
+	// kaguyachannelbindingDescSessionRevision is the schema descriptor for session_revision field.
+	kaguyachannelbindingDescSessionRevision := kaguyachannelbindingFields[11].Descriptor()
+	// kaguyachannelbinding.DefaultSessionRevision holds the default value on creation for the session_revision field.
+	kaguyachannelbinding.DefaultSessionRevision = kaguyachannelbindingDescSessionRevision.Default.(int64)
+	// kaguyachannelbindingDescNextOrdinal is the schema descriptor for next_ordinal field.
+	kaguyachannelbindingDescNextOrdinal := kaguyachannelbindingFields[12].Descriptor()
+	// kaguyachannelbinding.DefaultNextOrdinal holds the default value on creation for the next_ordinal field.
+	kaguyachannelbinding.DefaultNextOrdinal = kaguyachannelbindingDescNextOrdinal.Default.(int64)
+	// kaguyachannelbindingDescID is the schema descriptor for id field.
+	kaguyachannelbindingDescID := kaguyachannelbindingMixinFields0[0].Descriptor()
+	// kaguyachannelbinding.DefaultID holds the default value on creation for the id field.
+	kaguyachannelbinding.DefaultID = kaguyachannelbindingDescID.Default.(func() string)
+	// kaguyachannelbinding.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	kaguyachannelbinding.IDValidator = func() func(string) error {
+		validators := kaguyachannelbindingDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	kaguyachannelexchangeMixin := schema.KaguyaChannelExchange{}.Mixin()
+	kaguyachannelexchangeMixinHooks1 := kaguyachannelexchangeMixin[1].Hooks()
+	kaguyachannelexchange.Hooks[0] = kaguyachannelexchangeMixinHooks1[0]
+	kaguyachannelexchange.Hooks[1] = kaguyachannelexchangeMixinHooks1[1]
+	kaguyachannelexchangeMixinFields0 := kaguyachannelexchangeMixin[0].Fields()
+	_ = kaguyachannelexchangeMixinFields0
+	kaguyachannelexchangeMixinFields1 := kaguyachannelexchangeMixin[1].Fields()
+	_ = kaguyachannelexchangeMixinFields1
+	kaguyachannelexchangeFields := schema.KaguyaChannelExchange{}.Fields()
+	_ = kaguyachannelexchangeFields
+	// kaguyachannelexchangeDescCreatedAt is the schema descriptor for created_at field.
+	kaguyachannelexchangeDescCreatedAt := kaguyachannelexchangeMixinFields1[0].Descriptor()
+	// kaguyachannelexchange.DefaultCreatedAt holds the default value on creation for the created_at field.
+	kaguyachannelexchange.DefaultCreatedAt = kaguyachannelexchangeDescCreatedAt.Default.(func() time.Time)
+	// kaguyachannelexchangeDescUpdatedAt is the schema descriptor for updated_at field.
+	kaguyachannelexchangeDescUpdatedAt := kaguyachannelexchangeMixinFields1[1].Descriptor()
+	// kaguyachannelexchange.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	kaguyachannelexchange.DefaultUpdatedAt = kaguyachannelexchangeDescUpdatedAt.Default.(func() time.Time)
+	// kaguyachannelexchange.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	kaguyachannelexchange.UpdateDefaultUpdatedAt = kaguyachannelexchangeDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyachannelexchangeDescConversationID is the schema descriptor for conversation_id field.
+	kaguyachannelexchangeDescConversationID := kaguyachannelexchangeFields[8].Descriptor()
+	// kaguyachannelexchange.DefaultConversationID holds the default value on creation for the conversation_id field.
+	kaguyachannelexchange.DefaultConversationID = kaguyachannelexchangeDescConversationID.Default.(string)
+	// kaguyachannelexchangeDescInputEnc is the schema descriptor for input_enc field.
+	kaguyachannelexchangeDescInputEnc := kaguyachannelexchangeFields[10].Descriptor()
+	// kaguyachannelexchange.DefaultInputEnc holds the default value on creation for the input_enc field.
+	kaguyachannelexchange.DefaultInputEnc = kaguyachannelexchangeDescInputEnc.Default.(string)
+	// kaguyachannelexchangeDescOutputEnc is the schema descriptor for output_enc field.
+	kaguyachannelexchangeDescOutputEnc := kaguyachannelexchangeFields[11].Descriptor()
+	// kaguyachannelexchange.DefaultOutputEnc holds the default value on creation for the output_enc field.
+	kaguyachannelexchange.DefaultOutputEnc = kaguyachannelexchangeDescOutputEnc.Default.(string)
+	// kaguyachannelexchangeDescStatus is the schema descriptor for status field.
+	kaguyachannelexchangeDescStatus := kaguyachannelexchangeFields[13].Descriptor()
+	// kaguyachannelexchange.DefaultStatus holds the default value on creation for the status field.
+	kaguyachannelexchange.DefaultStatus = kaguyachannelexchangeDescStatus.Default.(string)
+	// kaguyachannelexchangeDescAttempts is the schema descriptor for attempts field.
+	kaguyachannelexchangeDescAttempts := kaguyachannelexchangeFields[14].Descriptor()
+	// kaguyachannelexchange.DefaultAttempts holds the default value on creation for the attempts field.
+	kaguyachannelexchange.DefaultAttempts = kaguyachannelexchangeDescAttempts.Default.(int)
+	// kaguyachannelexchangeDescReasonCode is the schema descriptor for reason_code field.
+	kaguyachannelexchangeDescReasonCode := kaguyachannelexchangeFields[15].Descriptor()
+	// kaguyachannelexchange.DefaultReasonCode holds the default value on creation for the reason_code field.
+	kaguyachannelexchange.DefaultReasonCode = kaguyachannelexchangeDescReasonCode.Default.(string)
+	// kaguyachannelexchangeDescID is the schema descriptor for id field.
+	kaguyachannelexchangeDescID := kaguyachannelexchangeMixinFields0[0].Descriptor()
+	// kaguyachannelexchange.DefaultID holds the default value on creation for the id field.
+	kaguyachannelexchange.DefaultID = kaguyachannelexchangeDescID.Default.(func() string)
+	// kaguyachannelexchange.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	kaguyachannelexchange.IDValidator = func() func(string) error {
+		validators := kaguyachannelexchangeDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	kaguyachatblockMixin := schema.KaguyaChatBlock{}.Mixin()
 	kaguyachatblockMixinHooks1 := kaguyachatblockMixin[1].Hooks()
 	kaguyachatblock.Hooks[0] = kaguyachatblockMixinHooks1[0]
@@ -311,8 +467,12 @@ func init() {
 	kaguyachatturn.DefaultUpdatedAt = kaguyachatturnDescUpdatedAt.Default.(func() time.Time)
 	// kaguyachatturn.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	kaguyachatturn.UpdateDefaultUpdatedAt = kaguyachatturnDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyachatturnDescChannelDelivery is the schema descriptor for channel_delivery field.
+	kaguyachatturnDescChannelDelivery := kaguyachatturnFields[0].Descriptor()
+	// kaguyachatturn.DefaultChannelDelivery holds the default value on creation for the channel_delivery field.
+	kaguyachatturn.DefaultChannelDelivery = kaguyachatturnDescChannelDelivery.Default.(string)
 	// kaguyachatturnDescConversationID is the schema descriptor for conversation_id field.
-	kaguyachatturnDescConversationID := kaguyachatturnFields[0].Descriptor()
+	kaguyachatturnDescConversationID := kaguyachatturnFields[1].Descriptor()
 	// kaguyachatturn.ConversationIDValidator is a validator for the "conversation_id" field. It is called by the builders before save.
 	kaguyachatturn.ConversationIDValidator = func() func(string) error {
 		validators := kaguyachatturnDescConversationID.Validators
@@ -330,67 +490,67 @@ func init() {
 		}
 	}()
 	// kaguyachatturnDescTurnIndex is the schema descriptor for turn_index field.
-	kaguyachatturnDescTurnIndex := kaguyachatturnFields[1].Descriptor()
+	kaguyachatturnDescTurnIndex := kaguyachatturnFields[2].Descriptor()
 	// kaguyachatturn.TurnIndexValidator is a validator for the "turn_index" field. It is called by the builders before save.
 	kaguyachatturn.TurnIndexValidator = kaguyachatturnDescTurnIndex.Validators[0].(func(int64) error)
 	// kaguyachatturnDescDurationMs is the schema descriptor for duration_ms field.
-	kaguyachatturnDescDurationMs := kaguyachatturnFields[11].Descriptor()
+	kaguyachatturnDescDurationMs := kaguyachatturnFields[12].Descriptor()
 	// kaguyachatturn.DurationMsValidator is a validator for the "duration_ms" field. It is called by the builders before save.
 	kaguyachatturn.DurationMsValidator = kaguyachatturnDescDurationMs.Validators[0].(func(int64) error)
 	// kaguyachatturnDescToolCalls is the schema descriptor for tool_calls field.
-	kaguyachatturnDescToolCalls := kaguyachatturnFields[12].Descriptor()
+	kaguyachatturnDescToolCalls := kaguyachatturnFields[13].Descriptor()
 	// kaguyachatturn.ToolCallsValidator is a validator for the "tool_calls" field. It is called by the builders before save.
 	kaguyachatturn.ToolCallsValidator = kaguyachatturnDescToolCalls.Validators[0].(func(int64) error)
 	// kaguyachatturnDescInputTokens is the schema descriptor for input_tokens field.
-	kaguyachatturnDescInputTokens := kaguyachatturnFields[14].Descriptor()
+	kaguyachatturnDescInputTokens := kaguyachatturnFields[15].Descriptor()
 	// kaguyachatturn.InputTokensValidator is a validator for the "input_tokens" field. It is called by the builders before save.
 	kaguyachatturn.InputTokensValidator = kaguyachatturnDescInputTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescOutputTokens is the schema descriptor for output_tokens field.
-	kaguyachatturnDescOutputTokens := kaguyachatturnFields[15].Descriptor()
+	kaguyachatturnDescOutputTokens := kaguyachatturnFields[16].Descriptor()
 	// kaguyachatturn.OutputTokensValidator is a validator for the "output_tokens" field. It is called by the builders before save.
 	kaguyachatturn.OutputTokensValidator = kaguyachatturnDescOutputTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescTotalTokens is the schema descriptor for total_tokens field.
-	kaguyachatturnDescTotalTokens := kaguyachatturnFields[16].Descriptor()
+	kaguyachatturnDescTotalTokens := kaguyachatturnFields[17].Descriptor()
 	// kaguyachatturn.TotalTokensValidator is a validator for the "total_tokens" field. It is called by the builders before save.
 	kaguyachatturn.TotalTokensValidator = kaguyachatturnDescTotalTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescCachedTokens is the schema descriptor for cached_tokens field.
-	kaguyachatturnDescCachedTokens := kaguyachatturnFields[17].Descriptor()
+	kaguyachatturnDescCachedTokens := kaguyachatturnFields[18].Descriptor()
 	// kaguyachatturn.CachedTokensValidator is a validator for the "cached_tokens" field. It is called by the builders before save.
 	kaguyachatturn.CachedTokensValidator = kaguyachatturnDescCachedTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescReasoningTokens is the schema descriptor for reasoning_tokens field.
-	kaguyachatturnDescReasoningTokens := kaguyachatturnFields[18].Descriptor()
+	kaguyachatturnDescReasoningTokens := kaguyachatturnFields[19].Descriptor()
 	// kaguyachatturn.ReasoningTokensValidator is a validator for the "reasoning_tokens" field. It is called by the builders before save.
 	kaguyachatturn.ReasoningTokensValidator = kaguyachatturnDescReasoningTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescCacheCreationTokens is the schema descriptor for cache_creation_tokens field.
-	kaguyachatturnDescCacheCreationTokens := kaguyachatturnFields[19].Descriptor()
+	kaguyachatturnDescCacheCreationTokens := kaguyachatturnFields[20].Descriptor()
 	// kaguyachatturn.DefaultCacheCreationTokens holds the default value on creation for the cache_creation_tokens field.
 	kaguyachatturn.DefaultCacheCreationTokens = kaguyachatturnDescCacheCreationTokens.Default.(int64)
 	// kaguyachatturn.CacheCreationTokensValidator is a validator for the "cache_creation_tokens" field. It is called by the builders before save.
 	kaguyachatturn.CacheCreationTokensValidator = kaguyachatturnDescCacheCreationTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescContextTokens is the schema descriptor for context_tokens field.
-	kaguyachatturnDescContextTokens := kaguyachatturnFields[21].Descriptor()
+	kaguyachatturnDescContextTokens := kaguyachatturnFields[22].Descriptor()
 	// kaguyachatturn.ContextTokensValidator is a validator for the "context_tokens" field. It is called by the builders before save.
 	kaguyachatturn.ContextTokensValidator = kaguyachatturnDescContextTokens.Validators[0].(func(int64) error)
 	// kaguyachatturnDescContextWindow is the schema descriptor for context_window field.
-	kaguyachatturnDescContextWindow := kaguyachatturnFields[22].Descriptor()
+	kaguyachatturnDescContextWindow := kaguyachatturnFields[23].Descriptor()
 	// kaguyachatturn.DefaultContextWindow holds the default value on creation for the context_window field.
 	kaguyachatturn.DefaultContextWindow = kaguyachatturnDescContextWindow.Default.(int)
 	// kaguyachatturn.ContextWindowValidator is a validator for the "context_window" field. It is called by the builders before save.
 	kaguyachatturn.ContextWindowValidator = kaguyachatturnDescContextWindow.Validators[0].(func(int) error)
 	// kaguyachatturnDescContextFingerprintVersion is the schema descriptor for context_fingerprint_version field.
-	kaguyachatturnDescContextFingerprintVersion := kaguyachatturnFields[23].Descriptor()
+	kaguyachatturnDescContextFingerprintVersion := kaguyachatturnFields[24].Descriptor()
 	// kaguyachatturn.DefaultContextFingerprintVersion holds the default value on creation for the context_fingerprint_version field.
 	kaguyachatturn.DefaultContextFingerprintVersion = kaguyachatturnDescContextFingerprintVersion.Default.(int)
 	// kaguyachatturn.ContextFingerprintVersionValidator is a validator for the "context_fingerprint_version" field. It is called by the builders before save.
 	kaguyachatturn.ContextFingerprintVersionValidator = kaguyachatturnDescContextFingerprintVersion.Validators[0].(func(int) error)
 	// kaguyachatturnDescCompactionCount is the schema descriptor for compaction_count field.
-	kaguyachatturnDescCompactionCount := kaguyachatturnFields[26].Descriptor()
+	kaguyachatturnDescCompactionCount := kaguyachatturnFields[27].Descriptor()
 	// kaguyachatturn.DefaultCompactionCount holds the default value on creation for the compaction_count field.
 	kaguyachatturn.DefaultCompactionCount = kaguyachatturnDescCompactionCount.Default.(int)
 	// kaguyachatturn.CompactionCountValidator is a validator for the "compaction_count" field. It is called by the builders before save.
 	kaguyachatturn.CompactionCountValidator = kaguyachatturnDescCompactionCount.Validators[0].(func(int) error)
 	// kaguyachatturnDescGlobalInstructionVersion is the schema descriptor for global_instruction_version field.
-	kaguyachatturnDescGlobalInstructionVersion := kaguyachatturnFields[30].Descriptor()
+	kaguyachatturnDescGlobalInstructionVersion := kaguyachatturnFields[31].Descriptor()
 	// kaguyachatturn.GlobalInstructionVersionValidator is a validator for the "global_instruction_version" field. It is called by the builders before save.
 	kaguyachatturn.GlobalInstructionVersionValidator = kaguyachatturnDescGlobalInstructionVersion.Validators[0].(func(int64) error)
 	// kaguyachatturnDescID is the schema descriptor for id field.
@@ -433,14 +593,22 @@ func init() {
 	kaguyaconversation.DefaultUpdatedAt = kaguyaconversationDescUpdatedAt.Default.(func() time.Time)
 	// kaguyaconversation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	kaguyaconversation.UpdateDefaultUpdatedAt = kaguyaconversationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyaconversationDescChannelKind is the schema descriptor for channel_kind field.
+	kaguyaconversationDescChannelKind := kaguyaconversationFields[1].Descriptor()
+	// kaguyaconversation.DefaultChannelKind holds the default value on creation for the channel_kind field.
+	kaguyaconversation.DefaultChannelKind = kaguyaconversationDescChannelKind.Default.(string)
+	// kaguyaconversationDescChannelBindingID is the schema descriptor for channel_binding_id field.
+	kaguyaconversationDescChannelBindingID := kaguyaconversationFields[2].Descriptor()
+	// kaguyaconversation.DefaultChannelBindingID holds the default value on creation for the channel_binding_id field.
+	kaguyaconversation.DefaultChannelBindingID = kaguyaconversationDescChannelBindingID.Default.(string)
 	// kaguyaconversationDescSkillRevision is the schema descriptor for skill_revision field.
-	kaguyaconversationDescSkillRevision := kaguyaconversationFields[1].Descriptor()
+	kaguyaconversationDescSkillRevision := kaguyaconversationFields[4].Descriptor()
 	// kaguyaconversation.DefaultSkillRevision holds the default value on creation for the skill_revision field.
 	kaguyaconversation.DefaultSkillRevision = kaguyaconversationDescSkillRevision.Default.(int64)
 	// kaguyaconversation.SkillRevisionValidator is a validator for the "skill_revision" field. It is called by the builders before save.
 	kaguyaconversation.SkillRevisionValidator = kaguyaconversationDescSkillRevision.Validators[0].(func(int64) error)
 	// kaguyaconversationDescTitle is the schema descriptor for title field.
-	kaguyaconversationDescTitle := kaguyaconversationFields[2].Descriptor()
+	kaguyaconversationDescTitle := kaguyaconversationFields[5].Descriptor()
 	// kaguyaconversation.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	kaguyaconversation.TitleValidator = func() func(string) error {
 		validators := kaguyaconversationDescTitle.Validators
@@ -458,59 +626,59 @@ func init() {
 		}
 	}()
 	// kaguyaconversationDescTitleRevision is the schema descriptor for title_revision field.
-	kaguyaconversationDescTitleRevision := kaguyaconversationFields[8].Descriptor()
+	kaguyaconversationDescTitleRevision := kaguyaconversationFields[11].Descriptor()
 	// kaguyaconversation.DefaultTitleRevision holds the default value on creation for the title_revision field.
 	kaguyaconversation.DefaultTitleRevision = kaguyaconversationDescTitleRevision.Default.(int64)
 	// kaguyaconversation.TitleRevisionValidator is a validator for the "title_revision" field. It is called by the builders before save.
 	kaguyaconversation.TitleRevisionValidator = kaguyaconversationDescTitleRevision.Validators[0].(func(int64) error)
 	// kaguyaconversationDescFavorite is the schema descriptor for favorite field.
-	kaguyaconversationDescFavorite := kaguyaconversationFields[9].Descriptor()
+	kaguyaconversationDescFavorite := kaguyaconversationFields[12].Descriptor()
 	// kaguyaconversation.DefaultFavorite holds the default value on creation for the favorite field.
 	kaguyaconversation.DefaultFavorite = kaguyaconversationDescFavorite.Default.(bool)
 	// kaguyaconversationDescTurnCount is the schema descriptor for turn_count field.
-	kaguyaconversationDescTurnCount := kaguyaconversationFields[11].Descriptor()
+	kaguyaconversationDescTurnCount := kaguyaconversationFields[14].Descriptor()
 	// kaguyaconversation.DefaultTurnCount holds the default value on creation for the turn_count field.
 	kaguyaconversation.DefaultTurnCount = kaguyaconversationDescTurnCount.Default.(int64)
 	// kaguyaconversation.TurnCountValidator is a validator for the "turn_count" field. It is called by the builders before save.
 	kaguyaconversation.TurnCountValidator = kaguyaconversationDescTurnCount.Validators[0].(func(int64) error)
 	// kaguyaconversationDescDurationMs is the schema descriptor for duration_ms field.
-	kaguyaconversationDescDurationMs := kaguyaconversationFields[15].Descriptor()
+	kaguyaconversationDescDurationMs := kaguyaconversationFields[18].Descriptor()
 	// kaguyaconversation.DefaultDurationMs holds the default value on creation for the duration_ms field.
 	kaguyaconversation.DefaultDurationMs = kaguyaconversationDescDurationMs.Default.(int64)
 	// kaguyaconversation.DurationMsValidator is a validator for the "duration_ms" field. It is called by the builders before save.
 	kaguyaconversation.DurationMsValidator = kaguyaconversationDescDurationMs.Validators[0].(func(int64) error)
 	// kaguyaconversationDescToolCalls is the schema descriptor for tool_calls field.
-	kaguyaconversationDescToolCalls := kaguyaconversationFields[16].Descriptor()
+	kaguyaconversationDescToolCalls := kaguyaconversationFields[19].Descriptor()
 	// kaguyaconversation.DefaultToolCalls holds the default value on creation for the tool_calls field.
 	kaguyaconversation.DefaultToolCalls = kaguyaconversationDescToolCalls.Default.(int64)
 	// kaguyaconversation.ToolCallsValidator is a validator for the "tool_calls" field. It is called by the builders before save.
 	kaguyaconversation.ToolCallsValidator = kaguyaconversationDescToolCalls.Validators[0].(func(int64) error)
 	// kaguyaconversationDescInputTokens is the schema descriptor for input_tokens field.
-	kaguyaconversationDescInputTokens := kaguyaconversationFields[17].Descriptor()
+	kaguyaconversationDescInputTokens := kaguyaconversationFields[20].Descriptor()
 	// kaguyaconversation.DefaultInputTokens holds the default value on creation for the input_tokens field.
 	kaguyaconversation.DefaultInputTokens = kaguyaconversationDescInputTokens.Default.(int64)
 	// kaguyaconversation.InputTokensValidator is a validator for the "input_tokens" field. It is called by the builders before save.
 	kaguyaconversation.InputTokensValidator = kaguyaconversationDescInputTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescOutputTokens is the schema descriptor for output_tokens field.
-	kaguyaconversationDescOutputTokens := kaguyaconversationFields[18].Descriptor()
+	kaguyaconversationDescOutputTokens := kaguyaconversationFields[21].Descriptor()
 	// kaguyaconversation.DefaultOutputTokens holds the default value on creation for the output_tokens field.
 	kaguyaconversation.DefaultOutputTokens = kaguyaconversationDescOutputTokens.Default.(int64)
 	// kaguyaconversation.OutputTokensValidator is a validator for the "output_tokens" field. It is called by the builders before save.
 	kaguyaconversation.OutputTokensValidator = kaguyaconversationDescOutputTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescTotalTokens is the schema descriptor for total_tokens field.
-	kaguyaconversationDescTotalTokens := kaguyaconversationFields[19].Descriptor()
+	kaguyaconversationDescTotalTokens := kaguyaconversationFields[22].Descriptor()
 	// kaguyaconversation.DefaultTotalTokens holds the default value on creation for the total_tokens field.
 	kaguyaconversation.DefaultTotalTokens = kaguyaconversationDescTotalTokens.Default.(int64)
 	// kaguyaconversation.TotalTokensValidator is a validator for the "total_tokens" field. It is called by the builders before save.
 	kaguyaconversation.TotalTokensValidator = kaguyaconversationDescTotalTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescCachedTokens is the schema descriptor for cached_tokens field.
-	kaguyaconversationDescCachedTokens := kaguyaconversationFields[20].Descriptor()
+	kaguyaconversationDescCachedTokens := kaguyaconversationFields[23].Descriptor()
 	// kaguyaconversation.DefaultCachedTokens holds the default value on creation for the cached_tokens field.
 	kaguyaconversation.DefaultCachedTokens = kaguyaconversationDescCachedTokens.Default.(int64)
 	// kaguyaconversation.CachedTokensValidator is a validator for the "cached_tokens" field. It is called by the builders before save.
 	kaguyaconversation.CachedTokensValidator = kaguyaconversationDescCachedTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescReasoningTokens is the schema descriptor for reasoning_tokens field.
-	kaguyaconversationDescReasoningTokens := kaguyaconversationFields[21].Descriptor()
+	kaguyaconversationDescReasoningTokens := kaguyaconversationFields[24].Descriptor()
 	// kaguyaconversation.DefaultReasoningTokens holds the default value on creation for the reasoning_tokens field.
 	kaguyaconversation.DefaultReasoningTokens = kaguyaconversationDescReasoningTokens.Default.(int64)
 	// kaguyaconversation.ReasoningTokensValidator is a validator for the "reasoning_tokens" field. It is called by the builders before save.
@@ -2092,6 +2260,94 @@ func init() {
 	// kaguyatitlejob.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	kaguyatitlejob.IDValidator = func() func(string) error {
 		validators := kaguyatitlejobDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	kaguyawechatbindingMixin := schema.KaguyaWechatBinding{}.Mixin()
+	kaguyawechatbindingMixinHooks1 := kaguyawechatbindingMixin[1].Hooks()
+	kaguyawechatbinding.Hooks[0] = kaguyawechatbindingMixinHooks1[0]
+	kaguyawechatbinding.Hooks[1] = kaguyawechatbindingMixinHooks1[1]
+	kaguyawechatbindingMixinFields0 := kaguyawechatbindingMixin[0].Fields()
+	_ = kaguyawechatbindingMixinFields0
+	kaguyawechatbindingMixinFields1 := kaguyawechatbindingMixin[1].Fields()
+	_ = kaguyawechatbindingMixinFields1
+	kaguyawechatbindingFields := schema.KaguyaWechatBinding{}.Fields()
+	_ = kaguyawechatbindingFields
+	// kaguyawechatbindingDescCreatedAt is the schema descriptor for created_at field.
+	kaguyawechatbindingDescCreatedAt := kaguyawechatbindingMixinFields1[0].Descriptor()
+	// kaguyawechatbinding.DefaultCreatedAt holds the default value on creation for the created_at field.
+	kaguyawechatbinding.DefaultCreatedAt = kaguyawechatbindingDescCreatedAt.Default.(func() time.Time)
+	// kaguyawechatbindingDescUpdatedAt is the schema descriptor for updated_at field.
+	kaguyawechatbindingDescUpdatedAt := kaguyawechatbindingMixinFields1[1].Descriptor()
+	// kaguyawechatbinding.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	kaguyawechatbinding.DefaultUpdatedAt = kaguyawechatbindingDescUpdatedAt.Default.(func() time.Time)
+	// kaguyawechatbinding.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	kaguyawechatbinding.UpdateDefaultUpdatedAt = kaguyawechatbindingDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyawechatbindingDescCursorEnc is the schema descriptor for cursor_enc field.
+	kaguyawechatbindingDescCursorEnc := kaguyawechatbindingFields[6].Descriptor()
+	// kaguyawechatbinding.DefaultCursorEnc holds the default value on creation for the cursor_enc field.
+	kaguyawechatbinding.DefaultCursorEnc = kaguyawechatbindingDescCursorEnc.Default.(string)
+	// kaguyawechatbindingDescCursorVersion is the schema descriptor for cursor_version field.
+	kaguyawechatbindingDescCursorVersion := kaguyawechatbindingFields[7].Descriptor()
+	// kaguyawechatbinding.DefaultCursorVersion holds the default value on creation for the cursor_version field.
+	kaguyawechatbinding.DefaultCursorVersion = kaguyawechatbindingDescCursorVersion.Default.(int64)
+	// kaguyawechatbindingDescID is the schema descriptor for id field.
+	kaguyawechatbindingDescID := kaguyawechatbindingMixinFields0[0].Descriptor()
+	// kaguyawechatbinding.DefaultID holds the default value on creation for the id field.
+	kaguyawechatbinding.DefaultID = kaguyawechatbindingDescID.Default.(func() string)
+	// kaguyawechatbinding.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	kaguyawechatbinding.IDValidator = func() func(string) error {
+		validators := kaguyawechatbindingDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	kaguyawechatreplyMixin := schema.KaguyaWechatReply{}.Mixin()
+	kaguyawechatreplyMixinHooks1 := kaguyawechatreplyMixin[1].Hooks()
+	kaguyawechatreply.Hooks[0] = kaguyawechatreplyMixinHooks1[0]
+	kaguyawechatreply.Hooks[1] = kaguyawechatreplyMixinHooks1[1]
+	kaguyawechatreplyMixinFields0 := kaguyawechatreplyMixin[0].Fields()
+	_ = kaguyawechatreplyMixinFields0
+	kaguyawechatreplyMixinFields1 := kaguyawechatreplyMixin[1].Fields()
+	_ = kaguyawechatreplyMixinFields1
+	kaguyawechatreplyFields := schema.KaguyaWechatReply{}.Fields()
+	_ = kaguyawechatreplyFields
+	// kaguyawechatreplyDescCreatedAt is the schema descriptor for created_at field.
+	kaguyawechatreplyDescCreatedAt := kaguyawechatreplyMixinFields1[0].Descriptor()
+	// kaguyawechatreply.DefaultCreatedAt holds the default value on creation for the created_at field.
+	kaguyawechatreply.DefaultCreatedAt = kaguyawechatreplyDescCreatedAt.Default.(func() time.Time)
+	// kaguyawechatreplyDescUpdatedAt is the schema descriptor for updated_at field.
+	kaguyawechatreplyDescUpdatedAt := kaguyawechatreplyMixinFields1[1].Descriptor()
+	// kaguyawechatreply.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	kaguyawechatreply.DefaultUpdatedAt = kaguyawechatreplyDescUpdatedAt.Default.(func() time.Time)
+	// kaguyawechatreply.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	kaguyawechatreply.UpdateDefaultUpdatedAt = kaguyawechatreplyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyawechatreplyDescID is the schema descriptor for id field.
+	kaguyawechatreplyDescID := kaguyawechatreplyMixinFields0[0].Descriptor()
+	// kaguyawechatreply.DefaultID holds the default value on creation for the id field.
+	kaguyawechatreply.DefaultID = kaguyawechatreplyDescID.Default.(func() string)
+	// kaguyawechatreply.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	kaguyawechatreply.IDValidator = func() func(string) error {
+		validators := kaguyawechatreplyDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

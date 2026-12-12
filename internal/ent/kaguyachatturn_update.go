@@ -61,6 +61,20 @@ func (_u *KaguyaChatTurnUpdate) ClearDeletedAt() *KaguyaChatTurnUpdate {
 	return _u
 }
 
+// SetChannelDelivery sets the "channel_delivery" field.
+func (_u *KaguyaChatTurnUpdate) SetChannelDelivery(v string) *KaguyaChatTurnUpdate {
+	_u.mutation.SetChannelDelivery(v)
+	return _u
+}
+
+// SetNillableChannelDelivery sets the "channel_delivery" field if the given value is not nil.
+func (_u *KaguyaChatTurnUpdate) SetNillableChannelDelivery(v *string) *KaguyaChatTurnUpdate {
+	if v != nil {
+		_u.SetChannelDelivery(*v)
+	}
+	return _u
+}
+
 // SetConversationID sets the "conversation_id" field.
 func (_u *KaguyaChatTurnUpdate) SetConversationID(v string) *KaguyaChatTurnUpdate {
 	_u.mutation.SetConversationID(v)
@@ -889,6 +903,9 @@ func (_u *KaguyaChatTurnUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(kaguyachatturn.FieldDeletedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.ChannelDelivery(); ok {
+		_spec.SetField(kaguyachatturn.FieldChannelDelivery, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.TurnIndex(); ok {
 		_spec.SetField(kaguyachatturn.FieldTurnIndex, field.TypeInt64, value)
 	}
@@ -1191,6 +1208,20 @@ func (_u *KaguyaChatTurnUpdateOne) SetNillableDeletedAt(v *time.Time) *KaguyaCha
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *KaguyaChatTurnUpdateOne) ClearDeletedAt() *KaguyaChatTurnUpdateOne {
 	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetChannelDelivery sets the "channel_delivery" field.
+func (_u *KaguyaChatTurnUpdateOne) SetChannelDelivery(v string) *KaguyaChatTurnUpdateOne {
+	_u.mutation.SetChannelDelivery(v)
+	return _u
+}
+
+// SetNillableChannelDelivery sets the "channel_delivery" field if the given value is not nil.
+func (_u *KaguyaChatTurnUpdateOne) SetNillableChannelDelivery(v *string) *KaguyaChatTurnUpdateOne {
+	if v != nil {
+		_u.SetChannelDelivery(*v)
+	}
 	return _u
 }
 
@@ -2051,6 +2082,9 @@ func (_u *KaguyaChatTurnUpdateOne) sqlSave(ctx context.Context) (_node *KaguyaCh
 	}
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(kaguyachatturn.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ChannelDelivery(); ok {
+		_spec.SetField(kaguyachatturn.FieldChannelDelivery, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.TurnIndex(); ok {
 		_spec.SetField(kaguyachatturn.FieldTurnIndex, field.TypeInt64, value)

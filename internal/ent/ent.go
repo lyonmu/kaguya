@@ -13,6 +13,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaapproval"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
@@ -32,6 +34,8 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyasysteminfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyataskusage"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyatitlejob"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatbinding"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyawechatreply"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -93,6 +97,8 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			kaguyaapproval.Table:        kaguyaapproval.ValidColumn,
+			kaguyachannelbinding.Table:  kaguyachannelbinding.ValidColumn,
+			kaguyachannelexchange.Table: kaguyachannelexchange.ValidColumn,
 			kaguyachatblock.Table:       kaguyachatblock.ValidColumn,
 			kaguyachatturn.Table:        kaguyachatturn.ValidColumn,
 			kaguyaconversation.Table:    kaguyaconversation.ValidColumn,
@@ -112,6 +118,8 @@ func checkColumn(t, c string) error {
 			kaguyasysteminfo.Table:      kaguyasysteminfo.ValidColumn,
 			kaguyataskusage.Table:       kaguyataskusage.ValidColumn,
 			kaguyatitlejob.Table:        kaguyatitlejob.ValidColumn,
+			kaguyawechatbinding.Table:   kaguyawechatbinding.ValidColumn,
+			kaguyawechatreply.Table:     kaguyawechatreply.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

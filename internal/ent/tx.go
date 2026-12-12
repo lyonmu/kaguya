@@ -16,6 +16,10 @@ type Tx struct {
 	config
 	// KaguyaApproval is the client for interacting with the KaguyaApproval builders.
 	KaguyaApproval *KaguyaApprovalClient
+	// KaguyaChannelBinding is the client for interacting with the KaguyaChannelBinding builders.
+	KaguyaChannelBinding *KaguyaChannelBindingClient
+	// KaguyaChannelExchange is the client for interacting with the KaguyaChannelExchange builders.
+	KaguyaChannelExchange *KaguyaChannelExchangeClient
 	// KaguyaChatBlock is the client for interacting with the KaguyaChatBlock builders.
 	KaguyaChatBlock *KaguyaChatBlockClient
 	// KaguyaChatTurn is the client for interacting with the KaguyaChatTurn builders.
@@ -54,6 +58,10 @@ type Tx struct {
 	KaguyaTaskUsage *KaguyaTaskUsageClient
 	// KaguyaTitleJob is the client for interacting with the KaguyaTitleJob builders.
 	KaguyaTitleJob *KaguyaTitleJobClient
+	// KaguyaWechatBinding is the client for interacting with the KaguyaWechatBinding builders.
+	KaguyaWechatBinding *KaguyaWechatBindingClient
+	// KaguyaWechatReply is the client for interacting with the KaguyaWechatReply builders.
+	KaguyaWechatReply *KaguyaWechatReplyClient
 
 	// lazily loaded.
 	client     *Client
@@ -186,6 +194,8 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.KaguyaApproval = NewKaguyaApprovalClient(tx.config)
+	tx.KaguyaChannelBinding = NewKaguyaChannelBindingClient(tx.config)
+	tx.KaguyaChannelExchange = NewKaguyaChannelExchangeClient(tx.config)
 	tx.KaguyaChatBlock = NewKaguyaChatBlockClient(tx.config)
 	tx.KaguyaChatTurn = NewKaguyaChatTurnClient(tx.config)
 	tx.KaguyaConversation = NewKaguyaConversationClient(tx.config)
@@ -205,6 +215,8 @@ func (tx *Tx) init() {
 	tx.KaguyaSystemInfo = NewKaguyaSystemInfoClient(tx.config)
 	tx.KaguyaTaskUsage = NewKaguyaTaskUsageClient(tx.config)
 	tx.KaguyaTitleJob = NewKaguyaTitleJobClient(tx.config)
+	tx.KaguyaWechatBinding = NewKaguyaWechatBindingClient(tx.config)
+	tx.KaguyaWechatReply = NewKaguyaWechatReplyClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.
