@@ -77,13 +77,18 @@ func (m *Manager) launch(row *ent.KaguyaChannelBinding) {
 			return
 		}
 		state, code := "blocked", reason(err)
-		if errors.Is(err, ilink.ErrExpired) {
+		expired := errors.Is(err, ilink.ErrExpired)
+		if expired {
 			state = "session_expired"
-			// Persist expiration even if an administrator has just requested a pause.
-			_ = m.db.KaguyaChannelBinding.Update().Where(b.ID(r.id), b.GenerationEQ(r.generation)).SetAuthExpired(true).SetLastErrorCode(code).Exec(m.ctx)
 		}
-		if errors.Is(err, ilink.ErrExpired) || errors.Is(err, ErrModel) {
-			_ = m.reconcile(m.ctx, r.id, true)
+		// Old credentials must never claim an outstanding job after a restart.
+		if expired {
+			if updateErr := store.Changed(m.db.KaguyaChannelBinding.Update().Where(b.ID(r.id), b.GenerationEQ(r.generation)).SetAuthExpired(true).SetLastErrorCode(code).Save(m.ctx)); updateErr != nil {
+				code = "storage"
+			}
+		}
+		if cleanupErr := m.reconcile(m.ctx, r.id, expired || errors.Is(err, ErrModel)); cleanupErr != nil {
+			code = "storage"
 		}
 		r.set(state, code)
 	}()
@@ -140,6 +145,10 @@ func (r *instance) listen(w *ent.KaguyaWechatBinding, cursor string) error {
 	delay := time.Second
 	last := time.Now()
 	for r.ctx.Err() == nil {
+		snapshot, err := r.db.KaguyaChannelBinding.Get(r.ctx, r.id)
+		if err != nil {
+			return err
+		}
 		batch, err := r.client.Poll(r.ctx, cursor, timeout)
 		if r.ctx.Err() != nil {
 			return nil
@@ -162,10 +171,13 @@ func (r *instance) listen(w *ent.KaguyaWechatBinding, cursor string) error {
 		if _, err = r.target(r.ctx, row.ModelRecordID); err != nil {
 			return err
 		}
+		if row.SessionRevision != snapshot.SessionRevision {
+			continue
+		}
 		if len(batch.Messages) > 100 {
 			return ErrBusy
 		}
-		if err = r.accept(w, batch); err != nil {
+		if err = r.accept(w, batch, row.SessionRevision); err != nil {
 			if errors.Is(err, store.ErrSecret) || errors.Is(err, ErrModel) {
 				return err
 			}
@@ -203,10 +215,10 @@ func (r *instance) listen(w *ent.KaguyaWechatBinding, cursor string) error {
 	return nil
 }
 
-func (r *instance) accept(w *ent.KaguyaWechatBinding, batch ilink.Batch) error {
+func (r *instance) accept(w *ent.KaguyaWechatBinding, batch ilink.Batch, session int64) error {
 	ctx := r.ctx
 	return store.Transaction(ctx, r.db, func(tx *ent.Client) error {
-		row, err := tx.KaguyaChannelBinding.Query().Where(b.ID(r.id), b.GenerationEQ(r.generation), b.CredentialRevisionEQ(r.credential), b.ManualPause(false), b.AuthExpired(false)).Only(ctx)
+		row, err := tx.KaguyaChannelBinding.Query().Where(b.ID(r.id), b.GenerationEQ(r.generation), b.CredentialRevisionEQ(r.credential), b.SessionRevisionEQ(session), b.ManualPause(false), b.AuthExpired(false)).Only(ctx)
 		if err != nil {
 			return err
 		}
@@ -280,7 +292,18 @@ func (m *Manager) ensureSkills(row *ent.KaguyaChannelBinding) {
 func (r *instance) finish(e *ent.KaguyaChannelExchange, status, code string) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.ctx), 5*time.Second)
 	defer cancel()
-	return store.Transaction(ctx, r.db, func(tx *ent.Client) error { return store.Finish(ctx, tx, e, status, code) })
+	// A transient storage failure may retry the receipt, never the network send.
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			wait(ctx, time.Duration(attempt)*100*time.Millisecond)
+		}
+		err = store.Transaction(ctx, r.db, func(tx *ent.Client) error { return store.Finish(ctx, tx, e, status, code) })
+		if err == nil || errors.Is(err, store.ErrStale) || ctx.Err() != nil {
+			break
+		}
+	}
+	return err
 }
 
 func (r *instance) consume() error {

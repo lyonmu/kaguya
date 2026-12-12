@@ -215,3 +215,72 @@ func TestReloadResetsOnlySessionAndPauseSurvivesRestart(t *testing.T) {
 		t.Fatal("restarted paused binding")
 	}
 }
+
+func TestCursorConflictRollsBackReceiptAndRestartNeverReplays(t *testing.T) {
+	m, f, model := setup(t)
+	ctx := t.Context()
+	id := bind(t, m, model)
+	f.polls <- ilink.Batch{Cursor: "one"}
+	eventually(t, func() bool { return m.state(id) == "connected" })
+	m.stop(id)
+	row := m.db.KaguyaChannelBinding.GetX(ctx, id)
+	w := m.db.KaguyaWechatBinding.Query().OnlyX(ctx)
+	r := &instance{Manager: m, id: id, ctx: ctx, generation: row.Generation, credential: row.CredentialRevision}
+	msg := ilink.Message{ID: "first", Token: "token", Text: "body", Created: time.Now().UnixMilli()}
+	batch := ilink.Batch{Cursor: "two", Messages: []ilink.Message{msg}}
+	w.CursorVersion--
+	if err := r.accept(w, batch, row.SessionRevision); !errors.Is(err, store.ErrStale) {
+		t.Fatal("old cursor accepted", err)
+	}
+	if m.db.KaguyaChannelExchange.Query().ExistX(ctx) || m.db.KaguyaWechatReply.Query().ExistX(ctx) {
+		t.Fatal("partial receipt")
+	}
+	w.CursorVersion++
+	if err := r.accept(w, batch, row.SessionRevision); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Change(ctx, id, "reset", Change{Revision: row.Revision}); !errors.Is(err, ErrBusy) {
+		t.Fatal("reset with pending message", err)
+	}
+	e := m.db.KaguyaChannelExchange.Query().OnlyX(ctx)
+	m.db.KaguyaChannelExchange.UpdateOne(e).SetStatus("sending").ExecX(ctx)
+	m.db.KaguyaChannelBinding.UpdateOne(row).SetAutoConnect(false).ExecX(ctx)
+	next := New(ctx, m.db, f)
+	defer next.Close()
+	if err := next.Restore(); err != nil {
+		t.Fatal(err)
+	}
+	if m.db.KaguyaChannelExchange.GetX(ctx, e.ID).Status != "unknown" || m.db.KaguyaWechatReply.Query().ExistX(ctx) || f.calls.Load() != 0 || f.sends.Load() != 0 {
+		t.Fatal("replayed ambiguous delivery")
+	}
+}
+
+func TestCancelQRAndReauthIdentity(t *testing.T) {
+	m, _, model := setup(t)
+	ctx := t.Context()
+	qr, err := m.StartQR(ctx, QRRequest{Purpose: "bind"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.CancelQR(qr.SID)
+	auto := true
+	req := ConfirmRequest{ModelID: model, AutoConnect: &auto}
+	if _, err = m.Confirm(ctx, qr.SID, req); !errors.Is(err, ErrSession) {
+		t.Fatal("canceled QR accepted", err)
+	}
+	id := bind(t, m, model)
+	qr, err = m.StartQR(ctx, QRRequest{Purpose: "reauth", BindingID: id, Revision: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() bool { v, _ := m.QR(qr.SID); return v.State == "pending_confirmation" })
+	m.mu.Lock()
+	m.qr.creds.Owner = "somebody-else"
+	m.mu.Unlock()
+	if _, err = m.Confirm(ctx, qr.SID, req); !errors.Is(err, ErrIdentity) {
+		t.Fatal("account changed", err)
+	}
+	if m.db.KaguyaWechatBinding.Query().OnlyX(ctx).OwnerID != "private-owner" {
+		t.Fatal("prior credentials overwritten")
+	}
+}

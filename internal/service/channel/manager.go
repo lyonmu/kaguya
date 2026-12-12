@@ -69,7 +69,7 @@ func (m *Manager) Restore() error {
 	}
 	for _, row := range rows {
 		m.resetSkills(row.ID, row.ConversationID)
-		if err = m.reconcile(m.ctx, row.ID, false); err != nil {
+		if err = m.reconcile(m.ctx, row.ID, row.ManualPause || row.AuthExpired); err != nil {
 			return err
 		}
 		if row.AutoConnect && !row.ManualPause && !row.AuthExpired {

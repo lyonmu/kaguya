@@ -1,14 +1,17 @@
 package agent
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/lyonmu/kaguya/internal/consts"
 	dto "github.com/lyonmu/kaguya/internal/dto/chat"
+	"github.com/lyonmu/kaguya/internal/global"
 	"github.com/lyonmu/kaguya/internal/secret"
 	store "github.com/lyonmu/kaguya/internal/service/channelstore"
 )
@@ -21,6 +24,17 @@ func TestChannelCommitAndLocalIsolation(t *testing.T) {
 	}
 	t.Cleanup(secret.Reset)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Tools json.RawMessage `json:"tools"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Error(err)
+		}
+		for _, name := range []string{"bash", "read", "write", "edit", "grep", "find", "ls"} {
+			if !strings.Contains(string(payload.Tools), fmt.Sprintf("%q", name)) {
+				t.Errorf("channel missing %s", name)
+			}
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, `data: {"id":"x","object":"chat.completion.chunk","model":"fixture","choices":[{"index":0,"delta":{"role":"assistant","content":"OK"},"finish_reason":"stop"}]}
 
@@ -79,5 +93,18 @@ data: [DONE]
 	}
 	if !rejected || client.KaguyaChatTurn.Query().CountX(ctx) != 1 {
 		t.Fatal("local chat accepted channel id")
+	}
+	prior := global.Cfg
+	t.Cleanup(func() { global.Cfg = prior })
+	global.Cfg.Web = true
+	global.Cfg.WebChannels = false
+	if _, err := svc.ConversationDetail(ctx, c.ID); err == nil {
+		t.Fatal("private channel detail in default web mode")
+	}
+	if _, err := svc.ConversationContext(ctx, c.ID); err == nil {
+		t.Fatal("private context in default web mode")
+	}
+	if err = svc.ConversationDelete(ctx, c.ID, false); err == nil {
+		t.Fatal("deleted private channel in default web mode")
 	}
 }

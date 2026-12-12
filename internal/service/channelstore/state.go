@@ -67,7 +67,7 @@ func Finish(ctx context.Context, db *ent.Client, e *ent.KaguyaChannelExchange, s
 	update := db.KaguyaChannelExchange.Update().Where(x.ID(e.ID), x.StatusEQ(e.Status), x.GenerationEQ(e.Generation)).
 		SetStatus(status).SetReasonCode(reason).SetOutputEnc("").SetInputEnc("")
 	if status == "sent" {
-		update.SetSentAt(time.Now())
+		update.SetSentAt(time.Now()).SetReasonCode(e.ReasonCode)
 	}
 	if err := Changed(update.Save(ctx)); err != nil {
 		return err
@@ -86,32 +86,66 @@ func Ready(ctx context.Context, db *ent.Client, id, turnID, text string) error {
 	if err != nil {
 		return err
 	}
-	text = strings.TrimSpace(text)
+	text, truncated := replyText(text)
 	if text == "" {
 		return Finish(ctx, db, e, "send_failed", "empty_answer")
 	}
 	if time.Now().After(e.ExpiresAt) {
 		return Finish(ctx, db, e, "expired", "expired")
 	}
-	const suffix = "…（完整回答见 Kaguya）"
-	if len(text) > 2000 {
-		end := 2000 - len(suffix)
-		for !utf8.RuneStart(text[end]) {
-			end--
-		}
-		text = text[:end] + suffix
+	if truncated {
+		e.ReasonCode = "truncated"
 	}
 	enc, err := Seal(text)
 	if err != nil {
 		return err
 	}
-	if err = Changed(db.KaguyaChannelExchange.Update().Where(x.ID(id), x.StatusEQ("generating"), x.GenerationEQ(e.Generation)).SetStatus("ready").SetClientID("kaguya-" + e.ID).SetOutputEnc(enc).Save(ctx)); err != nil {
+	if err = Changed(db.KaguyaChannelExchange.Update().Where(x.ID(id), x.StatusEQ("generating"), x.GenerationEQ(e.Generation)).SetStatus("ready").SetReasonCode(e.ReasonCode).SetClientID("kaguya-" + e.ID).SetOutputEnc(enc).Save(ctx)); err != nil {
 		return err
 	}
 	return db.KaguyaChatTurn.UpdateOneID(turnID).SetChannelDelivery("ready").Exec(ctx)
 }
 
+// Preserve code literally. Strip heading and fence markers only outside code.
+func replyText(text string) (string, bool) {
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	out := lines[:0]
+	fence := ""
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if fence != "" {
+			if trimmed == fence {
+				fence = ""
+				continue
+			}
+		} else {
+			if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+				fence = trimmed[:3]
+				continue
+			}
+			if title := strings.TrimLeft(line, "#"); len(title) < len(line) && len(line)-len(title) <= 6 && strings.HasPrefix(title, " ") {
+				line = strings.TrimSpace(title)
+			}
+		}
+		out = append(out, line)
+	}
+	text = strings.TrimSpace(strings.Join(out, "\n"))
+	const suffix = "…（完整回答见 Kaguya）"
+	if len(text) <= 2000 {
+		return text, false
+	}
+	end := 2000 - len(suffix)
+	for !utf8.RuneStart(text[end]) {
+		end--
+	}
+	return text[:end] + suffix, true
+}
+
 func Detach(ctx context.Context, db *ent.Client, id string) error {
+	// Even archived conversations can still be referenced by a delivery event.
+	if err := db.KaguyaChannelExchange.Update().Where(x.ConversationIDEQ(id), x.StatusNotIn(Pending...)).SetConversationID("").ClearTurnID().ClearClientID().Exec(ctx); err != nil {
+		return err
+	}
 	binding, err := db.KaguyaChannelBinding.Query().Where(b.ConversationIDEQ(id)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil

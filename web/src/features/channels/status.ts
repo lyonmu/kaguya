@@ -14,5 +14,5 @@ export const reasons: Record<string, string> = {
   network: '网络暂时不可用', secret: '请检查本地密钥', model: '请重新选择支持工具调用的模型',
   session_expired: '请用原账号重新扫码', host: '未受信任的微信服务地址', queue: '等待消息队列释放空间',
   missing_cursor: '微信未返回同步游标', storage: '请检查本地存储', protocol: '微信返回了无法识别的数据',
-  generation: '请检查模型服务与会话详情', empty_answer: '没有可回发的文字', rejected: '微信拒绝接收回复',
+  truncated: '回发已截短，完整回答见对话', generation: '请检查模型服务与会话详情', empty_answer: '没有可回发的文字', rejected: '微信拒绝接收回复',
 }
