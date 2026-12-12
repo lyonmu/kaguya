@@ -1,5 +1,5 @@
-import {GlassPopover, GlassPopoverTrigger, GlassPopoverContent, GlassPopoverTitle,GlassPopoverClose} from '../../components/liquid-glass/glass-popover'
-import {SquaresFourIcon} from '@phosphor-icons/react'
+import { GlassPopover, GlassPopoverTrigger, GlassPopoverContent, GlassPopoverTitle, GlassPopoverClose } from '../../components/liquid-glass/glass-popover'
+import { SquaresFourIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Alert, Button, Checkbox, Empty, Skeleton, Tag } from 'antd'
 import { skillSourceLabels } from './types'
@@ -40,7 +40,7 @@ export function SkillPicker({ projectId, conversationId, selected, disabled, onC
     if (value && !disabled) refresh()
     setOpen(value && !disabled)
   }}>
-    <GlassPopoverTrigger title="本轮 Skill" className="w-12 px-0! skillpick" aria-label="本轮 Skill" disabled={disabled}><SquaresFourIcon weight={selected.length?'fill':'regular'}/></GlassPopoverTrigger>
+    <GlassPopoverTrigger title="本轮 Skill" className="w-12 px-0! skillpick" aria-label="本轮 Skill" disabled={disabled}><SquaresFourIcon weight={selected.length ? 'fill' : 'regular'} /></GlassPopoverTrigger>
     <GlassPopoverContent className="w-84!" over="edge" side="top">
       <GlassPopoverTitle>本轮 Skill</GlassPopoverTitle>
       {content}

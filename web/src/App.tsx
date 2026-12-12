@@ -24,28 +24,27 @@ function App() {
   return (
     <ConfigProvider locale={zhCN} theme={theme}>
       <AntdApp>
-      <ChatProvider>
-        <AppLayout
-          colorMode={colorMode}
-          currentPage={currentPage}
-          onPageChange={setCurrentPage}
-          onToggleColorMode={toggleColorMode}
-        >
-          <Suspense fallback={<div className="grid h-full place-items-center"><Spin /></div>}>
-          {currentPage === 'chat' ? (
-            <ChatPage />
-          ) : currentPage === 'token-usage' ? (
-            <TokenUsagePage />
-          ) : currentPage === 'system-info' ? (
-            <SystemInfoPage />
-          ) : MEMORY_ENABLED && currentPage === 'memory' ? (
-            <MemoryPage />
-          ) : (
-            <AIConfigurationPage />
-          )}
-          </Suspense>
-        </AppLayout>
-      </ChatProvider>
+        <ChatProvider>
+          <AppLayout
+            workspace={<ChatPage />}
+            colorMode={colorMode}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            onToggleColorMode={toggleColorMode}
+          >
+            <Suspense fallback={<div className="grid h-full place-items-center"><Spin /></div>}>
+              {currentPage === 'token-usage' ? (
+                <TokenUsagePage />
+              ) : currentPage === 'system-info' ? (
+                <SystemInfoPage />
+              ) : MEMORY_ENABLED && currentPage === 'memory' ? (
+                <MemoryPage />
+              ) : (
+                <AIConfigurationPage />
+              )}
+            </Suspense>
+          </AppLayout>
+        </ChatProvider>
       </AntdApp>
     </ConfigProvider>
   )

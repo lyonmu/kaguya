@@ -1,4 +1,4 @@
-import { useState, type PropsWithChildren } from 'react'
+import { Activity, useState, type ReactNode, type PropsWithChildren } from 'react'
 import { ArrowLeftIcon, MoonIcon, SunIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
 import { Button, Drawer, Menu } from 'antd'
 import { MEMORY_ENABLED } from '../../app/features'
@@ -7,7 +7,6 @@ import { GlassButton } from '../liquid-glass/glass-button'
 import '../../styles/moon.css'
 import './preferences.css'
 import { CommandBarContext } from './commandBarContext'
-
 
 const configurationItems = [
   { key: 'ai-providers', icon: <RobotIcon aria-hidden />, label: 'AI 配置' },
@@ -19,13 +18,14 @@ const configurationItems = [
 export type SystemPage = 'chat' | 'ai-providers' | 'system-info' | 'token-usage' | 'memory'
 
 interface AppLayoutProps extends PropsWithChildren {
+  workspace?: ReactNode
   colorMode: ColorMode
   currentPage: SystemPage
   onPageChange: (page: SystemPage) => void
   onToggleColorMode: () => void
 }
 
-export function AppLayout({ children, colorMode, currentPage, onPageChange, onToggleColorMode }: AppLayoutProps) {
+export function AppLayout({ workspace, children, colorMode, currentPage, onPageChange, onToggleColorMode }: AppLayoutProps) {
   const isDark = colorMode === 'dark'
   const isChat = currentPage === 'chat'
   const [actionsCollapsed, setActionsCollapsed] = useState(false)
@@ -45,7 +45,9 @@ export function AppLayout({ children, colorMode, currentPage, onPageChange, onTo
     onToggleColorMode,
   }}>
     <div className="moon-layout">
-      {isChat ? children : <div className={systemCollapsed ? 'preferences folded' : 'preferences'}>
+      {/* 切换偏好设置时保留当前工作区，但暂停隐藏页面的监听和快捷键。 */}
+      <Activity mode={isChat ? 'visible' : 'hidden'}>{workspace}</Activity>
+      {!isChat && <div className={systemCollapsed ? 'preferences folded' : 'preferences'}>
         <aside className="preferences-sidebar">
           <div className="preferences-actions">
             <GlassButton material="tinted" className="bg-[var(--selection)] text-[var(--accent)]" icon={<ArrowLeftIcon />} iconPosition="start"

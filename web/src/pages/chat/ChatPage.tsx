@@ -64,8 +64,6 @@ export function ChatPage() {
     if (chat.conversation) { void update({ permission_mode: mode }); return }
     chat.setPermissionMode(mode)
   }
-  const setDraft = (value: string) => chat.setDraft(value, project?.id)
-  const setReferences = (value: Reference[]) => chat.setReferences(value, project?.id)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [codeOpen, setCodeOpen] = useState(false)
   const [skillProject, setSkillProject] = useState<string>()
@@ -139,6 +137,8 @@ export function ChatPage() {
   }
   const showConversations = view !== '项目' || !!project || !!chat.projectId || !!chat.turns.length
   const activeProjectId = (chat.conversation ? chat.conversation.project_id : chat.projectId ?? project?.id) ?? undefined
+  const setDraft = (value: string) => chat.setDraft(value, activeProjectId)
+  const setReferences = (value: Reference[]) => chat.setReferences(value, activeProjectId)
   const busy = saving || chat.loading || chat.streaming
   const opening = !chat.id && !chat.streaming && !chat.turns.length
   const [scenery, setScenery] = useState(true)
@@ -237,7 +237,7 @@ export function ChatPage() {
       <button className={`chat-session ${item.key === chat.sessionKey ? 'active' : ''}`} disabled={saving} onClick={() => selectLocal(item)}><span className="chat-session-title"><ChatCircleDotsIcon className="session-icon" aria-hidden="true" /><span className="chat-session-text">{item.streaming ? '◌ ' : ''}{item.title}</span></span><span className="chat-session-meta">{item.streaming ? '正在运行' : item.draft ? '草稿' : '查看结果'}{item.projectId ? ' · 项目' : ''}</span></button>
       {item.id && <ConversationRowMenu title={item.title} disabled={saving || item.streaming} onRemove={() => removeFromWorkspace(item.id, item.projectId)} />}
     </div>)}</div>}
-    <CommandBar />
+    <CommandBar onNavigate={() => setShowSidebar(false)} />
   </div>
   return <div className="chat-page">
     <div className="chat-workspace">
@@ -342,6 +342,17 @@ export function ChatPage() {
     {skillProject && skillProject === activeProjectId && <Suspense fallback={null}>
       <ProjectSkillsDrawer key={skillProject} projectId={skillProject} projectName={project?.name} onClose={() => setSkillProject(undefined)} />
     </Suspense>}
-    {codeOpen && activeProjectId && <Suspense fallback={null}><CodeBrowserDrawer open projectId={activeProjectId} projectName={project?.name ?? chat.conversation?.title} onClose={() => setCodeOpen(false)} /></Suspense>}
+    {codeOpen && activeProjectId && <Suspense fallback={null}>
+      <CodeBrowserDrawer open projectId={activeProjectId} projectName={project?.name ?? chat.conversation?.title}
+        onClose={() => setCodeOpen(false)} onQuote={path => {
+          if (busy) return
+          if (!references.some(item => item.type === 'file' && item.path === path)) {
+            setReferences([...references, { type: 'file', path }])
+            setDraft(draft + (draft && !/\s$/.test(draft) ? ' ' : '') + '@' + path + ' ')
+          }
+          setCodeOpen(false)
+          requestAnimationFrame(() => composer.current?.querySelector('textarea')?.focus())
+        }} />
+    </Suspense>}
   </div>
 }

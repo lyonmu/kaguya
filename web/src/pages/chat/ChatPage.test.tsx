@@ -85,6 +85,23 @@ after(async () => {
   }
 })
 
+it('keeps the project and unsent draft when returning from preferences', async () => {
+  mockSavedConversations([])
+  const layout = (page: 'chat' | 'system-info') => (
+    <App><AppLayout colorMode="light" currentPage={page} onPageChange={() => {}} onToggleColorMode={() => {}}
+      workspace={<ChatPage />}>配置页面</AppLayout></App>
+  )
+  const view = render(layout('chat'))
+  fireEvent.click(await view.findByRole('button', { name: 'folder-open 项目一' }))
+  fireEvent.change(view.getByLabelText('对话消息'), { target: { value: '检查一个问题' } })
+  view.rerender(layout('system-info'))
+  assert.ok(view.getByText('配置页面'))
+  fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+  view.rerender(layout('chat'))
+  assert.ok(await view.findByRole('button', { name: '切换工作区，当前为项目一' }))
+  assert.equal((view.getByLabelText('对话消息') as HTMLTextAreaElement).value, '检查一个问题')
+})
+
 it('hides runtime details, toggles the conversation panel and offers model selection', async () => {
   globalThis.fetch = (async url => {
     if (String(url).includes('/model/label')) return response([
@@ -132,7 +149,7 @@ it('groups navigation with refresh and keeps it accessible after collapsing the 
   globalThis.fetch = (async url => response(String(url).includes('/model/label') ? [] : { items: [], total: 0 })) as typeof fetch
   let page = ''
   let toggles = 0
-  const view = render(<App><AppLayout colorMode="light" currentPage="chat" onPageChange={value => { page = value }} onToggleColorMode={() => { toggles++ }}><ChatPage /></AppLayout></App>)
+  const view = render(<App><AppLayout colorMode="light" currentPage="chat" onPageChange={value => { page = value }} onToggleColorMode={() => { toggles++ }} workspace={<ChatPage />} /></App>)
   assert.equal(view.container.querySelector('.ant-layout-sider'), null)
   assert.equal(view.queryByLabelText('Console ready'), null)
   assert.equal(view.queryByText('K'), null)
@@ -445,7 +462,7 @@ it('runs two conversations through assistant-ui and retains them across system n
   const { useState } = await import('react')
   function Navigation() {
     const [page, setPage] = useState<import('../../components/layout/AppLayout').SystemPage>('chat')
-    return <App><ChatProvider><AppLayout colorMode="light" currentPage={page} onPageChange={setPage} onToggleColorMode={() => {}}>{page === 'chat' ? <WorkspaceChatPage /> : <div>配置页面</div>}</AppLayout></ChatProvider></App>
+    return <App><ChatProvider><AppLayout colorMode="light" currentPage={page} onPageChange={setPage} onToggleColorMode={() => {}} workspace={<WorkspaceChatPage />}><div>配置页面</div></AppLayout></ChatProvider></App>
   }
   const view = render(<Navigation />)
   fireEvent.change(view.getByLabelText('对话消息'), { target: { value: 'first task' } })

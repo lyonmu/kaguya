@@ -61,7 +61,8 @@ it('loads the file tree with git badges and renders diff and file views on deman
     if (value.includes('/content')) return response({ path: 'main.go', size: 20, binary: false, truncated: false, content: 'package main\n' })
     return response({})
   }) as typeof fetch
-  const view = render(<App><CodeBrowserDrawer open projectId="1" projectName="repo" onClose={() => {}} /></App>)
+  let quoted = ''
+  const view = render(<App><CodeBrowserDrawer onQuote={path => { quoted = path }} open projectId="1" projectName="repo" onClose={() => {}} /></App>)
   assert.ok(view.container)
   const panel = within(document.body)
   await waitFor(() => assert.ok(panel.getByText('main.go')))
@@ -79,6 +80,8 @@ it('loads the file tree with git badges and renders diff and file views on deman
   fireEvent.click(panel.getByText('文件'))
   await waitFor(() => assert.ok(dom.document.querySelector('.code-lines')), { timeout: 4000 })
   assert.ok((dom.document.querySelector('.code-line-text')?.textContent ?? '').includes('package main'))
+  fireEvent.click(panel.getByRole('button', { name: '引用到对话' }))
+  assert.equal(quoted, 'main.go')
   // 拖动分隔条调整文件树宽度，并把结果写入本地存储。
   const browser = dom.document.querySelector('.code-browser') as unknown as HTMLElement
   const resizer = dom.document.querySelector('.code-resizer') as unknown as HTMLElement

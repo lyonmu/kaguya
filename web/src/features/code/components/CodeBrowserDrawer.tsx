@@ -40,10 +40,11 @@ function countFiles(nodes: ProjectNode[]): number {
   return total
 }
 
-export function CodeBrowserDrawer({ open, projectId, projectName, onClose }: {
+export function CodeBrowserDrawer({ open, projectId, projectName, onClose, onQuote }: {
   open: boolean
   projectId: string
   projectName?: string
+  onQuote?: (path: string) => void
   onClose: () => void
 }) {
   const [tree, setTree] = useState<ProjectTree>()
@@ -280,6 +281,9 @@ export function CodeBrowserDrawer({ open, projectId, projectName, onClose }: {
               <span className="code-view-path code-view-muted">未选择文件</span>
             )}
             <div className="code-view-actions">
+              {selected && onQuote && file?.status !== 'deleted' && (
+                <Button size="small" disabled={fileLoading || !!fileError} onClick={() => onQuote(selected)}>引用到对话</Button>
+              )}
               {selected && file && (
                 <Segmented
                   size="small"

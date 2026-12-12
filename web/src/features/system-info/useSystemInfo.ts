@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { App } from 'antd'
+import { invalidateModelLabels } from '../providers/useModelLabels'
 import type { FormInstance } from 'antd'
 import { fetchSystemInfo, updateAgentsPaths, updateSystemInfo } from './api'
 import type { InstructionStatus, SystemInfo, SystemInfoPayload } from './types'
@@ -72,6 +73,7 @@ export function useSystemInfo(form: FormInstance<SystemInfoPayload>) {
         memory_enabled: info?.memory_enabled ?? false, memory_auto_capture: info?.memory_auto_capture ?? false,
         memory_context_tokens: info?.memory_context_tokens ?? 2000,
       })
+      invalidateModelLabels()
       // 路径保存使用专用端点；返回包含最新的指令 reload 状态。
       const config = await updateAgentsPaths(values.global_agents_paths ?? [])
       setInfo(current => ({ ...config, instruction_status: mergeInstructionStatus(current?.instruction_status, config.instruction_status) }))
