@@ -106,9 +106,9 @@ func TestResponseCodesAreUnique(t *testing.T) {
 }
 
 // 域区间与正值：传输层 100xxx、聊天 102xxx、模型 103xxx、系统 104xxx、
-// MCP 105xxx、提供商 106xxx、项目 107xxx、记忆 108xxx、Skill 109xxx；999999 为兜底失败。
+// MCP 105xxx、提供商 106xxx、项目 107xxx、记忆 108xxx、Skill 109xxx、消息渠道 110xxx；999999 为兜底失败。
 func TestResponseCodeRanges(t *testing.T) {
-	allowed := map[int]bool{100: true, 102: true, 103: true, 104: true, 105: true, 106: true, 107: true, 108: true, 109: true}
+	allowed := map[int]bool{100: true, 102: true, 103: true, 104: true, 105: true, 106: true, 107: true, 108: true, 109: true, 110: true}
 	for name, number := range scanResponseCodes(t) {
 		if number <= 0 {
 			t.Errorf("%s: response code must be positive, got %d", name, number)

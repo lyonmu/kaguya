@@ -73,6 +73,15 @@ export const CODES = {
   SkillQuotaExceeded: 109005,
   SkillRemovalFailed: 109006,
   SkillSelectionFailed: 109007,
+  ChannelFailure: 110000,
+  ChannelSession: 110001,
+  ChannelConflict: 110002,
+  ChannelBusy: 110003,
+  ChannelModel: 110004,
+  ChannelIdentity: 110005,
+  ChannelSecret: 110006,
+  ChannelAuth: 110007,
+  ChannelNetwork: 110008,
   SystemFailure: 999999,
 } as const
 
