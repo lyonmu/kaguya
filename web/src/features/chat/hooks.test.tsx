@@ -1062,7 +1062,7 @@ describe('reference intent recovery', () => {
   })
 })
 
-it('retains rejected Skill selections and the draft until a server start accepts them', async () => {
+it('retains rejected draft Skill exclusions and the draft until a server start accepts them', async () => {
   const candidate = { id: 'a'.repeat(43), name: 'review', description: 'Check changes', relative_dir: 'review', source: 'user' as const }
   let reject = true
   const requests: Record<string, unknown>[] = []
@@ -1092,5 +1092,5 @@ it('retains rejected Skill selections and the draft until a server start accepts
   assert.equal(result.current.draft, '')
   assert.deepEqual(result.current.skillSelections, [])
   assert.equal(result.current.skillSelectionRejected, false)
-  assert.deepEqual(requests, Array.from({ length: 2 }, () => ({ messages: '审查', skill_ids: [candidate.id], permission_mode: 'full_access' })))
+  assert.deepEqual(requests, Array.from({ length: 2 }, () => ({ messages: '审查', initial_disabled_skill_ids: [candidate.id], permission_mode: 'full_access' })))
 })

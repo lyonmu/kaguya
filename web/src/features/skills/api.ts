@@ -46,3 +46,17 @@ export const deleteSkill = (id: string, revision: string, projectId?: string, si
   requestJson<{ removed: boolean; cleanup_failed?: boolean }>('DELETE', itemPath(id), { query: { project_id: projectId }, headers: { 'If-Match': `"${revision}"` }, signal }, value =>
     isRecord(value) && isBoolean(value.removed) && isOptional(value.cleanup_failed, isBoolean)
       ? guardSuccess({ removed: value.removed, cleanup_failed: value.cleanup_failed }) : guardFailure('Skill 删除结果格式不正确'))
+
+const conversationPath = (id: string) => `/v1/chat/conversation/${encodeURIComponent(id)}/skills`
+function conversationGuard(value: unknown) {
+  if (!isRecord(value) || typeof value.revision !== 'number' || !isArrayOf(value.diagnostics, isDiagnostic) ||
+    !isArrayOf(value.items, (v): v is SkillCandidate => isRecord(v) && isBoolean(v.enabled) && isBoolean(v.effective) && isCandidate(v))) {
+    return guardFailure('会话 Skill 格式不正确')
+  }
+  return guardSuccess({ items: value.items, revision: value.revision, diagnostics: value.diagnostics })
+}
+export const conversationSkills = (id: string, signal?: AbortSignal) =>
+  get<SkillList<SkillCandidate>>(conversationPath(id), undefined, signal, conversationGuard)
+export const toggleConversationSkill = (conversation: string, skill: string, disabled: boolean, revision: number) =>
+  requestJson<SkillList<SkillCandidate>>('PUT', `${conversationPath(conversation)}/${encodeURIComponent(skill)}`,
+    { body: { disabled_in_conversation: disabled, revision } }, conversationGuard)

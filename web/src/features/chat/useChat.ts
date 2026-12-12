@@ -220,7 +220,7 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
     const version = session.opVersion
     const draftVersion = session.draftVersion
     const originalDraft = session.draft || text
-    const skillIds = fromComposer ? session.skillSelections.map(item => item.id) : []
+    const skillIds = !session.id ? session.skillSelections.map(item => item.id) : []
     if (fromComposer) {
       session.draft = ''
       session.skillSelectionRejected = false
@@ -282,7 +282,7 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
         }
         if (frame.chat.flag === 'start') {
           startedOnServer = true
-          if (fromComposer && session.draftVersion === draftVersion) {
+          if (session.draftVersion === draftVersion) {
             session.skillSelections = []
             session.skillSelectionRejected = false
           }

@@ -91,6 +91,7 @@ export function SkillManager({ projectId }: { projectId?: string }) {
       : <GlassPrimaryButton icon={<PlusIcon aria-hidden />} onClick={() => setInstall('create')}>新建</GlassPrimaryButton>}
   </Space>
   const list = <>
+    <p className="text-sm text-k-text-muted">{projectId ? '在此停用将影响本项目的所有会话。' : '全局启用状态适用于所有使用该 Skill 的会话，包括新会话。'}</p>
     {error && <Alert type="error" title={error} showIcon className="mb-3" />}
     {data?.diagnostics.map(item => <Alert key={item.root} type="warning" title={`${item.root} · ${item.message}`} showIcon className="mb-3" />)}
     {loading && !data && <Skeleton active />}

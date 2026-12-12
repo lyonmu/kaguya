@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchEffectiveSkills, fetchSkills } from './api'
+import { conversationSkills, fetchEffectiveSkills, fetchSkills } from './api'
 import type { SkillCandidate, SkillList } from './types'
 
 export function useSkills(projectId?: string) {
@@ -29,7 +29,7 @@ export function useSkillCandidates(open: boolean, projectId?: string, conversati
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    void fetchEffectiveSkills(conversationId ? { conversationId } : { projectId }, controller.signal).then(result => {
+    void (conversationId ? conversationSkills(conversationId, controller.signal) : fetchEffectiveSkills({ projectId }, controller.signal)).then(result => {
       if (!controller.signal.aborted) setState({ key, result })
     }).catch(err => {
       if (!controller.signal.aborted) setState({ key, error: err instanceof Error ? err.message : '可用 Skill 加载失败' })

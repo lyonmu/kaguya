@@ -67,7 +67,7 @@ export async function streamChat(id: string, messages: string, signal: AbortSign
       model_id: modelId || undefined,
       project_id: projectId || undefined,
       references: projectId && references.length ? references : undefined,
-      skill_ids: skillIds.length ? skillIds : undefined,
+      initial_disabled_skill_ids: !id && skillIds.length ? skillIds : undefined,
       permission_mode: !id && permissionMode ? permissionMode : undefined,
     },
   })

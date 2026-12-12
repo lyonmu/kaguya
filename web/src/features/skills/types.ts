@@ -1,6 +1,8 @@
 export type SkillSource = 'project' | 'user' | 'shared'
 
 export interface SkillCandidate {
+  enabled?: boolean
+  effective?: boolean
   id: string
   name: string
   description: string
@@ -31,6 +33,7 @@ export interface SkillDetail extends SkillItem {
 }
 
 export interface SkillList<T = SkillItem> {
+  revision?: number
   items: T[]
   diagnostics: SkillDiagnostic[]
 }
