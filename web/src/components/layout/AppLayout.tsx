@@ -1,12 +1,14 @@
 import { useState, type PropsWithChildren } from 'react'
-import { ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
-import { Button, Drawer, Layout, Menu } from 'antd'
+import { ArrowLeftIcon, MoonIcon, SunIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
+import { Button, Drawer, Menu } from 'antd'
 import { MEMORY_ENABLED } from '../../app/features'
 import type { ColorMode } from '../../app/colorMode'
-import { CommandBar } from './CommandBar'
+import { GlassButton } from '../liquid-glass/glass-button'
+import '../../styles/moon.css'
+import './preferences.css'
 import { CommandBarContext } from './commandBarContext'
 
-const { Content, Sider } = Layout
+
 const configurationItems = [
   { key: 'ai-providers', icon: <RobotIcon aria-hidden />, label: 'AI 配置' },
   { key: 'system-info', icon: <SlidersHorizontalIcon aria-hidden />, label: '系统配置' },
@@ -42,28 +44,35 @@ export function AppLayout({ children, colorMode, currentPage, onPageChange, onTo
     onSettings: () => onPageChange('ai-providers'),
     onToggleColorMode,
   }}>
-    <Layout className="h-svh w-full overflow-hidden bg-k-canvas">
-      {isChat ? <Content className="min-h-0 min-w-0">{children}</Content> : <>
-        <CommandBar>
-          <Button className="command-desktop-toggle" type="text" aria-label={systemCollapsed ? '展开系统菜单' : '收起系统菜单'} aria-expanded={!systemCollapsed}
-            icon={<SidebarSimpleIcon aria-hidden />} onClick={() => setSystemCollapsed(value => !value)} />
-          <Button className="command-mobile-toggle" type="text" aria-label="打开系统菜单" aria-expanded={mobileMenuOpen}
-            icon={<ListIcon aria-hidden />} onClick={() => setMobileMenuOpen(true)} />
-        </CommandBar>
-        <Layout className="min-h-0 min-w-0 flex-1 bg-k-canvas" hasSider>
-          <Sider className="lunar-navigation border-r border-k-border bg-k-panel! max-[760px]:hidden!" theme={isDark ? 'dark' : 'light'}
-            width={216} collapsed={systemCollapsed} collapsedWidth={0} trigger={null}>
-            <nav className="px-3 py-4" aria-label="偏好与配置">
-              <h2 className="mb-2 px-2 text-[13px] font-semibold text-k-text">偏好与配置</h2>
-              <Menu className="border-0! bg-transparent!" items={configurationItems} mode="inline" onClick={selectPage} selectedKeys={[currentPage]} theme={isDark ? 'dark' : 'light'} />
-            </nav>
-          </Sider>
-          <Drawer title="偏好与配置" placement="left" open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)}>
-            <Menu selectedKeys={[currentPage]} items={configurationItems} onClick={selectPage} />
-          </Drawer>
-          <Content className="min-h-0 min-w-0 overflow-auto bg-k-canvas">{children}</Content>
-        </Layout>
-      </>}
-    </Layout>
+    <div className="moon-layout">
+      {isChat ? children : <div className={systemCollapsed ? 'preferences folded' : 'preferences'}>
+        <aside className="preferences-sidebar">
+          <div className="preferences-actions">
+            <GlassButton material="tinted" className="bg-[var(--selection)] text-[var(--accent)]" icon={<ArrowLeftIcon />} iconPosition="start"
+              aria-label="对话管理" title="返回对话" onClick={() => onPageChange('chat')}><span className="back-label">返回对话</span></GlassButton>
+            <Button type="text" className="mobile-menu" aria-label="打开系统菜单" aria-expanded={mobileMenuOpen}
+              icon={<ListIcon />} onClick={() => setMobileMenuOpen(true)} />
+            <GlassButton material="tinted" className="w-10 px-0! bg-[var(--soft)] text-[var(--fg)]"
+              aria-label="切换颜色模式" title={isDark ? '切换到亮色模式' : '切换到暗色模式'}
+              icon={isDark ? <SunIcon /> : <MoonIcon />} onClick={onToggleColorMode} />
+          </div>
+          <div className="preferences-heading">
+            <button onClick={() => onPageChange('ai-providers')}>偏好与配置</button>
+            <Button type="text" aria-label={systemCollapsed ? '展开系统菜单' : '收起系统菜单'} aria-expanded={!systemCollapsed}
+              icon={<SidebarSimpleIcon size={18} />} onClick={() => setSystemCollapsed(value => !value)} />
+          </div>
+          <nav aria-label="偏好与配置">
+            {configurationItems.map(({ key, icon, label }) => (
+              <button key={key} title={label} aria-label={label} aria-current={currentPage === key ? 'page' : undefined}
+                onClick={() => selectPage({ key })}>{icon}<span>{label}</span></button>
+            ))}
+          </nav>
+        </aside>
+        <Drawer title="偏好与配置" placement="left" open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)}>
+          <Menu selectedKeys={[currentPage]} items={configurationItems} onClick={selectPage} />
+        </Drawer>
+        <main className="preferences-content" key={currentPage}>{children}</main>
+      </div>}
+    </div>
   </CommandBarContext.Provider>
 }

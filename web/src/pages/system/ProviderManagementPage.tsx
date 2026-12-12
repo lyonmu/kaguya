@@ -379,7 +379,7 @@ export function ProviderManagementPage() {
       title: '提供商',
       dataIndex: 'provider_name',
       key: 'provider_name',
-      width: 154,
+      width: 142,
       render: (value: string) => (
         <span className="inline-flex items-center gap-2 font-medium text-k-text">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-k-selected text-k-primary">
@@ -390,13 +390,13 @@ export function ProviderManagementPage() {
       ),
     },
     {
-      title: '类型', dataIndex: 'provider_type', key: 'provider_type', width: 106,
+      title: '类型', dataIndex: 'provider_type', key: 'provider_type', width: 86,
       render: (value: string) => <Tag>{value === 'opencode-go' ? 'OpenCode Go' : '标准'}</Tag>,
     },
     {
       title: '模型协议',
       key: 'model_protocols',
-      width: 138,
+      width: 106,
       render: (_, provider) => {
         const protocols = Array.from(new Set((provider.models ?? []).map(model => model.api_protocol)))
         if (!protocols.length) return <span className="text-[12px] text-k-text-subtle">—</span>
@@ -415,7 +415,7 @@ export function ProviderManagementPage() {
       title: 'Base URL',
       dataIndex: 'base_url',
       key: 'base_url',
-      width: 220,
+      width: 196,
       ellipsis: { showTitle: false },
       render: (value: string) => (
         <Tooltip title={value || '未配置 Base URL'} trigger={['hover', 'focus']}>
@@ -429,7 +429,7 @@ export function ProviderManagementPage() {
       title: 'API Key',
       dataIndex: 'api_key',
       key: 'api_key',
-      width: 144,
+      width: 132,
       render: (value: string, record: AIProvider) =>
         record.api_key_set ? (
           <Space size={2}>
@@ -462,7 +462,7 @@ export function ProviderManagementPage() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 194,
+      width: 210,
       render: (_, provider) => (
         <div className="flex flex-wrap items-center gap-1">
           <Button
@@ -637,7 +637,7 @@ export function ProviderManagementPage() {
             total: data.total,
           }}
           rowKey="id"
-          scroll={{ x: 1012 }}
+          scroll={{ x: 928 }}
         />
       </Card>
 

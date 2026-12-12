@@ -1,0 +1,60 @@
+.moon-layout {
+  height: 100dvh;
+  color: var(--fg);
+  background: var(--bg);
+  overflow: hidden;
+}
+.moon-layout button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.preferences {
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(216px, 19vw, 266px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.preferences-sidebar {
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  overflow: auto;
+}
+.preferences-actions, .preferences-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.preferences-actions { padding-inline: 4px; }
+.preferences-heading { color: var(--muted); margin: 24px 10px 10px 14px; font-size: 12px; }
+.preferences-sidebar nav { display: grid; gap: 4px; }
+.preferences-sidebar nav button {
+  display: flex;
+  align-items: center;
+  padding-inline: 14px;
+  height: 42px;
+  gap: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.preferences-heading button { cursor: pointer; }
+.preferences-sidebar nav svg { font-size: 18px; }
+.preferences-sidebar nav button:hover { background: var(--hover); }
+.preferences-sidebar nav [aria-current] { color: var(--accent); background: var(--selection); font-weight: 600; }
+.preferences-content { min-width: 0; min-height: 0; overflow: auto; padding-block: 12px; }
+@media (min-width: 801px) {
+  .preferences .mobile-menu { display: none; }
+  .preferences.folded { grid-template-columns: 80px minmax(0, 1fr); }
+  .folded .preferences-actions { flex-direction: column; }
+  .folded .preferences-actions button:first-child { width: 40px; padding-inline: 0; gap: 0; }
+  .folded .back-label, .folded .preferences-heading button:first-child, .folded nav span { display: none; }
+  .folded .preferences-heading { justify-content: center; margin-inline: 0; }
+  .folded nav button { justify-content: center; }
+}
+@media (max-width: 800px) {
+  .preferences { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .preferences-sidebar { padding: 12px; border-right: none; border-bottom: 1px solid var(--line); }
+  .preferences-heading { display: none; }
+  .preferences .mobile-menu { margin-left: auto; }
+  .preferences-sidebar nav { grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+  .preferences-sidebar nav button { justify-content: center; padding-inline: 0; gap: 6px; font-size: 13px; }
+  .preferences-content { padding-block: 0; }
+}

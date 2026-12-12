@@ -251,3 +251,14 @@ it('ignores a status poll started before saving a newer instruction configuratio
     view.unmount()
   }
 })
+
+it('keeps settings destinations and return navigation accessible with a folded sidebar', () => {
+  const visited: string[] = []
+  const view = render(<AppLayout colorMode="dark" currentPage="system-info" onPageChange={page => visited.push(page)} onToggleColorMode={() => visited.push('theme')} />)
+  fireEvent.click(view.getByLabelText('收起系统菜单'))
+  assert.equal(view.getByRole('button', { name: '系统配置' }).getAttribute('aria-current'), 'page')
+  for (const name of ['AI 配置', '用量分析', '切换颜色模式', '对话管理']) {
+    fireEvent.click(view.getByRole('button', { name }))
+  }
+  assert.deepEqual(visited, ['ai-providers', 'token-usage', 'theme', 'chat'])
+})
