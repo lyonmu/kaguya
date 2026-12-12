@@ -9,6 +9,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
+	"github.com/lyonmu/kaguya/internal/global"
 	servicesystem "github.com/lyonmu/kaguya/internal/service/system"
 )
 
@@ -59,6 +60,11 @@ func contextResponse(turn *ent.KaguyaChatTurn, configuredPercent ...int) *dtocha
 
 // ConversationContext 使用最新完成轮次的实际上下文占用和模型窗口，不累计计费用量。
 func (s *AgentSvc) ConversationContext(ctx context.Context, id string) (*dtochat.ConversationContextResp, error) {
+	if !global.Cfg.ChannelsEnabled() {
+		if _, err := s.ConversationDetail(ctx, id); err != nil {
+			return nil, err
+		}
+	}
 	turn, err := db.EntClient.KaguyaChatTurn.Query().
 		Where(kaguyachatturn.ConversationIDEQ(id), kaguyachatturn.StatusEQ(kaguyachatturn.StatusCompleted),
 			kaguyachatturn.HasConversationWith(kaguyaconversation.DeletedAtIsNil())).
