@@ -1,0 +1,83 @@
+package agent
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/lyonmu/kaguya/internal/consts"
+	dto "github.com/lyonmu/kaguya/internal/dto/chat"
+	"github.com/lyonmu/kaguya/internal/secret"
+	store "github.com/lyonmu/kaguya/internal/service/channelstore"
+)
+
+func TestChannelCommitAndLocalIsolation(t *testing.T) {
+	ctx, client := setupChatTest(t)
+	key, err := secret.NewKeyCipher(make([]byte, 32))
+	if err != nil || secret.Activate(key) != nil {
+		t.Fatal("key")
+	}
+	t.Cleanup(secret.Reset)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"x","object":"chat.completion.chunk","model":"fixture","choices":[{"index":0,"delta":{"role":"assistant","content":"OK"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
+	}))
+	defer upstream.Close()
+	apiKey, err := secret.Encrypt("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := client.KaguyaProviderInfo.Create().SetProviderName("fixture").SetAPIKey(apiKey).SetBaseURL(upstream.URL).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := client.KaguyaModelsInfo.Create().SetProviderID(p.ID).SetModelName("fixture").SetModelID("fixture").SetAPIProtocol(consts.ProtocolOpenAIChat).SetRequestPath("/chat/completions").SetCapabilityToolUse(consts.IsTrue).SetTokenContextWindow(20000).SetTokenMaxOutputTokens(4096).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := client.KaguyaChannelBinding.Create().SetKind("wechat").SetAccountHint("***").SetModelRecordID(model.ID).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input, err := store.Seal("hello")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := client.KaguyaChannelExchange.Create().SetBindingID(b.ID).SetExternalID("1").SetPeerKey("owner").SetOrdinal(1).SetGeneration(0).SetCredentialRevision(1).SetSessionRevision(1).SetModelRecordID(model.ID).SetInputEnc(input).SetReceivedAt(time.Now()).SetExpiresAt(time.Now().Add(time.Minute)).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := &AgentSvc{}
+	if err = svc.RunChannelTurn(ctx, e.ID); err != nil {
+		t.Fatal(err)
+	}
+	e = client.KaguyaChannelExchange.GetX(ctx, e.ID)
+	answer, err := store.Open(e.OutputEnc)
+	if err != nil || answer != "OK" || e.Status != "ready" || e.InputEnc != "" {
+		t.Fatalf("delivery %s %q %v", e.Status, answer, err)
+	}
+	c := client.KaguyaConversation.GetX(ctx, e.ConversationID)
+	if c.Source != "channel" || c.ChannelBindingID != b.ID || c.PermissionMode != "full_access" || c.ProjectID != nil {
+		t.Fatal("invalid ownership")
+	}
+	if err = svc.RunChannelTurn(ctx, e.ID); err == nil {
+		t.Fatal("duplicate execution")
+	}
+	frames := make(chan *dto.ChatResp)
+	go svc.Chat(ctx, frames, &dto.ChatReq{ID: c.ID, ModelID: model.ID, Messages: "local"})
+	rejected := false
+	for f := range frames {
+		if f.Err != nil {
+			rejected = true
+		}
+	}
+	if !rejected || client.KaguyaChatTurn.Query().CountX(ctx) != 1 {
+		t.Fatal("local chat accepted channel id")
+	}
+}

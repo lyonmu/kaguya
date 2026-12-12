@@ -9,6 +9,7 @@ import (
 )
 
 type Cli struct {
+	WebChannels  bool           `name:"web-channels" env:"KAGUYA_WEB_CHANNELS" help:"Enable message channels in private authenticated Web deployments"`
 	Version      bool           `name:"version" short:"v" long:"version" help:"Print version information and exit" default:"false"`
 	Web          bool           `name:"web" long:"web" help:"Run the HTTP web service instead of the macOS desktop window" default:"false"`
 	Port         uint16         `name:"port" short:"p" long:"port" help:"Port to listen on (--web only)" default:"9024"`
@@ -76,3 +77,5 @@ func (c *Cli) validateDesktopRouterPrefix() error {
 func (c *Cli) ListenAddress() string {
 	return net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port)))
 }
+
+func (c Cli) ChannelsEnabled() bool { return !c.Web || c.WebChannels }

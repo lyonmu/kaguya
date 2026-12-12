@@ -11,11 +11,31 @@ import (
 	conv "github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
 )
 
+// Runtime owns channel preferences only for the duration of the current load.
+type ChannelPreferences interface {
+	ReadSkills(binding, id string) ([]string, int64, error)
+	WriteSkills(binding, id string, names []string, revision int64) error
+}
+
+var Runtime ChannelPreferences
+
 func preferences(row *ent.KaguyaConversation) ([]string, int64, error) {
+	if row.Source == "channel" {
+		if Runtime == nil {
+			return nil, 0, ErrScope
+		}
+		return Runtime.ReadSkills(row.ChannelBindingID, row.ID)
+	}
 	return slices.Clone(row.DisabledSkillNames), row.SkillRevision, nil
 }
 
 func savePreferences(ctx context.Context, row *ent.KaguyaConversation, names []string, revision int64) error {
+	if row.Source == "channel" {
+		if Runtime == nil {
+			return ErrScope
+		}
+		return Runtime.WriteSkills(row.ChannelBindingID, row.ID, names, revision)
+	}
 	n, err := db.EntClient.KaguyaConversation.Update().Where(conv.ID(row.ID), conv.DeletedAtIsNil(), conv.SkillRevisionEQ(revision)).SetDisabledSkillNames(names).AddSkillRevision(1).Save(ctx)
 	if err != nil {
 		return err

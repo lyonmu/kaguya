@@ -36,6 +36,7 @@ type chatTarget struct {
 // chatExecution 是一次轮次的不可变输入：目标配置、会话身份与已组装的提示词。
 // trace/turnID 指向已创建的 running 占位行，供增量落库与提交使用。
 type chatExecution struct {
+	exchangeID         string
 	target             *chatTarget
 	conversationID     string
 	version            int64

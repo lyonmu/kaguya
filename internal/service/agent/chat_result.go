@@ -75,7 +75,12 @@ func (o *chatOutcome) persist(ctx context.Context, exec chatExecution) error {
 	if o.preparation != nil {
 		requestPrompt, summary = o.preparation.requestPrompt, o.preparation.referenceSummary
 	}
+	var reply string
+	if exec.exchangeID != "" && !o.paused {
+		reply = o.result.Response.Content.Text()
+	}
 	err := saveCompletedTurn(ctx, completedTurn{
+		ExchangeID: exec.exchangeID, Reply: reply,
 		PreparationUsage:          o.preparationAudit(),
 		ContextFingerprintVersion: contextFingerprintVersion,
 		ContextFingerprint:        o.compactor.fingerprint.digest(),

@@ -64,6 +64,8 @@ type BlockDetailReq struct {
 	Sequence  int64  `uri:"sequence" binding:"min=1"`
 }
 type ConversationResp struct {
+	Source             string                    `json:"source,omitempty"`
+	ChannelKind        string                    `json:"channel_kind,omitempty"`
 	IsProject          bool                      `json:"is_project"` // 根据 project_id 是否为空派生，不单独存储
 	ProjectID          *string                   `json:"project_id"`
 	ID                 string                    `json:"id"`
@@ -133,6 +135,7 @@ type SkillSelection struct {
 }
 
 type StoredTurn struct {
+	ChannelDelivery  string                    `json:"channel_delivery,omitempty"`
 	SkillSelections  []SkillSelection          `json:"skill_selections,omitempty"`
 	PreparationUsage *TurnPreparationUsage     `json:"preparation_usage,omitempty"`
 	Approvals        []Approval                `json:"approvals,omitempty"` // 仅安全审计元信息，不含原始参数

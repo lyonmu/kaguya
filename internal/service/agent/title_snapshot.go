@@ -10,6 +10,7 @@ import (
 	dtochat "github.com/lyonmu/kaguya/internal/dto/chat"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyatitlejob"
+	"github.com/lyonmu/kaguya/internal/global"
 )
 
 // ConversationTitleSnapshots 在同一短只读事务内读取已存在实体，不生成任务或标题。
@@ -35,7 +36,11 @@ func (s *AgentSvc) ConversationTitleSnapshots(ctx context.Context, req *dtochat.
 	}
 	defer func() { _ = tx.Rollback() }()
 	client := tx.Client()
-	rows, err := client.KaguyaConversation.Query().Where(kaguyaconversation.IDIn(ids...), kaguyaconversation.DeletedAtIsNil()).
+	query := client.KaguyaConversation.Query().Where(kaguyaconversation.IDIn(ids...), kaguyaconversation.DeletedAtIsNil())
+	if !global.Cfg.ChannelsEnabled() {
+		query.Where(kaguyaconversation.SourceEQ(kaguyaconversation.SourceLocal))
+	}
+	rows, err := query.
 		Select(kaguyaconversation.FieldID, kaguyaconversation.FieldTitle, kaguyaconversation.FieldTitleRevision).All(ctx)
 	if err != nil {
 		return nil, err

@@ -100,6 +100,9 @@ func flushTurn(recorder *turnRecorder) {
 // SSE 连接就是本轮的生命周期：断联只意味着停止本轮，不表示后台续跑。
 // 切换会话不会关闭流式连接，因此各会话的轮次继续执行到完成。
 func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, req *dtochat.ChatReq) {
+	s.runChat(ctx, dataChan, req, nil)
+}
+func (s *AgentSvc) runChat(ctx context.Context, dataChan chan *dtochat.ChatResp, req *dtochat.ChatReq, job *channelJob) {
 	// 先登记工作再占用轮次槽位：关停中直接拒绝，不会在等待期间增加新工作量。
 	finishWork, ok := startWork()
 	if !ok {
@@ -135,6 +138,10 @@ func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, re
 	if err != nil {
 		global.Logger.Sugar().Errorf("load conversation failed: %v", err)
 		pushChatError(emitter, convID, err)
+		return
+	}
+	if job == nil && row != nil && row.Source == "channel" || job != nil && (target.model.CapabilityToolUse != consts.IsTrue || job.binding.ConversationID != "" && (row == nil || row.Source != "channel" || row.ChannelBindingID != job.binding.ID || row.ProjectID != nil)) {
+		pushChatError(emitter, "", ErrConversationNotFound)
 		return
 	}
 	version := int64(0)
@@ -186,7 +193,7 @@ func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, re
 
 	// 首轮在正文开始生成前立即落库，新会话无需等待完成就出现在列表中；
 	// 标题只用用户提问并发生成并异步更新，失败或取消的轮次留下空会话。
-	if row == nil {
+	if row == nil && job == nil {
 		if err := createConversation(ctx, target, convID, projectID, req.Messages, time.Now(), string(mode), req.DisabledSkillNames...); err != nil {
 			global.Logger.Sugar().Errorf("create conversation failed: id=%s err=%v", convID, err)
 			pushChatError(emitter, convID, err)
@@ -214,7 +221,7 @@ func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, re
 	// 生成前写入 running 占位行，并按节流增量落库；断联时保留到那一刻的模型输出与工具记录。
 	trace := newTurnTrace()
 	startedAt := time.Now()
-	turnRow, err := beginTurn(ctx, turnStart{
+	turnRow, err := job.begin(ctx, turnStart{
 		ConversationID: convID, UserContent: req.Messages, StartedAt: startedAt,
 		ProviderID: target.provider.ID, ProviderName: target.provider.ProviderName,
 		ModelID: target.model.ModelID, ModelName: target.model.ModelName, APIProtocol: string(target.model.APIProtocol),
@@ -235,6 +242,9 @@ func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, re
 		target: target, conversationID: convID, version: version, history: history, prompt: prompt,
 		requestedProjectID: req.ProjectID, userContent: req.Messages,
 		trace: trace, turnID: turnRow.ID, emitter: emitter, permissionMode: mode, approver: broker,
+	}
+	if job != nil {
+		exec.exchangeID = job.exchange.ID
 	}
 	if !emitter.Emit(startFrame(exec)) {
 		recorder.stop()

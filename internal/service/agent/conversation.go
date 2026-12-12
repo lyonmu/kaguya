@@ -25,6 +25,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyatitlejob"
 	"github.com/lyonmu/kaguya/internal/features"
 	"github.com/lyonmu/kaguya/internal/global"
+	"github.com/lyonmu/kaguya/internal/service/channelstore"
 	memorysvc "github.com/lyonmu/kaguya/internal/service/memory"
 	projectsvc "github.com/lyonmu/kaguya/internal/service/project"
 )
@@ -161,8 +162,11 @@ type turnStart struct {
 // beginTurn 在正文开始生成前写入 running 占位行；中断的轮次同样占用 turn_index，
 // 因此续聊历史只读取 completed 状态。
 func beginTurn(ctx context.Context, start turnStart) (*ent.KaguyaChatTurn, error) {
+	return beginTurnWithClient(ctx, db.EntClient, start)
+}
+func beginTurnWithClient(ctx context.Context, client *ent.Client, start turnStart) (*ent.KaguyaChatTurn, error) {
 	next := int64(1)
-	last, err := db.EntClient.KaguyaChatTurn.Query().
+	last, err := client.KaguyaChatTurn.Query().
 		Where(kaguyachatturn.ConversationIDEQ(start.ConversationID)).
 		Order(ent.Desc(kaguyachatturn.FieldTurnIndex)).Select(kaguyachatturn.FieldTurnIndex).First(ctx)
 	if err == nil {
@@ -170,7 +174,7 @@ func beginTurn(ctx context.Context, start turnStart) (*ent.KaguyaChatTurn, error
 	} else if !ent.IsNotFound(err) {
 		return nil, err
 	}
-	create := db.EntClient.KaguyaChatTurn.Create().
+	create := client.KaguyaChatTurn.Create().
 		SetConversationID(start.ConversationID).SetTurnIndex(next).SetStatus(kaguyachatturn.StatusRunning).
 		SetUserContent(start.UserContent).
 		SetProviderID(start.ProviderID).SetProviderName(start.ProviderName).
@@ -253,6 +257,7 @@ func ReconcileRunningTurns(ctx context.Context) error {
 }
 
 type completedTurn struct {
+	ExchangeID, Reply                                         string
 	PreparationUsage                                          *dtochat.TurnPreparationUsage
 	ContextFingerprintVersion                                 int
 	ContextFingerprint                                        string
@@ -458,11 +463,16 @@ func saveCompletedTurn(ctx context.Context, turn completedTurn) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if turn.ExchangeID != "" {
+		if err := channelstore.Ready(ctx, client, turn.ExchangeID, turnID, turn.Reply); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
 }
 
 func conversationResp(row *ent.KaguyaConversation) dtochat.ConversationResp {
-	return dtochat.ConversationResp{IsProject: row.ProjectID != nil, ProjectID: row.ProjectID, ID: row.ID, Title: row.Title,
+	return dtochat.ConversationResp{Source: string(row.Source), ChannelKind: row.ChannelKind, IsProject: row.ProjectID != nil, ProjectID: row.ProjectID, ID: row.ID, Title: row.Title,
 		Favorite: row.Favorite, MemoryMode: string(row.MemoryMode), TurnCount: row.TurnCount,
 		PermissionMode: string(row.PermissionMode), TitleRevision: row.TitleRevision,
 		InstructionsFormat: string(row.InstructionsFormat),
@@ -503,6 +513,9 @@ func attachTitleJobStatus(ctx context.Context, items []dtochat.ConversationResp)
 
 func (s *AgentSvc) ConversationPage(ctx context.Context, req *dtochat.ConversationPageReq) (*dtochat.ConversationListResp, error) {
 	q := db.EntClient.KaguyaConversation.Query().Where(kaguyaconversation.DeletedAtIsNil())
+	if !global.Cfg.ChannelsEnabled() {
+		q.Where(kaguyaconversation.SourceEQ(kaguyaconversation.SourceLocal))
+	}
 	if req.ProjectID != "" {
 		if req.IsProject != nil && !*req.IsProject {
 			return nil, ErrConversationUpdate
@@ -547,6 +560,9 @@ func (s *AgentSvc) ConversationDetail(ctx context.Context, id string) (*dtochat.
 	}
 	if err != nil {
 		return nil, err
+	}
+	if row.Source == "channel" && !global.Cfg.ChannelsEnabled() {
+		return nil, ErrConversationNotFound
 	}
 	resp := conversationResp(row)
 	lastModelID, err := conversationLastModelID(ctx, id)
@@ -636,7 +652,7 @@ func (s *AgentSvc) ConversationUpdate(ctx context.Context, id string, req *dtoch
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	update := tx.Client().KaguyaConversation.UpdateOneID(id).Where(kaguyaconversation.DeletedAtIsNil())
+	update := tx.Client().KaguyaConversation.UpdateOneID(id).Where(kaguyaconversation.DeletedAtIsNil(), kaguyaconversation.SourceEQ(kaguyaconversation.SourceLocal))
 	titleChanged := req.Title != nil
 	if titleChanged {
 		update.SetTitle(strings.TrimSpace(*req.Title)).AddTitleRevision(1)
@@ -704,6 +720,9 @@ func (s *AgentSvc) ConversationInstructionsUpgrade(ctx context.Context, id strin
 	if err != nil {
 		return nil, err
 	}
+	if row.Source == "channel" {
+		return nil, ErrConversationUpdate
+	}
 	if row.InstructionsFormat == kaguyaconversation.InstructionsFormatSplit {
 		resp := conversationResp(row)
 		return &resp, nil
@@ -748,11 +767,21 @@ func (s *AgentSvc) ConversationDelete(ctx context.Context, id string, purgeMemor
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	err = tx.Client().KaguyaConversation.UpdateOneID(id).Where(kaguyaconversation.DeletedAtIsNil()).SetDeletedAt(time.Now()).Exec(ctx)
+	del := tx.Client().KaguyaConversation.UpdateOneID(id).Where(kaguyaconversation.DeletedAtIsNil())
+	if !global.Cfg.ChannelsEnabled() {
+		del.Where(kaguyaconversation.SourceEQ(kaguyaconversation.SourceLocal))
+	}
+	err = del.SetDeletedAt(time.Now()).Exec(ctx)
 	if ent.IsNotFound(err) {
 		return ErrConversationNotFound
 	}
 	if err != nil {
+		return err
+	}
+	if err := channelstore.Detach(ctx, tx.Client(), id); err != nil {
+		if errors.Is(err, channelstore.ErrStale) {
+			return ErrConversationBusy
+		}
 		return err
 	}
 	canceledTitleJob, err := CancelJobs(ctx, tx.Client(), id, "conversation_deleted")
@@ -867,7 +896,7 @@ func (s *AgentSvc) ConversationTurns(ctx context.Context, id string, req *dtocha
 		row := rows[i]
 		turn := dtochat.StoredTurn{ID: row.ID, SkillSelections: row.SkillSelections, PreparationUsage: row.PreparationUsage, Approvals: approvalsByTurn[row.ID], TurnIndex: row.TurnIndex, UserContent: row.UserContent, ProviderName: row.ProviderName,
 			ModelID: row.ModelID, ModelName: row.ModelName, APIProtocol: row.APIProtocol, StartedAt: row.StartedAt, FinishedAt: row.FinishedAt,
-			DurationMS: row.DurationMs, ToolCalls: row.ToolCalls, FinishReason: row.FinishReason, Status: string(row.Status),
+			DurationMS: row.DurationMs, ToolCalls: row.ToolCalls, FinishReason: row.FinishReason, Status: string(row.Status), ChannelDelivery: row.ChannelDelivery,
 			Usage:  dtochat.Usage{InputTokens: int(row.InputTokens), OutputTokens: int(row.OutputTokens), TotalTokens: int(row.TotalTokens), CachedTokens: int(row.CachedTokens), CacheCreationTokens: int(row.CacheCreationTokens), ReasoningTokens: int(row.ReasoningTokens)},
 			Blocks: make([]dtochat.StoredBlock, 0, len(blocksByTurn[row.ID]))}
 		if len(row.MemoryRefs.Refs) > 0 {
@@ -918,6 +947,11 @@ func storedBlock(b *ent.KaguyaChatBlock) (dtochat.StoredBlock, error) {
 }
 
 func (s *AgentSvc) ConversationBlock(ctx context.Context, req *dtochat.BlockDetailReq) (*dtochat.StoredBlock, error) {
+	if !global.Cfg.ChannelsEnabled() {
+		if _, err := s.ConversationDetail(ctx, req.ID); err != nil {
+			return nil, err
+		}
+	}
 	if req.TurnIndex < 1 || req.Sequence < 1 {
 		return nil, ErrConversationUpdate
 	}
