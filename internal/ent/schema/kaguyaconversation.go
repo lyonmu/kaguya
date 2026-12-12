@@ -18,6 +18,8 @@ type KaguyaConversation struct{ ent.Schema }
 
 func (KaguyaConversation) Fields() []ent.Field {
 	return []ent.Field{
+		field.JSON("disabled_skill_names", []string{}).Optional(),
+		field.Int64("skill_revision").Default(0).NonNegative(),
 		field.String("title").MaxLen(200).NotEmpty(),
 		field.String("project_id").Optional().Nillable(),
 		field.Text("agent_instructions").Optional().Nillable().Sensitive().Comment("旧版合并指令快照：split 会话中仅作归档，legacy 会话仍可读取"),

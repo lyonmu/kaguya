@@ -80,6 +80,11 @@ func DeletedAt(v time.Time) predicate.KaguyaConversation {
 	return predicate.KaguyaConversation(sql.FieldEQ(FieldDeletedAt, v))
 }
 
+// SkillRevision applies equality check predicate on the "skill_revision" field. It's identical to SkillRevisionEQ.
+func SkillRevision(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldSkillRevision, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.KaguyaConversation {
 	return predicate.KaguyaConversation(sql.FieldEQ(FieldTitle, v))
@@ -293,6 +298,56 @@ func DeletedAtIsNil() predicate.KaguyaConversation {
 // DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
 func DeletedAtNotNil() predicate.KaguyaConversation {
 	return predicate.KaguyaConversation(sql.FieldNotNull(FieldDeletedAt))
+}
+
+// DisabledSkillNamesIsNil applies the IsNil predicate on the "disabled_skill_names" field.
+func DisabledSkillNamesIsNil() predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldIsNull(FieldDisabledSkillNames))
+}
+
+// DisabledSkillNamesNotNil applies the NotNil predicate on the "disabled_skill_names" field.
+func DisabledSkillNamesNotNil() predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNotNull(FieldDisabledSkillNames))
+}
+
+// SkillRevisionEQ applies the EQ predicate on the "skill_revision" field.
+func SkillRevisionEQ(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldEQ(FieldSkillRevision, v))
+}
+
+// SkillRevisionNEQ applies the NEQ predicate on the "skill_revision" field.
+func SkillRevisionNEQ(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNEQ(FieldSkillRevision, v))
+}
+
+// SkillRevisionIn applies the In predicate on the "skill_revision" field.
+func SkillRevisionIn(vs ...int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldIn(FieldSkillRevision, vs...))
+}
+
+// SkillRevisionNotIn applies the NotIn predicate on the "skill_revision" field.
+func SkillRevisionNotIn(vs ...int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldNotIn(FieldSkillRevision, vs...))
+}
+
+// SkillRevisionGT applies the GT predicate on the "skill_revision" field.
+func SkillRevisionGT(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldGT(FieldSkillRevision, v))
+}
+
+// SkillRevisionGTE applies the GTE predicate on the "skill_revision" field.
+func SkillRevisionGTE(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldGTE(FieldSkillRevision, v))
+}
+
+// SkillRevisionLT applies the LT predicate on the "skill_revision" field.
+func SkillRevisionLT(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldLT(FieldSkillRevision, v))
+}
+
+// SkillRevisionLTE applies the LTE predicate on the "skill_revision" field.
+func SkillRevisionLTE(v int64) predicate.KaguyaConversation {
+	return predicate.KaguyaConversation(sql.FieldLTE(FieldSkillRevision, v))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.

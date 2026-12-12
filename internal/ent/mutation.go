@@ -6172,52 +6172,56 @@ func (m *KaguyaChatTurnMutation) ResetEdge(name string) error {
 // KaguyaConversationMutation represents an operation that mutates the KaguyaConversation nodes in the graph.
 type KaguyaConversationMutation struct {
 	config
-	op                   Op
-	typ                  string
-	id                   *string
-	created_at           *time.Time
-	updated_at           *time.Time
-	deleted_at           *time.Time
-	title                *string
-	agent_instructions   *string
-	project_instructions *string
-	instructions_format  *kaguyaconversation.InstructionsFormat
-	permission_mode      *kaguyaconversation.PermissionMode
-	title_revision       *int64
-	addtitle_revision    *int64
-	favorite             *bool
-	memory_mode          *kaguyaconversation.MemoryMode
-	turn_count           *int64
-	addturn_count        *int64
-	last_message_at      *time.Time
-	model_id             *string
-	model_name           *string
-	duration_ms          *int64
-	addduration_ms       *int64
-	tool_calls           *int64
-	addtool_calls        *int64
-	input_tokens         *int64
-	addinput_tokens      *int64
-	output_tokens        *int64
-	addoutput_tokens     *int64
-	total_tokens         *int64
-	addtotal_tokens      *int64
-	cached_tokens        *int64
-	addcached_tokens     *int64
-	reasoning_tokens     *int64
-	addreasoning_tokens  *int64
-	clearedFields        map[string]struct{}
-	turns                map[string]struct{}
-	removedturns         map[string]struct{}
-	clearedturns         bool
-	title_jobs           map[string]struct{}
-	removedtitle_jobs    map[string]struct{}
-	clearedtitle_jobs    bool
-	project              *string
-	clearedproject       bool
-	done                 bool
-	oldValue             func(context.Context) (*KaguyaConversation, error)
-	predicates           []predicate.KaguyaConversation
+	op                         Op
+	typ                        string
+	id                         *string
+	created_at                 *time.Time
+	updated_at                 *time.Time
+	deleted_at                 *time.Time
+	disabled_skill_names       *[]string
+	appenddisabled_skill_names []string
+	skill_revision             *int64
+	addskill_revision          *int64
+	title                      *string
+	agent_instructions         *string
+	project_instructions       *string
+	instructions_format        *kaguyaconversation.InstructionsFormat
+	permission_mode            *kaguyaconversation.PermissionMode
+	title_revision             *int64
+	addtitle_revision          *int64
+	favorite                   *bool
+	memory_mode                *kaguyaconversation.MemoryMode
+	turn_count                 *int64
+	addturn_count              *int64
+	last_message_at            *time.Time
+	model_id                   *string
+	model_name                 *string
+	duration_ms                *int64
+	addduration_ms             *int64
+	tool_calls                 *int64
+	addtool_calls              *int64
+	input_tokens               *int64
+	addinput_tokens            *int64
+	output_tokens              *int64
+	addoutput_tokens           *int64
+	total_tokens               *int64
+	addtotal_tokens            *int64
+	cached_tokens              *int64
+	addcached_tokens           *int64
+	reasoning_tokens           *int64
+	addreasoning_tokens        *int64
+	clearedFields              map[string]struct{}
+	turns                      map[string]struct{}
+	removedturns               map[string]struct{}
+	clearedturns               bool
+	title_jobs                 map[string]struct{}
+	removedtitle_jobs          map[string]struct{}
+	clearedtitle_jobs          bool
+	project                    *string
+	clearedproject             bool
+	done                       bool
+	oldValue                   func(context.Context) (*KaguyaConversation, error)
+	predicates                 []predicate.KaguyaConversation
 }
 
 var _ ent.Mutation = (*KaguyaConversationMutation)(nil)
@@ -6443,6 +6447,127 @@ func (m *KaguyaConversationMutation) DeletedAtCleared() bool {
 func (m *KaguyaConversationMutation) ResetDeletedAt() {
 	m.deleted_at = nil
 	delete(m.clearedFields, kaguyaconversation.FieldDeletedAt)
+}
+
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (m *KaguyaConversationMutation) SetDisabledSkillNames(s []string) {
+	m.disabled_skill_names = &s
+	m.appenddisabled_skill_names = nil
+}
+
+// DisabledSkillNames returns the value of the "disabled_skill_names" field in the mutation.
+func (m *KaguyaConversationMutation) DisabledSkillNames() (r []string, exists bool) {
+	v := m.disabled_skill_names
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisabledSkillNames returns the old "disabled_skill_names" field's value of the KaguyaConversation entity.
+// If the KaguyaConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaConversationMutation) OldDisabledSkillNames(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisabledSkillNames is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisabledSkillNames requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisabledSkillNames: %w", err)
+	}
+	return oldValue.DisabledSkillNames, nil
+}
+
+// AppendDisabledSkillNames adds s to the "disabled_skill_names" field.
+func (m *KaguyaConversationMutation) AppendDisabledSkillNames(s []string) {
+	m.appenddisabled_skill_names = append(m.appenddisabled_skill_names, s...)
+}
+
+// AppendedDisabledSkillNames returns the list of values that were appended to the "disabled_skill_names" field in this mutation.
+func (m *KaguyaConversationMutation) AppendedDisabledSkillNames() ([]string, bool) {
+	if len(m.appenddisabled_skill_names) == 0 {
+		return nil, false
+	}
+	return m.appenddisabled_skill_names, true
+}
+
+// ClearDisabledSkillNames clears the value of the "disabled_skill_names" field.
+func (m *KaguyaConversationMutation) ClearDisabledSkillNames() {
+	m.disabled_skill_names = nil
+	m.appenddisabled_skill_names = nil
+	m.clearedFields[kaguyaconversation.FieldDisabledSkillNames] = struct{}{}
+}
+
+// DisabledSkillNamesCleared returns if the "disabled_skill_names" field was cleared in this mutation.
+func (m *KaguyaConversationMutation) DisabledSkillNamesCleared() bool {
+	_, ok := m.clearedFields[kaguyaconversation.FieldDisabledSkillNames]
+	return ok
+}
+
+// ResetDisabledSkillNames resets all changes to the "disabled_skill_names" field.
+func (m *KaguyaConversationMutation) ResetDisabledSkillNames() {
+	m.disabled_skill_names = nil
+	m.appenddisabled_skill_names = nil
+	delete(m.clearedFields, kaguyaconversation.FieldDisabledSkillNames)
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (m *KaguyaConversationMutation) SetSkillRevision(i int64) {
+	m.skill_revision = &i
+	m.addskill_revision = nil
+}
+
+// SkillRevision returns the value of the "skill_revision" field in the mutation.
+func (m *KaguyaConversationMutation) SkillRevision() (r int64, exists bool) {
+	v := m.skill_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSkillRevision returns the old "skill_revision" field's value of the KaguyaConversation entity.
+// If the KaguyaConversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaConversationMutation) OldSkillRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSkillRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSkillRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSkillRevision: %w", err)
+	}
+	return oldValue.SkillRevision, nil
+}
+
+// AddSkillRevision adds i to the "skill_revision" field.
+func (m *KaguyaConversationMutation) AddSkillRevision(i int64) {
+	if m.addskill_revision != nil {
+		*m.addskill_revision += i
+	} else {
+		m.addskill_revision = &i
+	}
+}
+
+// AddedSkillRevision returns the value that was added to the "skill_revision" field in this mutation.
+func (m *KaguyaConversationMutation) AddedSkillRevision() (r int64, exists bool) {
+	v := m.addskill_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSkillRevision resets all changes to the "skill_revision" field.
+func (m *KaguyaConversationMutation) ResetSkillRevision() {
+	m.skill_revision = nil
+	m.addskill_revision = nil
 }
 
 // SetTitle sets the "title" field.
@@ -7553,7 +7678,7 @@ func (m *KaguyaConversationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KaguyaConversationMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 25)
 	if m.created_at != nil {
 		fields = append(fields, kaguyaconversation.FieldCreatedAt)
 	}
@@ -7562,6 +7687,12 @@ func (m *KaguyaConversationMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kaguyaconversation.FieldDeletedAt)
+	}
+	if m.disabled_skill_names != nil {
+		fields = append(fields, kaguyaconversation.FieldDisabledSkillNames)
+	}
+	if m.skill_revision != nil {
+		fields = append(fields, kaguyaconversation.FieldSkillRevision)
 	}
 	if m.title != nil {
 		fields = append(fields, kaguyaconversation.FieldTitle)
@@ -7637,6 +7768,10 @@ func (m *KaguyaConversationMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case kaguyaconversation.FieldDeletedAt:
 		return m.DeletedAt()
+	case kaguyaconversation.FieldDisabledSkillNames:
+		return m.DisabledSkillNames()
+	case kaguyaconversation.FieldSkillRevision:
+		return m.SkillRevision()
 	case kaguyaconversation.FieldTitle:
 		return m.Title()
 	case kaguyaconversation.FieldProjectID:
@@ -7692,6 +7827,10 @@ func (m *KaguyaConversationMutation) OldField(ctx context.Context, name string) 
 		return m.OldUpdatedAt(ctx)
 	case kaguyaconversation.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
+	case kaguyaconversation.FieldDisabledSkillNames:
+		return m.OldDisabledSkillNames(ctx)
+	case kaguyaconversation.FieldSkillRevision:
+		return m.OldSkillRevision(ctx)
 	case kaguyaconversation.FieldTitle:
 		return m.OldTitle(ctx)
 	case kaguyaconversation.FieldProjectID:
@@ -7761,6 +7900,20 @@ func (m *KaguyaConversationMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
+		return nil
+	case kaguyaconversation.FieldDisabledSkillNames:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisabledSkillNames(v)
+		return nil
+	case kaguyaconversation.FieldSkillRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSkillRevision(v)
 		return nil
 	case kaguyaconversation.FieldTitle:
 		v, ok := value.(string)
@@ -7910,6 +8063,9 @@ func (m *KaguyaConversationMutation) SetField(name string, value ent.Value) erro
 // this mutation.
 func (m *KaguyaConversationMutation) AddedFields() []string {
 	var fields []string
+	if m.addskill_revision != nil {
+		fields = append(fields, kaguyaconversation.FieldSkillRevision)
+	}
 	if m.addtitle_revision != nil {
 		fields = append(fields, kaguyaconversation.FieldTitleRevision)
 	}
@@ -7945,6 +8101,8 @@ func (m *KaguyaConversationMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *KaguyaConversationMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case kaguyaconversation.FieldSkillRevision:
+		return m.AddedSkillRevision()
 	case kaguyaconversation.FieldTitleRevision:
 		return m.AddedTitleRevision()
 	case kaguyaconversation.FieldTurnCount:
@@ -7972,6 +8130,13 @@ func (m *KaguyaConversationMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KaguyaConversationMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case kaguyaconversation.FieldSkillRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSkillRevision(v)
+		return nil
 	case kaguyaconversation.FieldTitleRevision:
 		v, ok := value.(int64)
 		if !ok {
@@ -8046,6 +8211,9 @@ func (m *KaguyaConversationMutation) ClearedFields() []string {
 	if m.FieldCleared(kaguyaconversation.FieldDeletedAt) {
 		fields = append(fields, kaguyaconversation.FieldDeletedAt)
 	}
+	if m.FieldCleared(kaguyaconversation.FieldDisabledSkillNames) {
+		fields = append(fields, kaguyaconversation.FieldDisabledSkillNames)
+	}
 	if m.FieldCleared(kaguyaconversation.FieldProjectID) {
 		fields = append(fields, kaguyaconversation.FieldProjectID)
 	}
@@ -8072,6 +8240,9 @@ func (m *KaguyaConversationMutation) ClearField(name string) error {
 	case kaguyaconversation.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
+	case kaguyaconversation.FieldDisabledSkillNames:
+		m.ClearDisabledSkillNames()
+		return nil
 	case kaguyaconversation.FieldProjectID:
 		m.ClearProjectID()
 		return nil
@@ -8097,6 +8268,12 @@ func (m *KaguyaConversationMutation) ResetField(name string) error {
 		return nil
 	case kaguyaconversation.FieldDeletedAt:
 		m.ResetDeletedAt()
+		return nil
+	case kaguyaconversation.FieldDisabledSkillNames:
+		m.ResetDisabledSkillNames()
+		return nil
+	case kaguyaconversation.FieldSkillRevision:
+		m.ResetSkillRevision()
 		return nil
 	case kaguyaconversation.FieldTitle:
 		m.ResetTitle()

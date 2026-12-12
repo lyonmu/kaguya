@@ -28,14 +28,19 @@ func (s Service) List(ctx context.Context, projectID string) (dto.ListResp, erro
 }
 
 func (s Service) Effective(ctx context.Context, req dto.EffectiveReq) (dto.EffectiveResp, error) {
+	var disabled []string
 	projectID := req.ProjectID
 	if req.ConversationID != "" {
 		row, err := db.EntClient.KaguyaConversation.Query().Where(
 			kaguyaconversation.IDEQ(req.ConversationID), kaguyaconversation.DeletedAtIsNil(),
-		).Select(kaguyaconversation.FieldProjectID).Only(ctx)
+		).Only(ctx)
 		if ent.IsNotFound(err) {
 			return dto.EffectiveResp{}, ErrNotFound
 		}
+		if err != nil {
+			return dto.EffectiveResp{}, err
+		}
+		disabled, _, err = preferences(row)
 		if err != nil {
 			return dto.EffectiveResp{}, err
 		}
@@ -52,7 +57,7 @@ func (s Service) Effective(ctx context.Context, req dto.EffectiveReq) (dto.Effec
 		return dto.EffectiveResp{}, err
 	}
 	resp := dto.EffectiveResp{Items: make([]dto.Candidate, 0, len(snapshot.Effective)), Diagnostics: diagnostics(snapshot, projectID, true)}
-	for _, e := range snapshot.Effective {
+	for _, e := range Filter(snapshot.Effective, disabled) {
 		resp.Items = append(resp.Items, candidate(e))
 	}
 	return resp, nil

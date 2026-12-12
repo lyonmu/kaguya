@@ -100,7 +100,7 @@ func prepareChatPrompt(ctx context.Context, target *chatTarget, toolset *codingt
 	if projectID != "" {
 		skillWorkspace = projectDir
 	}
-	turnSkills, catalog, skillTools, err := prepareTurnSkills(ctx, target, projectID, skillWorkspace, req.SkillIDs, prompt.tools)
+	turnSkills, catalog, skillTools, err := prepareTurnSkills(ctx, target, projectID, skillWorkspace, req.SkillIDs, req.DisabledSkillNames, prompt.tools)
 	if err != nil {
 		return nil, err
 	}

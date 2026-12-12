@@ -142,6 +142,10 @@ definitions:
       id:
         description: 会话ID，空值表示开启新对话
         type: string
+      initial_disabled_skill_ids:
+        items:
+          type: string
+        type: array
       messages:
         type: string
       model_id:
@@ -1645,6 +1649,53 @@ definitions:
         - shared
         type: string
     type: object
+  skill.ConversationChange:
+    properties:
+      disabled_in_conversation:
+        type: boolean
+      revision:
+        minimum: 0
+        type: integer
+    required:
+    - disabled_in_conversation
+    - revision
+    type: object
+  skill.ConversationItem:
+    properties:
+      description:
+        type: string
+      disabled_in_conversation:
+        type: boolean
+      effective:
+        type: boolean
+      enabled:
+        type: boolean
+      id:
+        type: string
+      name:
+        type: string
+      relative_dir:
+        type: string
+      source:
+        enum:
+        - project
+        - user
+        - shared
+        type: string
+    type: object
+  skill.ConversationSkills:
+    properties:
+      diagnostics:
+        items:
+          $ref: '#/definitions/skill.Diagnostic'
+        type: array
+      items:
+        items:
+          $ref: '#/definitions/skill.ConversationItem'
+        type: array
+      revision:
+        type: integer
+    type: object
   skill.CreateReq:
     properties:
       body:
@@ -2651,6 +2702,59 @@ paths:
       summary: 将旧合并指令快照升级为 split（归档旧文本并冻结当前项目指令）
       tags:
       - Chat History
+  /v1/chat/conversation/{id}/skills:
+    get:
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/skill.ConversationSkills'
+              type: object
+      summary: 查询会话 Skill 开关
+      tags:
+      - Skill
+  /v1/chat/conversation/{id}/skills/{skill_id}:
+    put:
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skill_id
+        required: true
+        type: string
+      - description: 会话偏好
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/skill.ConversationChange'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/skill.ConversationSkills'
+              type: object
+      summary: 仅更改当前会话的 Skill
+      tags:
+      - Skill
   /v1/chat/conversation/{id}/stop:
     post:
       description: 记录指定会话当前轮次是用户主动停止，使落库状态区分为 canceled 而不是断联的 interrupted。没有运行轮次时为幂等空操作；取消本身仍由客户端断开流式连接完成。

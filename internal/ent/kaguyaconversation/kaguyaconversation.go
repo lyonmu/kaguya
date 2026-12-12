@@ -22,6 +22,10 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
+	// FieldDisabledSkillNames holds the string denoting the disabled_skill_names field in the database.
+	FieldDisabledSkillNames = "disabled_skill_names"
+	// FieldSkillRevision holds the string denoting the skill_revision field in the database.
+	FieldSkillRevision = "skill_revision"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldProjectID holds the string denoting the project_id field in the database.
@@ -99,6 +103,8 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldDeletedAt,
+	FieldDisabledSkillNames,
+	FieldSkillRevision,
 	FieldTitle,
 	FieldProjectID,
 	FieldAgentInstructions,
@@ -144,6 +150,10 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultSkillRevision holds the default value on creation for the "skill_revision" field.
+	DefaultSkillRevision int64
+	// SkillRevisionValidator is a validator for the "skill_revision" field. It is called by the builders before save.
+	SkillRevisionValidator func(int64) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// DefaultTitleRevision holds the default value on creation for the "title_revision" field.
@@ -291,6 +301,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
+}
+
+// BySkillRevision orders the results by the skill_revision field.
+func BySkillRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSkillRevision, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

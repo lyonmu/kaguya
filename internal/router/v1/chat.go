@@ -17,6 +17,8 @@ func (r *ChatRouter) InitChatRouter(group *gin.RouterGroup, apiGroup apiv1.ApiV1
 		chatRouter.POST("conversation/title-snapshots", apiGroup.ConversationTitleSnapshots)
 		chatRouter.GET("conversation/page", apiGroup.ConversationPage)
 		chatRouter.GET("conversation/:id", apiGroup.ConversationDetail)
+		chatRouter.GET("conversation/:id/skills", apiGroup.ConversationSkills)
+		chatRouter.PUT("conversation/:id/skills/:skill_id", apiGroup.ConversationSkillState)
 		chatRouter.GET("conversation/:id/turns", apiGroup.ConversationTurns)
 		chatRouter.GET("conversation/:id/turns/:turn/blocks/:sequence", apiGroup.ConversationBlock)
 		chatRouter.GET("conversation/:id/context", apiGroup.ConversationContext)

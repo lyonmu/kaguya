@@ -241,6 +241,8 @@ var (
 		{Name: "created_at", Type: field.TypeTime, Comment: "创建时间"},
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
+		{Name: "disabled_skill_names", Type: field.TypeJSON, Nullable: true},
+		{Name: "skill_revision", Type: field.TypeInt64, Default: 0},
 		{Name: "title", Type: field.TypeString, Size: 200},
 		{Name: "agent_instructions", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "旧版合并指令快照：split 会话中仅作归档，legacy 会话仍可读取"},
 		{Name: "project_instructions", Type: field.TypeString, Nullable: true, Size: 2147483647, Comment: "split 模式下冻结的项目指令；NULL 表示尚未冻结，空字符串表示冻结为空"},
@@ -271,7 +273,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "kaguya_conversation_kaguya_project_conversations",
-				Columns:    []*schema.Column{KaguyaConversationColumns[23]},
+				Columns:    []*schema.Column{KaguyaConversationColumns[25]},
 				RefColumns: []*schema.Column{KaguyaProjectColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -300,22 +302,22 @@ var (
 			{
 				Name:    "kaguyaconversation_deleted_at_last_message_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[13], KaguyaConversationColumns[0]},
+				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[15], KaguyaConversationColumns[0]},
 			},
 			{
 				Name:    "kaguyaconversation_deleted_at_favorite_last_message_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[10], KaguyaConversationColumns[13], KaguyaConversationColumns[0]},
+				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[12], KaguyaConversationColumns[15], KaguyaConversationColumns[0]},
 			},
 			{
 				Name:    "kaguyaconversation_deleted_at_title",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[4]},
+				Columns: []*schema.Column{KaguyaConversationColumns[3], KaguyaConversationColumns[6]},
 			},
 			{
 				Name:    "kaguyaconversation_project_id_deleted_at_last_message_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KaguyaConversationColumns[23], KaguyaConversationColumns[3], KaguyaConversationColumns[13], KaguyaConversationColumns[0]},
+				Columns: []*schema.Column{KaguyaConversationColumns[25], KaguyaConversationColumns[3], KaguyaConversationColumns[15], KaguyaConversationColumns[0]},
 			},
 		},
 	}

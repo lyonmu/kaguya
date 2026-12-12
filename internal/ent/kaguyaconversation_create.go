@@ -68,6 +68,26 @@ func (_c *KaguyaConversationCreate) SetNillableDeletedAt(v *time.Time) *KaguyaCo
 	return _c
 }
 
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (_c *KaguyaConversationCreate) SetDisabledSkillNames(v []string) *KaguyaConversationCreate {
+	_c.mutation.SetDisabledSkillNames(v)
+	return _c
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (_c *KaguyaConversationCreate) SetSkillRevision(v int64) *KaguyaConversationCreate {
+	_c.mutation.SetSkillRevision(v)
+	return _c
+}
+
+// SetNillableSkillRevision sets the "skill_revision" field if the given value is not nil.
+func (_c *KaguyaConversationCreate) SetNillableSkillRevision(v *int64) *KaguyaConversationCreate {
+	if v != nil {
+		_c.SetSkillRevision(*v)
+	}
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *KaguyaConversationCreate) SetTitle(v string) *KaguyaConversationCreate {
 	_c.mutation.SetTitle(v)
@@ -416,6 +436,10 @@ func (_c *KaguyaConversationCreate) defaults() error {
 		v := kaguyaconversation.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.SkillRevision(); !ok {
+		v := kaguyaconversation.DefaultSkillRevision
+		_c.mutation.SetSkillRevision(v)
+	}
 	if _, ok := _c.mutation.InstructionsFormat(); !ok {
 		v := kaguyaconversation.DefaultInstructionsFormat
 		_c.mutation.SetInstructionsFormat(v)
@@ -485,6 +509,14 @@ func (_c *KaguyaConversationCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "KaguyaConversation.updated_at"`)}
+	}
+	if _, ok := _c.mutation.SkillRevision(); !ok {
+		return &ValidationError{Name: "skill_revision", err: errors.New(`ent: missing required field "KaguyaConversation.skill_revision"`)}
+	}
+	if v, ok := _c.mutation.SkillRevision(); ok {
+		if err := kaguyaconversation.SkillRevisionValidator(v); err != nil {
+			return &ValidationError{Name: "skill_revision", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.skill_revision": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "KaguyaConversation.title"`)}
@@ -654,6 +686,14 @@ func (_c *KaguyaConversationCreate) createSpec() (*KaguyaConversation, *sqlgraph
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(kaguyaconversation.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
+	}
+	if value, ok := _c.mutation.DisabledSkillNames(); ok {
+		_spec.SetField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON, value)
+		_node.DisabledSkillNames = value
+	}
+	if value, ok := _c.mutation.SkillRevision(); ok {
+		_spec.SetField(kaguyaconversation.FieldSkillRevision, field.TypeInt64, value)
+		_node.SkillRevision = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(kaguyaconversation.FieldTitle, field.TypeString, value)
@@ -859,6 +899,42 @@ func (u *KaguyaConversationUpsert) UpdateDeletedAt() *KaguyaConversationUpsert {
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (u *KaguyaConversationUpsert) ClearDeletedAt() *KaguyaConversationUpsert {
 	u.SetNull(kaguyaconversation.FieldDeletedAt)
+	return u
+}
+
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (u *KaguyaConversationUpsert) SetDisabledSkillNames(v []string) *KaguyaConversationUpsert {
+	u.Set(kaguyaconversation.FieldDisabledSkillNames, v)
+	return u
+}
+
+// UpdateDisabledSkillNames sets the "disabled_skill_names" field to the value that was provided on create.
+func (u *KaguyaConversationUpsert) UpdateDisabledSkillNames() *KaguyaConversationUpsert {
+	u.SetExcluded(kaguyaconversation.FieldDisabledSkillNames)
+	return u
+}
+
+// ClearDisabledSkillNames clears the value of the "disabled_skill_names" field.
+func (u *KaguyaConversationUpsert) ClearDisabledSkillNames() *KaguyaConversationUpsert {
+	u.SetNull(kaguyaconversation.FieldDisabledSkillNames)
+	return u
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (u *KaguyaConversationUpsert) SetSkillRevision(v int64) *KaguyaConversationUpsert {
+	u.Set(kaguyaconversation.FieldSkillRevision, v)
+	return u
+}
+
+// UpdateSkillRevision sets the "skill_revision" field to the value that was provided on create.
+func (u *KaguyaConversationUpsert) UpdateSkillRevision() *KaguyaConversationUpsert {
+	u.SetExcluded(kaguyaconversation.FieldSkillRevision)
+	return u
+}
+
+// AddSkillRevision adds v to the "skill_revision" field.
+func (u *KaguyaConversationUpsert) AddSkillRevision(v int64) *KaguyaConversationUpsert {
+	u.Add(kaguyaconversation.FieldSkillRevision, v)
 	return u
 }
 
@@ -1257,6 +1333,48 @@ func (u *KaguyaConversationUpsertOne) UpdateDeletedAt() *KaguyaConversationUpser
 func (u *KaguyaConversationUpsertOne) ClearDeletedAt() *KaguyaConversationUpsertOne {
 	return u.Update(func(s *KaguyaConversationUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (u *KaguyaConversationUpsertOne) SetDisabledSkillNames(v []string) *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetDisabledSkillNames(v)
+	})
+}
+
+// UpdateDisabledSkillNames sets the "disabled_skill_names" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertOne) UpdateDisabledSkillNames() *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateDisabledSkillNames()
+	})
+}
+
+// ClearDisabledSkillNames clears the value of the "disabled_skill_names" field.
+func (u *KaguyaConversationUpsertOne) ClearDisabledSkillNames() *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.ClearDisabledSkillNames()
+	})
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (u *KaguyaConversationUpsertOne) SetSkillRevision(v int64) *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetSkillRevision(v)
+	})
+}
+
+// AddSkillRevision adds v to the "skill_revision" field.
+func (u *KaguyaConversationUpsertOne) AddSkillRevision(v int64) *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.AddSkillRevision(v)
+	})
+}
+
+// UpdateSkillRevision sets the "skill_revision" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertOne) UpdateSkillRevision() *KaguyaConversationUpsertOne {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateSkillRevision()
 	})
 }
 
@@ -1874,6 +1992,48 @@ func (u *KaguyaConversationUpsertBulk) UpdateDeletedAt() *KaguyaConversationUpse
 func (u *KaguyaConversationUpsertBulk) ClearDeletedAt() *KaguyaConversationUpsertBulk {
 	return u.Update(func(s *KaguyaConversationUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (u *KaguyaConversationUpsertBulk) SetDisabledSkillNames(v []string) *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetDisabledSkillNames(v)
+	})
+}
+
+// UpdateDisabledSkillNames sets the "disabled_skill_names" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertBulk) UpdateDisabledSkillNames() *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateDisabledSkillNames()
+	})
+}
+
+// ClearDisabledSkillNames clears the value of the "disabled_skill_names" field.
+func (u *KaguyaConversationUpsertBulk) ClearDisabledSkillNames() *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.ClearDisabledSkillNames()
+	})
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (u *KaguyaConversationUpsertBulk) SetSkillRevision(v int64) *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.SetSkillRevision(v)
+	})
+}
+
+// AddSkillRevision adds v to the "skill_revision" field.
+func (u *KaguyaConversationUpsertBulk) AddSkillRevision(v int64) *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.AddSkillRevision(v)
+	})
+}
+
+// UpdateSkillRevision sets the "skill_revision" field to the value that was provided on create.
+func (u *KaguyaConversationUpsertBulk) UpdateSkillRevision() *KaguyaConversationUpsertBulk {
+	return u.Update(func(s *KaguyaConversationUpsert) {
+		s.UpdateSkillRevision()
 	})
 }
 

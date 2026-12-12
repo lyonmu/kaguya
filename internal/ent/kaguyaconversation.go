@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -25,6 +26,10 @@ type KaguyaConversation struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// 删除时间
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+	// DisabledSkillNames holds the value of the "disabled_skill_names" field.
+	DisabledSkillNames []string `json:"disabled_skill_names,omitempty"`
+	// SkillRevision holds the value of the "skill_revision" field.
+	SkillRevision int64 `json:"skill_revision,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// ProjectID holds the value of the "project_id" field.
@@ -118,9 +123,11 @@ func (*KaguyaConversation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case kaguyaconversation.FieldDisabledSkillNames:
+			values[i] = new([]byte)
 		case kaguyaconversation.FieldFavorite:
 			values[i] = new(sql.NullBool)
-		case kaguyaconversation.FieldTitleRevision, kaguyaconversation.FieldTurnCount, kaguyaconversation.FieldDurationMs, kaguyaconversation.FieldToolCalls, kaguyaconversation.FieldInputTokens, kaguyaconversation.FieldOutputTokens, kaguyaconversation.FieldTotalTokens, kaguyaconversation.FieldCachedTokens, kaguyaconversation.FieldReasoningTokens:
+		case kaguyaconversation.FieldSkillRevision, kaguyaconversation.FieldTitleRevision, kaguyaconversation.FieldTurnCount, kaguyaconversation.FieldDurationMs, kaguyaconversation.FieldToolCalls, kaguyaconversation.FieldInputTokens, kaguyaconversation.FieldOutputTokens, kaguyaconversation.FieldTotalTokens, kaguyaconversation.FieldCachedTokens, kaguyaconversation.FieldReasoningTokens:
 			values[i] = new(sql.NullInt64)
 		case kaguyaconversation.FieldID, kaguyaconversation.FieldTitle, kaguyaconversation.FieldProjectID, kaguyaconversation.FieldAgentInstructions, kaguyaconversation.FieldProjectInstructions, kaguyaconversation.FieldInstructionsFormat, kaguyaconversation.FieldPermissionMode, kaguyaconversation.FieldMemoryMode, kaguyaconversation.FieldModelID, kaguyaconversation.FieldModelName:
 			values[i] = new(sql.NullString)
@@ -165,6 +172,20 @@ func (_m *KaguyaConversation) assignValues(columns []string, values []any) error
 			} else if value.Valid {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
+			}
+		case kaguyaconversation.FieldDisabledSkillNames:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field disabled_skill_names", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.DisabledSkillNames); err != nil {
+					return fmt.Errorf("unmarshal field disabled_skill_names: %w", err)
+				}
+			}
+		case kaguyaconversation.FieldSkillRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field skill_revision", values[i])
+			} else if value.Valid {
+				_m.SkillRevision = value.Int64
 			}
 		case kaguyaconversation.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -350,6 +371,12 @@ func (_m *KaguyaConversation) String() string {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("disabled_skill_names=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DisabledSkillNames))
+	builder.WriteString(", ")
+	builder.WriteString("skill_revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SkillRevision))
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

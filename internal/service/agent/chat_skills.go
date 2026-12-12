@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"charm.land/fantasy"
@@ -31,6 +32,8 @@ var ErrSkillSelection = errors.New("selected skills are unavailable")
 // turnSkills owns the immutable catalog and the content successfully loaded in
 // this turn. Fantasy can run several tool calls concurrently.
 type turnSkills struct {
+	overflow   bool
+	entries    []skills.Entry
 	catalog    map[string]skills.Entry
 	tokenLimit int64
 	selected   []dtochat.SkillSelection
@@ -67,7 +70,7 @@ type skillResourceInput struct {
 	Path string `json:"path" description:"UTF-8 resource path relative to this skill's directory."`
 }
 
-func prepareTurnSkills(ctx context.Context, target *chatTarget, projectID, workspace string, ids []string, existing []fantasy.AgentTool) (*turnSkills, string, []fantasy.AgentTool, error) {
+func prepareTurnSkills(ctx context.Context, target *chatTarget, projectID, workspace string, ids, disabled []string, existing []fantasy.AgentTool) (*turnSkills, string, []fantasy.AgentTool, error) {
 	canUseTools := target.model.CapabilityToolUse == consts.IsTrue &&
 		!toolNameConflict(existing, activateSkillTool, readSkillResourceTool)
 	if !canUseTools && len(ids) == 0 {
@@ -83,6 +86,7 @@ func prepareTurnSkills(ctx context.Context, target *chatTarget, projectID, works
 	for _, item := range snapshot.Diagnostics {
 		global.Logger.Sugar().Warnw("skill source unavailable", "source", item.Source, "code", item.Code, "project_id", projectID)
 	}
+	snapshot.Effective = skillsvc.Filter(snapshot.Effective, disabled)
 	if len(snapshot.Effective) == 0 && len(ids) == 0 {
 		return nil, "", nil, nil
 	}
@@ -128,8 +132,16 @@ func prepareTurnSkills(ctx context.Context, target *chatTarget, projectID, works
 		return turn, "", nil, nil
 	}
 	catalog := turn.buildCatalog(preferred, snapshot.Effective, catalogLimit)
-	if len(turn.catalog) == 0 && len(turn.selected) == 0 {
-		return nil, "", nil, nil
+	if len(turn.catalog) < len(snapshot.Effective) {
+		if toolNameConflict(existing, "list_skills") {
+			return nil, "", nil, ErrSkillSelection
+		}
+		turn.entries = snapshot.Effective
+		turn.overflow = true
+		for _, entry := range turn.entries {
+			turn.catalog[entry.Name] = entry
+		}
+		catalog += "\nUse list_skills to discover additional skills, then activate_skill by name.\n"
 	}
 	return turn, catalog, turn.tools(), nil
 }
@@ -255,6 +267,10 @@ func (t *turnSkills) selections() []dtochat.SkillSelection {
 
 func (t *turnSkills) tools() []fantasy.AgentTool {
 	var tools []fantasy.AgentTool
+	if t.overflow {
+		list := fantasy.NewAgentTool("list_skills", "Search the available skill names and descriptions. Pass next_cursor as cursor to continue.", t.list)
+		tools = append(tools, toolcontract.WithIdentity(toolcontract.WrapGenerated[skillPage](list), "skill:list"))
+	}
 	if len(t.catalog) > 0 {
 		activate := fantasy.NewAgentTool(activateSkillTool, "Load the instructions of an available skill for this turn. The model receives the instructions in its next step.", func(ctx context.Context, in skillActivateInput, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
 			entry, ok := t.catalog[in.Name]
@@ -295,4 +311,40 @@ func skillToolError(ctx context.Context, err error) fantasy.ToolResponse {
 	default:
 		return fantasy.NewTextErrorResponse("无法读取 Skill 包内文本资源")
 	}
+}
+
+type skillPage struct {
+	Query  string `json:"query,omitempty"`
+	Cursor int    `json:"cursor,omitempty"`
+}
+
+func (t *turnSkills) list(ctx context.Context, in skillPage, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
+	if in.Cursor < 0 || in.Cursor > len(t.entries) {
+		return fantasy.NewTextErrorResponse("无效的 Skill 游标"), nil
+	}
+	type item struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+	}
+	out := struct {
+		Items []item `json:"items"`
+		Next  int    `json:"next_cursor,omitempty"`
+	}{Items: []item{}}
+	q := strings.ToLower(strings.TrimSpace(in.Query))
+	for i := in.Cursor; i < len(t.entries); i++ {
+		if err := ctx.Err(); err != nil {
+			return fantasy.ToolResponse{}, err
+		}
+		entry := t.entries[i]
+		if !strings.Contains(strings.ToLower(entry.Name+" "+entry.Description), q) {
+			continue
+		}
+		if len(out.Items) == 8 {
+			out.Next = i
+			break
+		}
+		out.Items = append(out.Items, item{entry.Name, entry.Description})
+	}
+	b, err := json.Marshal(out)
+	return fantasy.NewTextResponse(string(b)), err
 }

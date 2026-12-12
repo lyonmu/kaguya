@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
@@ -55,6 +56,45 @@ func (_u *KaguyaConversationUpdate) SetNillableDeletedAt(v *time.Time) *KaguyaCo
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *KaguyaConversationUpdate) ClearDeletedAt() *KaguyaConversationUpdate {
 	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (_u *KaguyaConversationUpdate) SetDisabledSkillNames(v []string) *KaguyaConversationUpdate {
+	_u.mutation.SetDisabledSkillNames(v)
+	return _u
+}
+
+// AppendDisabledSkillNames appends value to the "disabled_skill_names" field.
+func (_u *KaguyaConversationUpdate) AppendDisabledSkillNames(v []string) *KaguyaConversationUpdate {
+	_u.mutation.AppendDisabledSkillNames(v)
+	return _u
+}
+
+// ClearDisabledSkillNames clears the value of the "disabled_skill_names" field.
+func (_u *KaguyaConversationUpdate) ClearDisabledSkillNames() *KaguyaConversationUpdate {
+	_u.mutation.ClearDisabledSkillNames()
+	return _u
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (_u *KaguyaConversationUpdate) SetSkillRevision(v int64) *KaguyaConversationUpdate {
+	_u.mutation.ResetSkillRevision()
+	_u.mutation.SetSkillRevision(v)
+	return _u
+}
+
+// SetNillableSkillRevision sets the "skill_revision" field if the given value is not nil.
+func (_u *KaguyaConversationUpdate) SetNillableSkillRevision(v *int64) *KaguyaConversationUpdate {
+	if v != nil {
+		_u.SetSkillRevision(*v)
+	}
+	return _u
+}
+
+// AddSkillRevision adds value to the "skill_revision" field.
+func (_u *KaguyaConversationUpdate) AddSkillRevision(v int64) *KaguyaConversationUpdate {
+	_u.mutation.AddSkillRevision(v)
 	return _u
 }
 
@@ -551,6 +591,11 @@ func (_u *KaguyaConversationUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *KaguyaConversationUpdate) check() error {
+	if v, ok := _u.mutation.SkillRevision(); ok {
+		if err := kaguyaconversation.SkillRevisionValidator(v); err != nil {
+			return &ValidationError{Name: "skill_revision", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.skill_revision": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := kaguyaconversation.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.title": %w`, err)}
@@ -645,6 +690,23 @@ func (_u *KaguyaConversationUpdate) sqlSave(ctx context.Context) (_node int, err
 	}
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(kaguyaconversation.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DisabledSkillNames(); ok {
+		_spec.SetField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDisabledSkillNames(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, kaguyaconversation.FieldDisabledSkillNames, value)
+		})
+	}
+	if _u.mutation.DisabledSkillNamesCleared() {
+		_spec.ClearField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.SkillRevision(); ok {
+		_spec.SetField(kaguyaconversation.FieldSkillRevision, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSkillRevision(); ok {
+		_spec.AddField(kaguyaconversation.FieldSkillRevision, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(kaguyaconversation.FieldTitle, field.TypeString, value)
@@ -900,6 +962,45 @@ func (_u *KaguyaConversationUpdateOne) SetNillableDeletedAt(v *time.Time) *Kaguy
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *KaguyaConversationUpdateOne) ClearDeletedAt() *KaguyaConversationUpdateOne {
 	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetDisabledSkillNames sets the "disabled_skill_names" field.
+func (_u *KaguyaConversationUpdateOne) SetDisabledSkillNames(v []string) *KaguyaConversationUpdateOne {
+	_u.mutation.SetDisabledSkillNames(v)
+	return _u
+}
+
+// AppendDisabledSkillNames appends value to the "disabled_skill_names" field.
+func (_u *KaguyaConversationUpdateOne) AppendDisabledSkillNames(v []string) *KaguyaConversationUpdateOne {
+	_u.mutation.AppendDisabledSkillNames(v)
+	return _u
+}
+
+// ClearDisabledSkillNames clears the value of the "disabled_skill_names" field.
+func (_u *KaguyaConversationUpdateOne) ClearDisabledSkillNames() *KaguyaConversationUpdateOne {
+	_u.mutation.ClearDisabledSkillNames()
+	return _u
+}
+
+// SetSkillRevision sets the "skill_revision" field.
+func (_u *KaguyaConversationUpdateOne) SetSkillRevision(v int64) *KaguyaConversationUpdateOne {
+	_u.mutation.ResetSkillRevision()
+	_u.mutation.SetSkillRevision(v)
+	return _u
+}
+
+// SetNillableSkillRevision sets the "skill_revision" field if the given value is not nil.
+func (_u *KaguyaConversationUpdateOne) SetNillableSkillRevision(v *int64) *KaguyaConversationUpdateOne {
+	if v != nil {
+		_u.SetSkillRevision(*v)
+	}
+	return _u
+}
+
+// AddSkillRevision adds value to the "skill_revision" field.
+func (_u *KaguyaConversationUpdateOne) AddSkillRevision(v int64) *KaguyaConversationUpdateOne {
+	_u.mutation.AddSkillRevision(v)
 	return _u
 }
 
@@ -1409,6 +1510,11 @@ func (_u *KaguyaConversationUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *KaguyaConversationUpdateOne) check() error {
+	if v, ok := _u.mutation.SkillRevision(); ok {
+		if err := kaguyaconversation.SkillRevisionValidator(v); err != nil {
+			return &ValidationError{Name: "skill_revision", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.skill_revision": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := kaguyaconversation.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "KaguyaConversation.title": %w`, err)}
@@ -1520,6 +1626,23 @@ func (_u *KaguyaConversationUpdateOne) sqlSave(ctx context.Context) (_node *Kagu
 	}
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(kaguyaconversation.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DisabledSkillNames(); ok {
+		_spec.SetField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDisabledSkillNames(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, kaguyaconversation.FieldDisabledSkillNames, value)
+		})
+	}
+	if _u.mutation.DisabledSkillNamesCleared() {
+		_spec.ClearField(kaguyaconversation.FieldDisabledSkillNames, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.SkillRevision(); ok {
+		_spec.SetField(kaguyaconversation.FieldSkillRevision, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSkillRevision(); ok {
+		_spec.AddField(kaguyaconversation.FieldSkillRevision, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(kaguyaconversation.FieldTitle, field.TypeString, value)

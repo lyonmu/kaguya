@@ -161,3 +161,32 @@ func bindID(c *gin.Context) (dto.IDReq, dto.ScopeReq, bool) {
 	}
 	return id, scope, true
 }
+
+// ConversationSkills godoc
+// @Tags Skill
+// @Summary 查询会话 Skill 开关
+// @Param id path string true "会话 ID"
+// @Success 200 {object} code.Response{data=dto.ConversationSkills}
+// @Router /v1/chat/conversation/{id}/skills [get]
+func (SkillApiV1Group) ConversationSkills(c *gin.Context) {
+	result, err := svc.Conversation(c.Request.Context(), c.Param("id"), "", nil)
+	respond(c, result, err)
+}
+
+// ConversationSkillState godoc
+// @Tags Skill
+// @Summary 仅更改当前会话的 Skill
+// @Param id path string true "会话 ID"
+// @Param skill_id path string true "Skill ID"
+// @Param data body dto.ConversationChange true "会话偏好"
+// @Success 200 {object} code.Response{data=dto.ConversationSkills}
+// @Router /v1/chat/conversation/{id}/skills/{skill_id} [put]
+func (SkillApiV1Group) ConversationSkillState(c *gin.Context) {
+	var req dto.ConversationChange
+	if c.ShouldBindJSON(&req) != nil {
+		code.RequestParameterError.Failure(c)
+		return
+	}
+	result, err := svc.Conversation(c.Request.Context(), c.Param("id"), c.Param("skill_id"), &req)
+	respond(c, result, err)
+}

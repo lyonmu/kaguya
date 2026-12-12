@@ -105,7 +105,7 @@ func loadConversationRow(ctx context.Context, id string) (*ent.KaguyaConversatio
 // 就出现在列表中；失败或取消的轮次会留下空会话，由用户自行删除，重试沿用同一 ID。
 // createConversation 在同一事务内创建会话与首个标题任务：会话已提交但进程在入队前
 // 崩溃时不会留下“永远没有标题任务”的会话。指令格式显式初始化为 split。
-func createConversation(ctx context.Context, target *chatTarget, id, projectID, question string, startedAt time.Time, permissionMode string) error {
+func createConversation(ctx context.Context, target *chatTarget, id, projectID, question string, startedAt time.Time, permissionMode string, disabled ...string) error {
 	order, err := global.Id.GenID()
 	if err != nil {
 		return err
@@ -120,6 +120,9 @@ func createConversation(ctx context.Context, target *chatTarget, id, projectID, 
 		SetInstructionsFormat(kaguyaconversation.InstructionsFormatSplit).
 		SetPermissionMode(kaguyaconversation.PermissionMode(permissionMode)).
 		SetModelID(target.model.ModelID).SetModelName(target.model.ModelName).SetLastMessageAt(startedAt)
+	if len(disabled) > 0 {
+		create.SetDisabledSkillNames(disabled)
+	}
 	if projectID != "" {
 		if err := projectsvc.Lock(ctx, client, projectID); err != nil {
 			return err

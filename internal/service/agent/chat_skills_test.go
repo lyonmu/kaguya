@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"charm.land/fantasy"
 	"charm.land/fantasy/providers/openai"
@@ -204,5 +205,46 @@ func TestSkillContextExcludedFromCompaction(t *testing.T) {
 	snapshot, _ := json.Marshal(c.snapshot(&fantasy.AgentResult{}))
 	if strings.Contains(string(snapshot), marker) {
 		t.Fatal("Skill body stored in compaction snapshot")
+	}
+}
+
+func TestConversationSkillIsolation(t *testing.T) {
+	ctx, client := setupChatTest(t)
+	svc := skillsvc.Service{}
+	item, err := svc.Create(ctx, dtoskill.CreateReq{Operation: "create", Source: "user", Name: "review", Description: "Review", Body: "Review changes."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"first", "second"} {
+		if err := client.KaguyaConversation.Create().SetID(id).SetTitle(id).SetModelID("model").SetModelName("model").SetLastMessageAt(time.Now()).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	revision, off := int64(0), true
+	change := &dtoskill.ConversationChange{Revision: &revision, Disabled: &off}
+	got, err := svc.Conversation(ctx, "first", item.ID, change)
+	if err != nil || got.Revision != 1 || len(got.Items) != 1 || got.Items[0].Effective {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err = svc.Conversation(ctx, "first", item.ID, change); !errors.Is(err, skillsvc.ErrConflict) {
+		t.Fatal(err)
+	}
+	for id, n := range map[string]int{"first": 0, "second": 1, "": 1} {
+		list, err := svc.Effective(ctx, dtoskill.EffectiveReq{ConversationID: id})
+		if err != nil || len(list.Items) != n {
+			t.Fatalf("%s %+v %v", id, list, err)
+		}
+	}
+	names, err := skillsvc.TurnDisabled(ctx, nil, "", []string{item.ID})
+	if err != nil || len(names) != 1 || names[0] != "review" {
+		t.Fatal(names, err)
+	}
+	if _, err = svc.SetEnabled(ctx, "", item.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	off = false
+	revision = 1
+	if _, err = svc.Conversation(ctx, "first", item.ID, change); !errors.Is(err, skillsvc.ErrScope) {
+		t.Fatal(err)
 	}
 }

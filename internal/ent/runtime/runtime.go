@@ -433,8 +433,14 @@ func init() {
 	kaguyaconversation.DefaultUpdatedAt = kaguyaconversationDescUpdatedAt.Default.(func() time.Time)
 	// kaguyaconversation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	kaguyaconversation.UpdateDefaultUpdatedAt = kaguyaconversationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyaconversationDescSkillRevision is the schema descriptor for skill_revision field.
+	kaguyaconversationDescSkillRevision := kaguyaconversationFields[1].Descriptor()
+	// kaguyaconversation.DefaultSkillRevision holds the default value on creation for the skill_revision field.
+	kaguyaconversation.DefaultSkillRevision = kaguyaconversationDescSkillRevision.Default.(int64)
+	// kaguyaconversation.SkillRevisionValidator is a validator for the "skill_revision" field. It is called by the builders before save.
+	kaguyaconversation.SkillRevisionValidator = kaguyaconversationDescSkillRevision.Validators[0].(func(int64) error)
 	// kaguyaconversationDescTitle is the schema descriptor for title field.
-	kaguyaconversationDescTitle := kaguyaconversationFields[0].Descriptor()
+	kaguyaconversationDescTitle := kaguyaconversationFields[2].Descriptor()
 	// kaguyaconversation.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	kaguyaconversation.TitleValidator = func() func(string) error {
 		validators := kaguyaconversationDescTitle.Validators
@@ -452,59 +458,59 @@ func init() {
 		}
 	}()
 	// kaguyaconversationDescTitleRevision is the schema descriptor for title_revision field.
-	kaguyaconversationDescTitleRevision := kaguyaconversationFields[6].Descriptor()
+	kaguyaconversationDescTitleRevision := kaguyaconversationFields[8].Descriptor()
 	// kaguyaconversation.DefaultTitleRevision holds the default value on creation for the title_revision field.
 	kaguyaconversation.DefaultTitleRevision = kaguyaconversationDescTitleRevision.Default.(int64)
 	// kaguyaconversation.TitleRevisionValidator is a validator for the "title_revision" field. It is called by the builders before save.
 	kaguyaconversation.TitleRevisionValidator = kaguyaconversationDescTitleRevision.Validators[0].(func(int64) error)
 	// kaguyaconversationDescFavorite is the schema descriptor for favorite field.
-	kaguyaconversationDescFavorite := kaguyaconversationFields[7].Descriptor()
+	kaguyaconversationDescFavorite := kaguyaconversationFields[9].Descriptor()
 	// kaguyaconversation.DefaultFavorite holds the default value on creation for the favorite field.
 	kaguyaconversation.DefaultFavorite = kaguyaconversationDescFavorite.Default.(bool)
 	// kaguyaconversationDescTurnCount is the schema descriptor for turn_count field.
-	kaguyaconversationDescTurnCount := kaguyaconversationFields[9].Descriptor()
+	kaguyaconversationDescTurnCount := kaguyaconversationFields[11].Descriptor()
 	// kaguyaconversation.DefaultTurnCount holds the default value on creation for the turn_count field.
 	kaguyaconversation.DefaultTurnCount = kaguyaconversationDescTurnCount.Default.(int64)
 	// kaguyaconversation.TurnCountValidator is a validator for the "turn_count" field. It is called by the builders before save.
 	kaguyaconversation.TurnCountValidator = kaguyaconversationDescTurnCount.Validators[0].(func(int64) error)
 	// kaguyaconversationDescDurationMs is the schema descriptor for duration_ms field.
-	kaguyaconversationDescDurationMs := kaguyaconversationFields[13].Descriptor()
+	kaguyaconversationDescDurationMs := kaguyaconversationFields[15].Descriptor()
 	// kaguyaconversation.DefaultDurationMs holds the default value on creation for the duration_ms field.
 	kaguyaconversation.DefaultDurationMs = kaguyaconversationDescDurationMs.Default.(int64)
 	// kaguyaconversation.DurationMsValidator is a validator for the "duration_ms" field. It is called by the builders before save.
 	kaguyaconversation.DurationMsValidator = kaguyaconversationDescDurationMs.Validators[0].(func(int64) error)
 	// kaguyaconversationDescToolCalls is the schema descriptor for tool_calls field.
-	kaguyaconversationDescToolCalls := kaguyaconversationFields[14].Descriptor()
+	kaguyaconversationDescToolCalls := kaguyaconversationFields[16].Descriptor()
 	// kaguyaconversation.DefaultToolCalls holds the default value on creation for the tool_calls field.
 	kaguyaconversation.DefaultToolCalls = kaguyaconversationDescToolCalls.Default.(int64)
 	// kaguyaconversation.ToolCallsValidator is a validator for the "tool_calls" field. It is called by the builders before save.
 	kaguyaconversation.ToolCallsValidator = kaguyaconversationDescToolCalls.Validators[0].(func(int64) error)
 	// kaguyaconversationDescInputTokens is the schema descriptor for input_tokens field.
-	kaguyaconversationDescInputTokens := kaguyaconversationFields[15].Descriptor()
+	kaguyaconversationDescInputTokens := kaguyaconversationFields[17].Descriptor()
 	// kaguyaconversation.DefaultInputTokens holds the default value on creation for the input_tokens field.
 	kaguyaconversation.DefaultInputTokens = kaguyaconversationDescInputTokens.Default.(int64)
 	// kaguyaconversation.InputTokensValidator is a validator for the "input_tokens" field. It is called by the builders before save.
 	kaguyaconversation.InputTokensValidator = kaguyaconversationDescInputTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescOutputTokens is the schema descriptor for output_tokens field.
-	kaguyaconversationDescOutputTokens := kaguyaconversationFields[16].Descriptor()
+	kaguyaconversationDescOutputTokens := kaguyaconversationFields[18].Descriptor()
 	// kaguyaconversation.DefaultOutputTokens holds the default value on creation for the output_tokens field.
 	kaguyaconversation.DefaultOutputTokens = kaguyaconversationDescOutputTokens.Default.(int64)
 	// kaguyaconversation.OutputTokensValidator is a validator for the "output_tokens" field. It is called by the builders before save.
 	kaguyaconversation.OutputTokensValidator = kaguyaconversationDescOutputTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescTotalTokens is the schema descriptor for total_tokens field.
-	kaguyaconversationDescTotalTokens := kaguyaconversationFields[17].Descriptor()
+	kaguyaconversationDescTotalTokens := kaguyaconversationFields[19].Descriptor()
 	// kaguyaconversation.DefaultTotalTokens holds the default value on creation for the total_tokens field.
 	kaguyaconversation.DefaultTotalTokens = kaguyaconversationDescTotalTokens.Default.(int64)
 	// kaguyaconversation.TotalTokensValidator is a validator for the "total_tokens" field. It is called by the builders before save.
 	kaguyaconversation.TotalTokensValidator = kaguyaconversationDescTotalTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescCachedTokens is the schema descriptor for cached_tokens field.
-	kaguyaconversationDescCachedTokens := kaguyaconversationFields[18].Descriptor()
+	kaguyaconversationDescCachedTokens := kaguyaconversationFields[20].Descriptor()
 	// kaguyaconversation.DefaultCachedTokens holds the default value on creation for the cached_tokens field.
 	kaguyaconversation.DefaultCachedTokens = kaguyaconversationDescCachedTokens.Default.(int64)
 	// kaguyaconversation.CachedTokensValidator is a validator for the "cached_tokens" field. It is called by the builders before save.
 	kaguyaconversation.CachedTokensValidator = kaguyaconversationDescCachedTokens.Validators[0].(func(int64) error)
 	// kaguyaconversationDescReasoningTokens is the schema descriptor for reasoning_tokens field.
-	kaguyaconversationDescReasoningTokens := kaguyaconversationFields[19].Descriptor()
+	kaguyaconversationDescReasoningTokens := kaguyaconversationFields[21].Descriptor()
 	// kaguyaconversation.DefaultReasoningTokens holds the default value on creation for the reasoning_tokens field.
 	kaguyaconversation.DefaultReasoningTokens = kaguyaconversationDescReasoningTokens.Default.(int64)
 	// kaguyaconversation.ReasoningTokensValidator is a validator for the "reasoning_tokens" field. It is called by the builders before save.

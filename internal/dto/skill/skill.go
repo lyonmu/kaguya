@@ -73,3 +73,19 @@ type DeleteResp struct {
 	Removed       bool `json:"removed"`
 	CleanupFailed bool `json:"cleanup_failed,omitempty"`
 }
+
+type ConversationItem struct {
+	Candidate
+	Enabled                bool `json:"enabled"`
+	DisabledInConversation bool `json:"disabled_in_conversation"`
+	Effective              bool `json:"effective"`
+}
+type ConversationSkills struct {
+	Items       []ConversationItem `json:"items"`
+	Revision    int64              `json:"revision"`
+	Diagnostics []Diagnostic       `json:"diagnostics"`
+}
+type ConversationChange struct {
+	Disabled *bool  `json:"disabled_in_conversation" binding:"required"`
+	Revision *int64 `json:"revision" binding:"required,gte=0"`
+}

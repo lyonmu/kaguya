@@ -11,6 +11,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/features"
 	"github.com/lyonmu/kaguya/internal/global"
+	skillsvc "github.com/lyonmu/kaguya/internal/service/skill"
 	"go.uber.org/zap"
 )
 
@@ -170,6 +171,13 @@ func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, re
 	if features.Memory {
 		mem = s.prepareMemory(ctx, convID, target.model.TokenContextWindow, req.Messages)
 	}
+	request := *req
+	req = &request
+	req.DisabledSkillNames, err = skillsvc.TurnDisabled(ctx, row, projectID, req.InitialDisabledSkillIDs)
+	if err != nil {
+		pushChatError(emitter, req.ID, ErrSkillSelection)
+		return
+	}
 	prompt, err := prepareChatPrompt(ctx, target, toolset, convID, projectID, history, req, mem)
 	if err != nil {
 		pushChatError(emitter, "", err)
@@ -179,7 +187,7 @@ func (s *AgentSvc) Chat(ctx context.Context, dataChan chan *dtochat.ChatResp, re
 	// 首轮在正文开始生成前立即落库，新会话无需等待完成就出现在列表中；
 	// 标题只用用户提问并发生成并异步更新，失败或取消的轮次留下空会话。
 	if row == nil {
-		if err := createConversation(ctx, target, convID, projectID, req.Messages, time.Now(), string(mode)); err != nil {
+		if err := createConversation(ctx, target, convID, projectID, req.Messages, time.Now(), string(mode), req.DisabledSkillNames...); err != nil {
 			global.Logger.Sugar().Errorf("create conversation failed: id=%s err=%v", convID, err)
 			pushChatError(emitter, convID, err)
 			return

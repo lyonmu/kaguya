@@ -411,6 +411,96 @@
                 }
             }
         },
+        "/v1/chat/conversation/{id}/skills": {
+            "get": {
+                "tags": [
+                    "Skill"
+                ],
+                "summary": "查询会话 Skill 开关",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "会话 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/skill.ConversationSkills"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/chat/conversation/{id}/skills/{skill_id}": {
+            "put": {
+                "tags": [
+                    "Skill"
+                ],
+                "summary": "仅更改当前会话的 Skill",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "会话 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Skill ID",
+                        "name": "skill_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "会话偏好",
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/skill.ConversationChange"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/skill.ConversationSkills"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/v1/chat/conversation/{id}/stop": {
             "post": {
                 "description": "记录指定会话当前轮次是用户主动停止，使落库状态区分为 canceled 而不是断联的 interrupted。没有运行轮次时为幂等空操作；取消本身仍由客户端断开流式连接完成。",
@@ -3632,6 +3722,12 @@
                     "description": "会话ID，空值表示开启新对话",
                     "type": "string"
                 },
+                "initial_disabled_skill_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "messages": {
                     "type": "string"
                 },
@@ -5872,6 +5968,76 @@
                         "user",
                         "shared"
                     ]
+                }
+            }
+        },
+        "skill.ConversationChange": {
+            "type": "object",
+            "required": [
+                "disabled_in_conversation",
+                "revision"
+            ],
+            "properties": {
+                "disabled_in_conversation": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            }
+        },
+        "skill.ConversationItem": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "disabled_in_conversation": {
+                    "type": "boolean"
+                },
+                "effective": {
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "relative_dir": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "project",
+                        "user",
+                        "shared"
+                    ]
+                }
+            }
+        },
+        "skill.ConversationSkills": {
+            "type": "object",
+            "properties": {
+                "diagnostics": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/skill.Diagnostic"
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/skill.ConversationItem"
+                    }
+                },
+                "revision": {
+                    "type": "integer"
                 }
             }
         },
