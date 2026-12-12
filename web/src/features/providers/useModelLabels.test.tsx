@@ -208,3 +208,8 @@ it('rejects invalid label payloads instead of caching them and retries with vali
   await respond(calls[1], labels('valid'))
   assert.deepEqual(view.result.current.models, labels('valid'))
 })
+
+it('retains only the model tool capability needed for channel binding', () => {
+  const item = { label: 'fixture', value: '1', provider_id: '2', provider_name: 'local', model_id: 'fixture', is_default: true, capability_tool_use: 1 }
+  assert.deepEqual(modelLabelsGuard([{ ...item, api_key: 'secret' }]), { ok: true, value: [item] })
+})

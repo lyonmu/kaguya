@@ -87,6 +87,7 @@ export interface ModelTestResponse {
 }
 
 export interface ModelLabelOption {
+  capability_tool_use?: number
   label: string
   value: string
   provider_id: string

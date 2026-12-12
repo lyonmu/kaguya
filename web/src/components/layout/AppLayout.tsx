@@ -1,6 +1,7 @@
-import { Activity, useState, type ReactNode, type PropsWithChildren } from 'react'
-import { ArrowLeftIcon, MoonIcon, SunIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
+import { Activity, useEffect, useState, type ReactNode, type PropsWithChildren } from 'react'
+import { ArrowLeftIcon, ChatsCircleIcon, MoonIcon, SunIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
 import { Button, Drawer, Menu } from 'antd'
+import { fetchSystemInfo } from '../../features/system-info/api'
 import { MEMORY_ENABLED } from '../../app/features'
 import type { ColorMode } from '../../app/colorMode'
 import { GlassButton } from '../liquid-glass/glass-button'
@@ -8,14 +9,15 @@ import '../../styles/moon.css'
 import './preferences.css'
 import { CommandBarContext } from './commandBarContext'
 
-const configurationItems = [
+const configurationMenu = (channels: boolean) => [
   { key: 'ai-providers', icon: <RobotIcon aria-hidden />, label: 'AI 配置' },
+  ...(channels ? [{ key: 'message-channels', icon: <ChatsCircleIcon aria-hidden />, label: '消息渠道' }] : []),
   { key: 'system-info', icon: <SlidersHorizontalIcon aria-hidden />, label: '系统配置' },
   ...(MEMORY_ENABLED ? [{ key: 'memory', icon: <DatabaseIcon aria-hidden />, label: '长期记忆' }] : []),
   { key: 'token-usage', icon: <ChartBarIcon aria-hidden />, label: '用量分析' },
 ]
 
-export type SystemPage = 'chat' | 'ai-providers' | 'system-info' | 'token-usage' | 'memory'
+export type SystemPage = 'chat' | 'message-channels' | 'ai-providers' | 'system-info' | 'token-usage' | 'memory'
 
 interface AppLayoutProps extends PropsWithChildren {
   workspace?: ReactNode
@@ -28,6 +30,16 @@ interface AppLayoutProps extends PropsWithChildren {
 export function AppLayout({ workspace, children, colorMode, currentPage, onPageChange, onToggleColorMode }: AppLayoutProps) {
   const isDark = colorMode === 'dark'
   const isChat = currentPage === 'chat'
+  const [channels, setChannels] = useState(false)
+  useEffect(() => {
+    if (isChat) return
+    const controller = new AbortController()
+    void fetchSystemInfo(controller.signal).then(info => {
+      if (!controller.signal.aborted) setChannels(info.channels_enabled === true)
+    }).catch(() => { if (!controller.signal.aborted) setChannels(false) })
+    return () => controller.abort()
+  }, [isChat])
+  const configurationItems = configurationMenu(channels)
   const [actionsCollapsed, setActionsCollapsed] = useState(false)
   const [systemCollapsed, setSystemCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)

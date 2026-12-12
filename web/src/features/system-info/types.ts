@@ -27,6 +27,7 @@ export interface InstructionStatus {
 }
 
 export interface SystemInfo extends SystemInfoPayload {
+  channels_enabled?: boolean
   instruction_status?: InstructionStatus
   memory_policy_epoch: number
   model_sync_catalog_count: number

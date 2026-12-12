@@ -9,6 +9,7 @@ import type { SystemPage } from './components/layout/AppLayout'
 import { ChatProvider } from './features/chat/ChatProvider'
 import { ChatPage } from './pages/chat/ChatPage'
 
+const MessageChannelsPage = lazy(() => import('./pages/system/MessageChannelsPage').then(module => ({ default: module.MessageChannelsPage })))
 const TokenUsagePage = lazy(() => import('./pages/system/TokenUsagePage').then(module => ({ default: module.TokenUsagePage })))
 const AIConfigurationPage = lazy(() => import('./pages/system/AIConfigurationPage').then(module => ({ default: module.AIConfigurationPage })))
 
@@ -19,6 +20,7 @@ const MemoryPage = lazy(() => import('./pages/memory/MemoryPage').then(module =>
 function App() {
   const { colorMode, toggleColorMode } = useColorMode()
   const [currentPage, setCurrentPage] = useState<SystemPage>('chat')
+  const [channelHistory, setChannelHistory] = useState<string>()
   const theme = useMemo(() => createKaguyaTheme(colorMode), [colorMode])
 
   return (
@@ -26,7 +28,7 @@ function App() {
       <AntdApp>
         <ChatProvider>
           <AppLayout
-            workspace={<ChatPage />}
+            workspace={<ChatPage channelHistory={channelHistory} onOpened={() => setChannelHistory(undefined)} />}
             colorMode={colorMode}
             currentPage={currentPage}
             onPageChange={setCurrentPage}
@@ -35,6 +37,11 @@ function App() {
             <Suspense fallback={<div className="grid h-full place-items-center"><Spin /></div>}>
               {currentPage === 'token-usage' ? (
                 <TokenUsagePage />
+              ) : currentPage === 'message-channels' ? (
+                <MessageChannelsPage onConfigure={() => setCurrentPage('ai-providers')} onHistory={id => {
+                  setChannelHistory(id)
+                  setCurrentPage('chat')
+                }} />
               ) : currentPage === 'system-info' ? (
                 <SystemInfoPage />
               ) : MEMORY_ENABLED && currentPage === 'memory' ? (
