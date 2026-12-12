@@ -203,6 +203,8 @@ export interface ConversationTarget {
 }
 
 export interface Conversation {
+  source?: 'local' | 'channel'
+  channel_kind?: string
   is_project: boolean
   project_id?: string | null
   id: string
@@ -238,6 +240,7 @@ export interface TurnPreparationUsage {
 }
 
 export interface Turn {
+  channel_delivery?: string
   skill_selections?: SkillSelection[]
   reference_summary?: ReferenceSummary
   preparation_usage?: TurnPreparationUsage

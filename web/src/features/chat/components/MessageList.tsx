@@ -1,3 +1,4 @@
+import { deliveryLabels } from "../../channels/status";
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { Alert, Spin, Tag } from "antd";
 import { MessagePrimitive, ThreadPrimitive, useAuiState } from "@assistant-ui/react";
@@ -158,6 +159,7 @@ function RuntimeMessage() {
               <div className="chat-message-body">
                 <div className="chat-message-name">
                   Kaguya {turn.model_name && `· ${turn.model_name}`}
+                  {turn.channel_delivery && <Tag>{deliveryLabels[turn.channel_delivery] ?? "等待投递"}</Tag>}
                 </div>
                 {!!turn.skill_selections?.length && <div className="chat-reference-chips" aria-label="本轮 Skill">
                   {turn.skill_selections.map(item => <Tag key={item.id}>{item.name} · {skillSourceLabels[item.source]}</Tag>)}

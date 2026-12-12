@@ -37,7 +37,7 @@ const ProjectSkillsDrawer = lazy(() => import('../../features/skills/ProjectSkil
 const workspaceViews = [{ value: '全部', label: '全部' }, { value: '项目', label: '项目' }, { value: '对话', label: '对话' }] as const
 const titleJobLabels: Record<TitleJobStatus, string> = { pending: '标题排队中', running: '正在生成标题', succeeded: '标题已生成', failed: '标题生成失败', canceled: '标题生成已取消' }
 
-export function ChatPage() {
+export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string; onOpened?: () => void } = {}) {
   const { message } = App.useApp()
   const navigation = useContext(CommandBarContext)
   const [view, setView] = useState<'全部' | '对话' | '项目'>('全部')
@@ -55,6 +55,7 @@ export function ChatPage() {
   const refreshProjects = () => setProjectVersion(value => value + 1)
   const chat = useWorkspaceChat(async () => { await sessions.refreshQuietly(); refreshProjects() }, title => { sessions.updateTitle(title); refreshProjects() })
   const { draft, references, modelId, setModelId } = chat
+  const channel = chat.conversation?.source === 'channel'
   const pendingApprovals = chat.approvals.filter(approval => approval.status === 'pending')
   const { saving, update, remove, upgradeInstructions, generateTitle } = useConversationActions({
     chat, sessions, onProjectsChanged: refreshProjects,
@@ -99,6 +100,15 @@ export function ChatPage() {
     }).catch(error => { if (active) void message.error(error instanceof Error ? error.message : '加载项目失败') })
     return () => { active = false }
   }, [target, message])
+  const showChannel = useEffectEvent((id: string) => {
+    selectLocal({ id, title: '微信对话' })
+    onOpened?.()
+  })
+  useEffect(() => {
+    if (!channelHistory || saving) return
+    const frame = requestAnimationFrame(() => showChannel(channelHistory))
+    return () => cancelAnimationFrame(frame)
+  }, [channelHistory, saving])
   const send = async (text = draft) => {
     if ((view === '项目' && !project && !chat.projectId && !chat.turns.length) || !text.trim() || chat.streaming || chat.loading || saving || (chat.id && !chat.conversation && !chat.turns.length)) return
     await chat.send(text, modelId, chat.conversation ? chat.conversation.project_id ?? undefined : chat.projectId ?? project?.id, true)
@@ -265,9 +275,11 @@ export function ChatPage() {
             ...(chat.id ? [
               { key: 'new', label: '新建对话', icon: <PlusIcon />, disabled: saving },
               { key: 'reload', label: '重新加载历史', icon: <ArrowClockwiseIcon />, disabled: busy },
+              ...(!channel ? [
               { key: 'generate-title', label: '补生成标题', disabled: busy || chat.conversation?.title !== '新对话' },
               { key: 'rename', label: '重命名', icon: <PencilSimpleIcon />, disabled: busy || !chat.conversation },
               { key: 'favorite', label: chat.conversation?.favorite ? '取消收藏' : '收藏对话', icon: <StarIcon />, disabled: busy || !chat.conversation },
+              ] : []),
             ] : []),
             ...(activeProjectId ? [
               { key: 'code', label: '查看代码与改动', icon: <CodeIcon />, disabled: busy },
@@ -314,13 +326,13 @@ export function ChatPage() {
         description="旧快照无法自动拆分；升级后归档旧文本并冻结当前项目指令，全局指令从下一轮起动态生效。"
         action={<Button size="small" disabled={chat.streaming || saving} onClick={() => void upgradeInstructions()}>升级指令</Button>}
       />}
-      <AssistantThread key={chat.sessionKey} turns={chat.turns} streaming={chat.streaming} disabled={!showConversations || chat.loading || saving} onSend={send} onStop={chat.stop}>
+      <AssistantThread key={chat.sessionKey} turns={chat.turns} streaming={chat.streaming} disabled={channel || !showConversations || chat.loading || saving} onSend={send} onStop={chat.stop}>
       <div className="core">
-      {!opening && <MessageList liveApprovals={chat.approvals} activeApprovalIds={pendingApprovals.map(approval => approval.approval_id)} conversationId={chat.id} canRestoreReferences={!!(chat.conversation ? chat.conversation.project_id : chat.projectId)} onRestoreReferences={async turn => { const count = await chat.restoreReferences(turn); if (count) void message.success(`已恢复 ${count} 项引用选择`) }} onContinue={() => void chat.send("继续上一轮尚未完成的任务，从已保存的工具结果接着执行。", modelId, chat.conversation?.project_id ?? project?.id)} key={chat.viewKey} turns={chat.turns} loading={chat.loading} streaming={chat.streaming} page={chat.page} totalPages={chat.totalPages} onPageChange={chat.goToPage} initialEnd={chat.initialEnd} />}
+      {!opening && <MessageList liveApprovals={chat.approvals} activeApprovalIds={pendingApprovals.map(approval => approval.approval_id)} conversationId={chat.id} canRestoreReferences={!!(chat.conversation ? chat.conversation.project_id : chat.projectId)} onRestoreReferences={async turn => { const count = await chat.restoreReferences(turn); if (count) void message.success(`已恢复 ${count} 项引用选择`) }} onContinue={channel ? undefined : () => void chat.send("继续上一轮尚未完成的任务，从已保存的工具结果接着执行。", modelId, chat.conversation?.project_id ?? project?.id)} key={chat.viewKey} turns={chat.turns} loading={chat.loading} streaming={chat.streaming} page={chat.page} totalPages={chat.totalPages} onPageChange={chat.goToPage} initialEnd={chat.initialEnd} />}
       {pendingApprovals.length > 0 && <div className="chat-approvals" aria-label="工具审批">
         {pendingApprovals.map(approval => <ApprovalCard key={approval.approval_id} approval={approval} onDecide={chat.decideApproval} />)}
       </div>}
-      <div className="launch" ref={composer}>
+      {channel ? <div className="py-4 text-center text-sm text-k-text-muted">微信会话 · 只读，请在微信中继续对话</div> : <div className="launch" ref={composer}>
         {opening && <div className="greeting"><Moon /><h2>{showConversations ? '今天想做些什么？' : '选择一个项目以开始对话'}</h2></div>}
         <Composer projectId={activeProjectId ?? undefined} conversationId={chat.conversation?.id} modelId={modelId} onModelChange={setModelId} value={draft} onChange={setDraft} references={references} onReferencesChange={setReferences} skillSelections={chat.skillSelections} skillSelectionRejected={chat.skillSelectionRejected}
         placeholder={showConversations ? undefined : '选择一个项目以开始对话'} onSkillSelectionsChange={items => chat.setSkillSelections(items, activeProjectId ?? undefined)} permissionMode={chat.permissionMode} onPermissionChange={changePermission} streaming={chat.streaming} disabled={!showConversations || chat.loading || saving || (!!chat.id && !chat.conversation && !chat.turns.length)} />
@@ -333,7 +345,7 @@ export function ChatPage() {
           <span>Enter 发送 · Shift + Enter 换行</span>
           <span>上下文<ContextProgress conversationId={chat.id} turnCount={chat.conversation?.turn_count} /></span>
         </div>}
-      </div>
+      </div>}
       </div>
       </AssistantThread>
     </section>

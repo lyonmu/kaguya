@@ -139,7 +139,7 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
       return
     }
     // 缓存历史保持原页，仅重新确认可被项目删除等操作改变的服务端归属/权限。
-    const cachedHistory = session !== previous && session.turns.length > 0
+    const cachedHistory = session.conversation?.source !== 'channel' && session !== previous && session.turns.length > 0
     session.error = ''
     if (!session.id) { notify(); return }
     // 重载会使等待中的延迟确认失效，避免旧响应覆盖刚拉取的历史。
@@ -211,7 +211,7 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
 
   const send = async (text: string, modelId?: string, projectId?: string, fromComposer = false) => {
     const session = selected.current
-    if (!text.trim() || session.stream || session.request) return
+    if (session.conversation?.source === 'channel' || !text.trim() || session.stream || session.request) return
     // 发送会使等待中的延迟确认失效，避免其响应覆盖新轮次。
     session.opVersion++
     session.completion?.abort()

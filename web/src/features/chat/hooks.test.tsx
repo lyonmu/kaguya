@@ -1094,3 +1094,27 @@ it('retains rejected draft Skill exclusions and the draft until a server start a
   assert.equal(result.current.skillSelectionRejected, false)
   assert.deepEqual(requests, Array.from({ length: 2 }, () => ({ messages: '审查', initial_disabled_skill_ids: [candidate.id], permission_mode: 'full_access' })))
 })
+
+it('refreshes channel history on return and rejects local sends', async () => {
+  let history = 0
+  let writes = 0
+  globalThis.fetch = (async (url, init) => {
+    const path = new URL(String(url), 'http://localhost').pathname
+    if (init?.method === 'POST') writes++
+    if (path.endsWith('/turns')) {
+      history++
+      return response({ items: [{ ...turn, channel_delivery: 'unknown' }], page: 1, total_pages: 1 })
+    }
+    if (path.endsWith('/approvals')) return response([])
+    return response({ ...detail, source: 'channel', channel_kind: 'wechat' })
+  }) as typeof fetch
+  const { result } = renderHook(() => useChat(onCompleted, onTitle))
+  await act(async () => { await result.current.select('123') })
+  assert.equal(result.current.conversation?.source, 'channel')
+  assert.equal(result.current.turns[0]?.channel_delivery, 'unknown')
+  await act(async () => { await result.current.send('local') })
+  assert.equal(writes, 0)
+  await act(async () => { await result.current.select('') })
+  await act(async () => { await result.current.select('123') })
+  assert.equal(history, 2)
+})
