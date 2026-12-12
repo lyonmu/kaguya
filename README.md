@@ -17,9 +17,10 @@ The downloadable desktop app supports **macOS 14 or later on Apple silicon**. Th
 
 ## Features
 
-- **Appearance**: light and dark themes, a top-right Liquid Glass toolbar for conversation navigation, settings, theme switching, and chat-list refresh, and a searchable chat model picker grouped by provider.
+- **Workspace** — Search project names and both ordinary and project conversation titles under **全部**, or filter separately under **项目** and **对话**. Switch workspaces at the top left. Open preferences or change themes at the bottom of the sidebar. Use **更多操作** at the top right to refresh lists, hide the landscape or collapse quick actions. The Liquid Glass composer lets you browse and search models by provider.
+- **Shortcuts** — In chat, press `⌘ K` to focus search, `⌘ B` to toggle the sidebar, or `⌘ ⇧ O` to start an ordinary conversation. Ctrl also works in place of ⌘.
 - **Conversations**: streaming Markdown answers, Mermaid diagrams, expandable reasoning and tool cards, per-turn tokens / duration / tool-call counts, paginated history, and concurrent sessions that keep running while you switch; titles come from a persistent FIFO queue and merge by revision through events and reconnect snapshots, with an explicit action to generate a missing title.
-- **Local projects**: add a project under your home directory and use built-in file and command tools, `@` file, directory, and project-root references with a paged typed candidate list, reference details showing preparation state and actual excerpt ranges, and a code browser with file tree and unified / split Git diffs. Failed turns can restore reference selections after checking the conversation's current project association; restoring does not send a message.
+- **Local projects**: add a project under your home directory and use built-in file and command tools, `@` file, directory, and project-root references with a paged typed candidate list, reference details showing preparation state and actual excerpt ranges, and a code browser with file tree and unified / split Git diffs. Choose **引用到对话** in the code browser to add the selected file to the draft. Failed turns can restore reference selections after checking the conversation's current project association; restoring does not send a message.
 - **Permissions and approvals**: three per-conversation modes (full approval, auto approval, full access). Bash, MCP, and web tool calls require approval in restricted modes; auto approval exempts only trusted read-only tools. The wait window is 10 minutes, and structured denials let the model continue. Audits retain associations, hashes, and separate execution results rather than arguments; unconfirmed results stay unknown and are never replayed automatically.
 - **Models and providers**: OpenAI Chat, OpenAI Responses, and Anthropic protocols on a per-model basis, catalog prefill from [models.dev](https://models.dev), request-path overrides, a mandatory model test before saving, and refreshed model choices after provider/model changes.
 - **MCP tools**: `stdio`, `streamable-http`, and `sse` services with dynamic enable / disable, runtime status, tool and failure counts, and per-service timeouts. Click the tool count for an enabled service with discovered tools to see their names and descriptions. Dropped connections trigger automatic reconnection with exponential backoff, with a circuit breaker after five consecutive failures and manual reconnect. Recovery-state storage failures stop automatic retries and are shown separately.
@@ -38,15 +39,15 @@ When upgrading, quit Kaguya before replacing the app. On the next launch it open
 
 ## Getting started
 
-1. Open **偏好与配置 → AI 配置 → 提供商与模型**, add a provider — you can prefill name and Base URL from the provider catalog — and enter the API key. Under a provider's **模型管理**, add a model and pass the **测试** before saving.
+1. At the bottom of the sidebar, open **偏好设置 → AI 配置 → 提供商与模型**, add a provider — you can prefill name and Base URL from the provider catalog — and enter the API key. Under a provider's **模型管理**, add a model and pass the **测试** before saving.
 2. In **系统配置**, pick a default chat model and a background-task model (used for conversation titles), and sync the catalogs if needed.
-3. Return to **对话管理** to chat, or switch to the **项目** tab and add a local directory for project work.
+3. Click **返回对话** to chat, or use **新建项目** in the sidebar to add a local directory. Click **＋** next to a project to start a conversation there. The current project and draft stay in place when you return from settings.
 
 An installed application needs neither Go, Bun, nor a separate database service. Model requests use your configured providers and credentials; project commands and local MCP services use tools installed on the host. Web search and page retrieval use the DeepSeek API key saved under **联网搜索管理**.
 
 ## Documentation
 
-The full, page-by-page documentation of the interface, limits, and runtime behavior lives in the wiki:
+The wiki describes the limits and runtime behavior of v0.1.0. Its screenshots show the earlier workspace layout.
 
 | Language | Wiki |
 | --- | --- |
