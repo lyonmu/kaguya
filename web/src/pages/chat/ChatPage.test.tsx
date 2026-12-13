@@ -591,3 +591,72 @@ it('shows compaction events in read-only WeChat history without requesting occup
   assert.deepEqual(requests, [])
   view.unmount()
 })
+
+it('polls a visible WeChat thread through generation and delivery, then stops in settings', async () => {
+  const item = { id: 'wx', title: '微信对话', source: 'channel', turn_count: 0 }
+  mockSavedConversations([item])
+  const fallback = globalThis.fetch
+  let reads = 0, lists = 0
+  let pollingSignal: AbortSignal | undefined
+  const turn = { turn_index: 1, user_content: '新问题', started_at: new Date().toISOString() }
+  globalThis.fetch = (async (url, init) => {
+    const { pathname } = new URL(String(url), 'http://localhost')
+    if (pathname.endsWith('/conversation/page')) lists++
+    if (pathname.endsWith('/turns')) {
+      reads++
+      pollingSignal = init?.signal ?? undefined
+      const running = reads < 3
+      return response({ page: 1, total_pages: 1, items: [{ ...turn,
+        status: running ? 'running' : 'completed', channel_delivery: running ? '' : reads === 3 ? 'ready' : 'sent',
+        blocks: [{ type: 'text', text: running ? '处理中' + reads : '完整答复' }],
+      }] })
+    }
+    return fallback(url, init)
+  }) as typeof fetch
+  const page = (current: 'chat' | 'system-info') => <App><ChatProvider>
+    <AppLayout colorMode="light" currentPage={current} onPageChange={() => {}} onToggleColorMode={() => {}}
+      workspace={<WorkspaceChatPage channelHistory={item.id} />}>配置页面</AppLayout>
+  </ChatProvider></App>
+  const view = render(page('chat'))
+  await view.findByText('处理中1')
+  assert.equal(reads, 1)
+  await view.findByText('处理中2', {}, { timeout: 2000 })
+  const before = lists
+  item.turn_count++
+  await view.findByText('完整答复', {}, { timeout: 2000 })
+  assert.ok(view.getByText('等待回发'))
+  await waitFor(() => assert.ok(lists > before))
+  await act(async () => { dom.document.dispatchEvent(new dom.Event('visibilitychange')) })
+  assert.ok(view.getByText('已发送'))
+  assert.equal(reads, 4)
+  view.rerender(page('system-info'))
+  assert.equal(pollingSignal?.aborted, true)
+  await act(async () => { dom.document.dispatchEvent(new dom.Event('visibilitychange')) })
+  assert.equal(reads, 4)
+})
+
+it('discovers a new WeChat question from an idle read-only page without overlapping requests', async () => {
+  const item = { id: 'idle', title: '微信对话', source: 'channel', turn_count: 1 }
+  mockSavedConversations([item])
+  const fallback = globalThis.fetch
+  const first = { turn_index: 1, user_content: '上一轮', started_at: new Date().toISOString(), status: 'completed', blocks: [] }
+  let reads = 0
+  let release!: (response: Response) => void
+  globalThis.fetch = (async (url, init) => {
+    if (!String(url).includes('/idle/turns')) return fallback(url, init)
+    if (++reads === 1) return response({ page: 1, total_pages: 1, items: [first] })
+    return new Promise<Response>(resolve => { release = resolve })
+  }) as typeof fetch
+  const view = render(<App><ChatProvider><WorkspaceChatPage channelHistory={item.id} /></ChatProvider></App>)
+  await view.findByText('上一轮')
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 1500)) })
+  assert.equal(reads, 1)
+  await waitFor(() => assert.equal(reads, 2), { timeout: 2300 })
+  await act(async () => { dom.document.dispatchEvent(new dom.Event('visibilitychange')) })
+  assert.equal(reads, 2)
+  await act(async () => {
+    release(response({ page: 1, total_pages: 1, items: [first, { ...first, turn_index: 2, user_content: '来自微信的新问题', status: 'running' }] }))
+  })
+  assert.ok(view.getByText('来自微信的新问题'))
+  assert.ok(view.getByText(/只读，请在微信中继续对话/))
+})

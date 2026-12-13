@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiRequestError } from '../../api/http'
 import { CODES } from '../../api/codes'
 import type { SkillCandidate } from '../skills/types'
@@ -29,9 +29,9 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
   const mounted = useRef(true)
   const callbacks = useRef({ onCompleted, onTitleUpdated, onTitleConflict })
   callbacks.current = { onCompleted, onTitleUpdated, onTitleConflict }
-  const notify = () => { if (mounted.current) render(value => value + 1) }
+  const notify = useCallback(() => { if (mounted.current) render(value => value + 1) }, [])
   // 会话详情的唯一更新入口：不倒退轮次数，也不让后到的默认标题覆盖已生成标题。
-  const applyDetail = (session: Session, detail: Conversation) => {
+  const applyDetail = useCallback((session: Session, detail: Conversation) => {
     if (detail.id !== session.id) return false
     const merged = mergeDetail(session.conversation, detail)
     let titleConfirmed = detail.title_revision !== undefined && detail.title_job_revision !== undefined
@@ -56,7 +56,7 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
     if (mode) session.permissionMode = mode
     notify()
     return titleConfirmed
-  }
+  }, [notify])
 
   // 断网/休眠后服务端可能稍晚才察觉断开：延迟确认一次，避免历史停留在“生成中”。
   const confirmRunningTurn = async (session: Session, index: number) => {
@@ -172,13 +172,47 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
       session.initialEnd = true
       // 断联轮次在服务端被标记后可能短暂显示为 running，短延迟后确认终态。
       const running = session.turns.find(item => isRunningStatus(item.status))
-      if (running) void confirmRunningTurn(session, running.turn_index)    } catch (error) {
+      if (detail.source === 'channel') session.channelHead = session.turns.at(-1)
+      else if (running) void confirmRunningTurn(session, running.turn_index)
+    } catch (error) {
       if (!controller.signal.aborted) session.error = errorText(error)
     } finally {
       if (session.request === controller) { session.request = undefined; session.loading = false }
       notify()
     }
   }
+
+  // 只读渠道静默刷新，不进入加载态，也不重建消息视图。
+  const refreshChannel = useCallback(async (signal: AbortSignal) => {
+    const current = selected.current
+    if (current.conversation?.source !== 'channel' || current.request) return false
+    const version = current.opVersion
+    const active = () => !signal.aborted && mounted.current && selected.current === current && current.opVersion === version
+    const history = await fetchTurnPage(current.id, 1000000, signal)
+    if (!active()) return false
+    const last = history.items.at(-1)
+    const changed = last?.turn_index !== current.channelHead?.turn_index || last?.status !== current.channelHead?.status
+    const detail = changed && last?.status === 'completed' ? await fetchConversation(current.id, signal) : undefined
+    if (!active()) return false
+    current.channelHead = last && { turn_index: last.turn_index, status: last.status }
+    const following = current.page >= current.totalPages
+    const pagesChanged = current.totalPages !== history.total_pages
+    current.totalPages = history.total_pages
+    // 已结束的轮次正文不再变化，仍需同步独立更新的投递状态。
+    const update = following && (pagesChanged || current.turns.length !== history.items.length || history.items.some((turn, index) => {
+      const old = current.turns[index]
+      return turn.turn_index !== old.turn_index || turn.status !== old.status || turn.channel_delivery !== old.channel_delivery ||
+        (isRunningStatus(turn.status) && JSON.stringify(turn.blocks) !== JSON.stringify(old.blocks))
+    }))
+    if (update) {
+      if (current.page !== history.page) current.initialEnd = true
+      current.page = history.page
+      current.turns = history.items
+    }
+    if (detail) applyDetail(current, detail)
+    else if (update || pagesChanged) notify()
+    return changed
+  }, [applyDetail, notify])
 
   const goToPage = async (page: number, fromEnd = false) => {
     const session = selected.current
@@ -432,7 +466,7 @@ export function useChat(onCompleted: () => Promise<void>, onTitleUpdated: (title
     // Unsaved and failed new conversations must remain reachable, even before the start frame.
     localSessions: [...sessions.current.values()].filter(item => item.turns.length > 0 || item.draft.trim() || item.references.length || item.skillSelections.length).map(item => ({ key: item.key, id: item.id, title: item.conversation?.title || item.turns[0]?.user_content || item.draft || item.references[0]?.path || item.skillSelections[0]?.name || '', streaming: item.streaming, draft: !item.turns.length, projectId: item.projectId })),
     knownConversationIDs: [...sessions.current.values()].filter(item => item.conversation).map(item => item.id),
-    select, goToPage, send, restoreReferences,
+    select, goToPage, send, restoreReferences, refreshChannel,
     generateTitle: () => refreshDefaultTitle(selected.current),
     // 事件订阅到确认：更新所有已知会话中匹配当前会话的标题，并取消不再需要的等待。
     applyTitleEvent: (update: TitleUpdate) => {

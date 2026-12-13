@@ -4,6 +4,8 @@ import { App, Alert, Button, Drawer, Dropdown, Input, Modal, Popover, Spin } fro
 import { useConversations } from '../../features/chat/useConversations'
 import { useConversationActions } from '../../features/chat/useConversationActions'
 import { useWorkspaceChat } from '../../features/chat/chatContext'
+import { isRunningStatus } from '../../features/chat/status'
+import { usePolling } from '../../features/channels/usePolling'
 import { SidebarSearch } from '../../features/chat/components/SidebarSearch'
 import { VirtualList } from '../../features/chat/components/VirtualList'
 import { ConversationRowMenu } from '../../features/chat/components/ConversationRowMenu'
@@ -56,6 +58,14 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
   const chat = useWorkspaceChat(async () => { await sessions.refreshQuietly(); refreshProjects() }, title => { sessions.updateTitle(title); refreshProjects() })
   const { draft, references, modelId, setModelId } = chat
   const channel = chat.conversation?.source === 'channel'
+  const { refreshChannel } = chat
+  const { refreshQuietly } = sessions
+  const pollChannel = useCallback(async (signal: AbortSignal) => {
+    if (await refreshChannel(signal) && !signal.aborted) await refreshQuietly()
+  }, [refreshChannel, refreshQuietly])
+  // 工作区隐藏时 React Activity 会清理此轮询，ChatProvider 仍保留对话。
+  const channelKey = channel && !chat.loading ? chat.id : ''
+  const { error: channelError } = usePolling(pollChannel, channelKey, isRunningStatus(chat.turns.at(-1)?.status) ? 1000 : 3000, false)
   const pendingApprovals = chat.approvals.filter(approval => approval.status === 'pending')
   const { saving, update, remove, upgradeInstructions, generateTitle } = useConversationActions({
     chat, sessions, onProjectsChanged: refreshProjects,
@@ -318,6 +328,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
         </GlassButtonGroup>
       </header>
       {chat.error && <Alert type="error" title={chat.error} showIcon />}
+      {channelKey && channelError && <Alert type="warning" title={`微信对话刷新失败，将自动重试：${channelError}`} showIcon />}
       {chat.titleError && <Alert type="warning" title={chat.titleError} showIcon />}
       {chat.conversation?.instructions_legacy && <Alert
         type="warning"

@@ -8,6 +8,8 @@ export interface Session {
   id: string
   conversation?: Conversation
   turns: Turn[]
+  // 浏览旧页时也能识别渠道最新轮次的变化，无需替换正在阅读的内容。
+  channelHead?: Pick<Turn, 'turn_index' | 'status'>
   page: number
   totalPages: number
   initialEnd: boolean

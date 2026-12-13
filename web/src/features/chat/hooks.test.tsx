@@ -1118,3 +1118,48 @@ it('refreshes channel history on return and rejects local sends', async () => {
   await act(async () => { await result.current.select('123') })
   assert.equal(history, 2)
 })
+
+it('follows new channel pages without replacing unchanged turns, older pages or a new selection', async () => {
+  let pages = 1
+  let delay = false
+  let release!: (response: Response) => void
+  let reads = 0
+  globalThis.fetch = (async url => {
+    const path = new URL(String(url), 'http://localhost')
+    if (path.pathname.endsWith('/turns')) {
+      reads++
+      if (delay) return new Promise<Response>(resolve => { release = resolve })
+      const page = Math.min(Number(path.searchParams.get('page')), pages)
+      return response({ items: [{ ...turn, turn_index: (page - 1) * 5 + 1, status: 'completed' }], page, total_pages: pages })
+    }
+    if (path.pathname.endsWith('/approvals')) return response([])
+    return response({ ...detail, source: 'channel', turn_count: (pages - 1) * 5 + 1 })
+  }) as typeof fetch
+  const { result } = renderHook(() => useChat(onCompleted, onTitle))
+  const refresh = () => result.current.refreshChannel(new AbortController().signal)
+  await act(async () => { await result.current.select('123') })
+  const initial = result.current.turns
+  await act(async () => { assert.equal(await refresh(), false) })
+  assert.equal(result.current.turns, initial)
+  pages = 2
+  await act(async () => { assert.equal(await refresh(), true) })
+  assert.equal(result.current.page, 2)
+  assert.equal(result.current.turns[0].turn_index, 6)
+  assert.equal(result.current.conversation?.turn_count, 6)
+  await act(async () => { await result.current.goToPage(1) })
+  const older = result.current.turns
+  pages = 3
+  await act(async () => { await refresh() })
+  assert.equal(result.current.turns, older)
+  assert.equal(result.current.page, 1)
+  assert.equal(result.current.totalPages, 3)
+  delay = true
+  const pending = refresh()
+  await act(async () => { await result.current.select('') })
+  release(response({ items: [turn], page: 1, total_pages: 1 }))
+  assert.equal(await pending, false)
+  assert.equal(result.current.turns.length, 0)
+  const before = reads
+  assert.equal(await refresh(), false)
+  assert.equal(reads, before)
+})
