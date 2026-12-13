@@ -568,3 +568,26 @@ it('appends a starter to the current draft without submitting or replacing user 
   await waitFor(() => assert.match(input.value, /^保留这段话\n帮我润色/))
   assert.equal(sent, false)
 })
+
+it('shows compaction events in read-only WeChat history without requesting occupancy', async () => {
+  const requests: string[] = []
+  const item = { id: 'wechat-history', title: '微信对话', source: 'channel', turn_count: 1 }
+  mockSavedConversations([item])
+  const fetchMock = globalThis.fetch
+  globalThis.fetch = (async (url, init) => {
+    const { pathname } = new URL(String(url), 'http://localhost')
+    if (pathname.endsWith('/wechat-history')) await new Promise(resolve => setTimeout(resolve, 50))
+    if (pathname.endsWith('/context')) requests.push(pathname)
+    if (pathname.endsWith('/turns')) return response({ page: 1, total_pages: 1, items: [{
+      turn_index: 1, user_content: '继续', started_at: new Date().toISOString(), blocks: [],
+      status: 'completed', compaction_count: 2, channel_delivery: 'confirmed',
+    }] })
+    return fetchMock(url, init)
+  }) as typeof fetch
+  const view = render(<App><ChatProvider><WorkspaceChatPage channelHistory={item.id} /></ChatProvider></App>)
+  await view.findByText(/只读，请在微信中继续对话/)
+  assert.equal(view.getAllByText('已自动压缩上下文 · 2 次').length, 1)
+  assert.equal(view.queryByLabelText(/上下文占用/), null)
+  assert.deepEqual(requests, [])
+  view.unmount()
+})

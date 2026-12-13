@@ -49,6 +49,10 @@
 .mc-row { padding-top: 12px; border-top: 1px solid var(--line); }
 .mc-row span { font-weight: 400; }
 .mc-row small { margin-top: 4px; font-size: 12px; }
+.mc-context { margin-block: 8px 4px; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.mc-context > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.mc-context .ant-progress { display: flex; margin-block: 8px; }
+.mc-context small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; }
 .mc-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
 .mc-thread { background: var(--bg); padding: 18px; border-radius: 13px; }
 .mc-thread small { text-align: center; }

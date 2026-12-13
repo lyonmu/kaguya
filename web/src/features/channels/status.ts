@@ -20,7 +20,7 @@ export const deliveryLabels: Record<string, string> = {
 export const connectionLabels: Record<string, string> = {
   unbound: '未接入', connecting: '连接中', connected: '已连接', paused: '已暂停',
   blocked: '连接受阻', reconnecting: '重连中', session_expired: '授权已失效',
-  reload: '已重载会话', reset: '已开启新会话', ignored: '已忽略不支持的消息',
+  reload: '已恢复默认 Skill', reset: '已开启新会话', ignored: '已忽略不支持的消息',
 }
 
 export const reasons: Record<string, string> = {

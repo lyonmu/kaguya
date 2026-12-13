@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Button, Empty, Modal, Popover, QRCode, Spin, Switch } from 'antd'
+import { Alert, App, Button, Empty, Modal, Popover, Progress, QRCode, Spin, Switch } from 'antd'
 import { ArrowUpRightIcon, ChatsCircleIcon, QrCodeIcon, ShieldCheckIcon, SlidersHorizontalIcon, WechatLogoIcon } from '@phosphor-icons/react'
 import { ModelCascader } from '../providers/ModelCascader'
 import { useModelLabels } from '../providers/useModelLabels'
 import type { ModelLabelOption } from '../providers/types'
 import { SkillPicker } from '../skills/SkillPicker'
-import { fetchTurns } from '../chat/api'
+import { ApiRequestError } from '../../api/errors'
+import { CODES } from '../../api/codes'
+import { fetchConversationContext, fetchTurns } from '../chat/api'
 import { kaguyaAvatar, userAvatar } from '../../assets/avatars'
 import * as api from './api'
 import { connectionLabels, deliveryLabels, finalChannelText, reasons } from './status'
@@ -20,6 +22,38 @@ export function WechatIcon() {
 export function Status({ item }: { item?: api.Binding }) {
   const state = item?.state ?? 'unbound'
   return <span className={`mc-state ${state}`}>{connectionLabels[state] ?? state}</span>
+}
+
+function WechatContext({ id }: { id: string }) {
+  const read = useCallback(async (signal: AbortSignal) => {
+    try {
+      return await fetchConversationContext(id, signal)
+    } catch (error) {
+      // 首轮生成中或尚无成功轮次时，接口还没有可返回的上下文。
+      if (error instanceof ApiRequestError && error.code === CODES.ConversationNotFound) return null
+      throw error
+    }
+  }, [id])
+  const { data, error } = usePolling(read, id)
+  if (error) return <small role="status">上下文占用加载失败，将自动重试</small>
+  if (!id || data === null) return <small>首轮对话完成后显示上下文占用</small>
+  if (!data) return <small>正在加载上下文占用…</small>
+  const { context_tokens: used, context_window: windowSize, effective_window: limit, percent, window_ratio: ratio } = data
+  const known = used != null && limit > 0 && percent != null
+  return <div className="mc-context" aria-label="最近完成轮次的上下文占用" role="group">
+    <div>
+      <span>{used == null ? '模型未返回用量' : `${used.toLocaleString()}${limit > 0 ? ' / ' + limit.toLocaleString() : ''} tokens`}</span>
+      <b>{known ? `已用 ${percent.toFixed(1)}%` : '占用比例未知'}</b>
+    </div>
+    {known && <Progress aria-label="上下文占用" percent={Math.min(percent, 100)} showInfo={false}
+      strokeColor={percent >= 100 ? 'var(--danger)' : percent >= 80 ? 'var(--gold)' : 'var(--accent)'} />}
+    <small>
+      <span>最近完成轮次{data.model_name && ` · ${data.model_name}`}</span>
+      <span>{windowSize > 0 && ratio > 0
+        ? `模型窗口 ${windowSize.toLocaleString()} × 自动压缩阈值 ${Math.round(ratio * 100)}%`
+        : '模型窗口未知'}</span>
+    </small>
+  </div>
 }
 
 function Preview({ id, onHistory }: { id: string; onHistory: (id: string) => void }) {
@@ -169,12 +203,18 @@ export function WechatPanel(props: Props) {
             onChange={value => setDraft({ revision: draft?.revision ?? item.revision, model: value, auto })} />
           <div className="mc-row">接收范围<span>仅本人私聊文本</span></div>
           <div className="mc-row">工具权限<span>完全访问</span></div>
-          <div className="mc-row"><div>当前会话 Skill<small>仅本次会话生效，重新加载后恢复管理设置</small></div>
-            <SkillPicker key={`${id}-${item.revision}`} disabled={!id || busy} conversationId={id} selected={[]} onChange={() => {}} /></div>
-          <div className="mc-row">会话上下文<div className="mc-actions">
-            <Button type="link" disabled={!id || busy || !!item.pending_count} onClick={() => ask('重新加载微信会话？', '保留历史和回复模型，清空本次会话关闭的 Skill。', () => api.changeSession(item, 'reload'))}>重新加载</Button>
-            <Button type="link" disabled={!id || busy || !!item.pending_count} onClick={() => ask('开启新会话？', '保留旧对话供查看。下一条消息从空白上下文开始，Skill 恢复管理设置。', () => api.changeSession(item, 'reset'))}>开启新会话</Button>
-          </div></div>
+          <div className="mc-row">当前会话 Skill
+            <div className="mc-actions">
+              <Button type="link" disabled={!id || busy || !!item.pending_count} onClick={() => ask('恢复默认 Skill？', '本次会话的 Skill 将恢复为管理页设置。对话上下文和回复模型保持不变。', () => api.changeSession(item, 'reload'))}>恢复默认 Skill</Button>
+              <SkillPicker key={`${id}-${item.revision}`} disabled={!id || busy} conversationId={id} selected={[]} onChange={() => {}} />
+            </div>
+          </div>
+          <div>
+            <div className="mc-row">会话上下文
+              <Button type="link" disabled={!id || busy || !!item.pending_count} onClick={() => ask('开启新会话？', '保留旧对话供查看。下一条微信消息从空白上下文开始，Skill 恢复管理设置。', () => api.changeSession(item, 'reset'))}>开启新会话</Button>
+            </div>
+            <WechatContext key={id} id={id} />
+          </div>
           <div className="mc-row"><div>启动时自动连接<small>手动暂停后需主动恢复</small></div>
             <Switch aria-label="启动时自动连接" checked={auto} onChange={value => setDraft({ revision: draft?.revision ?? item.revision, model, auto: value })} /></div>
           {draft && <div className="mc-actions"><Button onClick={() => setDraft(undefined)}>取消</Button><Button type="primary" disabled={unavailable || busy} onClick={save}>保存设置</Button></div>}

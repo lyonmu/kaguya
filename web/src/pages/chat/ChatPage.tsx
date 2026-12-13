@@ -343,7 +343,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
         }} />}
         {!opening && <div className="under">
           <span>Enter 发送 · Shift + Enter 换行</span>
-          <span>上下文<ContextProgress conversationId={chat.id} turnCount={chat.conversation?.turn_count} /></span>
+          {chat.conversation && <span>上下文<ContextProgress conversationId={chat.conversation.id} turnCount={chat.conversation.turn_count} /></span>}
         </div>}
       </div>}
       </div>

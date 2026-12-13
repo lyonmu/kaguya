@@ -137,6 +137,9 @@ export const conversationContextGuard: PayloadGuard<ConversationContext> = value
   for (const field of ['turn_index', 'context_window', 'effective_window'] as const) {
     if (!isOptional(value[field], isNumber)) return guardFailure('上下文用量格式不正确')
   }
+  for (const field of ['context_tokens', 'percent', 'max_window_percent', 'window_ratio'] as const) {
+    if (value[field] != null && !isNumber(value[field])) return guardFailure('上下文用量格式不正确')
+  }
   return guardSuccess(value as unknown as ConversationContext)
 }
 
