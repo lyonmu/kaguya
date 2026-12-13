@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
 	agentruntime "github.com/lyonmu/kaguya/internal/agent/runtime"
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/ent"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamodelsinfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaproviderinfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyasysteminfo"
-	"github.com/lyonmu/kaguya/internal/global"
 	"github.com/lyonmu/kaguya/internal/secret"
 )
 
@@ -55,24 +55,40 @@ func ResolveTaskModel(ctx context.Context, client *ent.Client, conversationID st
 	if provider == nil {
 		return nil, ErrTaskModelNotConfigured
 	}
-	apiKey, err := secret.Decrypt(provider.APIKey)
+	cfg, err := ResolveProviderConfig(provider, model, conversationID)
 	if err != nil {
-		// 不记录密钥材料；任务层会转为 blocked 等待用户修复。
-		global.Logger.Sugar().Warnf("decrypt task model api key failed: conversation_id=%s provider_id=%s err=%v", conversationID, provider.ID, err)
-		return nil, ErrProviderSecret
+		return nil, err
 	}
 	return &TaskModel{
-		Config: agentruntime.ProviderConfig{
-			ProviderID: provider.ID, ModelRecordID: model.ID, ModelName: model.ModelName,
-			Name: provider.ProviderName, Type: provider.ProviderType, Protocol: consts.ProviderProtocol(model.APIProtocol),
-			ReasoningEnabled: model.ReasoningEnabled, ReasoningEffort: model.ReasoningEffort,
-			BaseURL: provider.BaseURL, RequestPath: model.RequestPath, APIKey: apiKey, ModelID: model.ModelID,
-			ConversationID: conversationID,
-		},
+		Config:               cfg,
 		ModelRecordID:        model.ID,
 		ProviderID:           provider.ID,
 		UpstreamModelID:      model.ModelID,
 		TokenContextWindow:   model.TokenContextWindow,
 		TokenMaxOutputTokens: model.TokenMaxOutputTokens,
 	}, nil
+}
+
+// ResolveProviderConfig 统一聊天、测试和后台任务的凭据来源。OAuth 凭据仅在实际出站时读取。
+func ResolveProviderConfig(provider *ent.KaguyaProviderInfo, model *ent.KaguyaModelsInfo, conversationID string) (agentruntime.ProviderConfig, error) {
+	cfg := agentruntime.ProviderConfig{
+		ProviderID: provider.ID, ModelRecordID: model.ID, ModelName: model.ModelName,
+		Name: provider.ProviderName, Type: provider.ProviderType, Protocol: model.APIProtocol,
+		ReasoningEnabled: model.ReasoningEnabled, ReasoningEffort: model.ReasoningEffort,
+		BaseURL: provider.BaseURL, RequestPath: model.RequestPath, ModelID: model.ModelID, ConversationID: conversationID,
+	}
+	if cfg.Type == consts.ProviderTypeChatGPT {
+		manager := localChatGPT.Load()
+		if manager == nil {
+			return cfg, chatgpt.ErrUnavailable
+		}
+		cfg.ChatGPT = manager.Session(provider.ID)
+		return cfg, nil
+	}
+	key, err := secret.Decrypt(provider.APIKey)
+	if err != nil {
+		return cfg, ErrProviderSecret
+	}
+	cfg.APIKey = key
+	return cfg, nil
 }

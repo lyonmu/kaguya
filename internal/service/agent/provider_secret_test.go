@@ -141,7 +141,8 @@ func TestProviderSecretSentinelIsNotOverBroad(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		plain, err := providerAPIKey(row, "1")
+		cfg, err := chatProviderConfig(row, &ent.KaguyaModelsInfo{}, "1")
+		plain := cfg.APIKey
 		if err != nil {
 			t.Fatalf("%s: stored key must decrypt, got %v", name, err)
 		}
@@ -161,7 +162,7 @@ func TestProviderAPIKeyReturnsSentinelOnFailure(t *testing.T) {
 	provider := seedProvider(t, ctx, client, "rotated", "sk-stale-value")
 	rotateSecretKey(t)
 
-	if _, err := providerAPIKey(provider, "42"); !errors.Is(err, ErrProviderSecretUnavailable) {
+	if _, err := chatProviderConfig(provider, &ent.KaguyaModelsInfo{}, "42"); !errors.Is(err, ErrProviderSecretUnavailable) {
 		t.Fatalf("expected ErrProviderSecretUnavailable, got %v", err)
 	}
 }

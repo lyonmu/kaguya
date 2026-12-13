@@ -14,6 +14,7 @@ import (
 	"charm.land/fantasy/providers/anthropic"
 	"charm.land/fantasy/providers/openai"
 
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
 	token "github.com/lyonmu/kaguya/internal/agent/token"
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/global"
@@ -23,6 +24,7 @@ import (
 // ProviderConfig 描述如何通过提供商协议构造底层模型。
 type ProviderConfig struct {
 	// Local accounting metadata; never sent to the provider.
+	ChatGPT        *chatgpt.Session `json:"-"`
 	ProviderID     string
 	ModelRecordID  string
 	ModelName      string
@@ -186,6 +188,12 @@ func buildLanguageModel(ctx context.Context, cfg ProviderConfig) (fantasy.Langua
 		err      error
 	)
 
+	if cfg.Type == consts.ProviderTypeChatGPT {
+		if cfg.ChatGPT == nil || cfg.APIKey != "" || cfg.BaseURL != chatgpt.BaseURL || cfg.RequestPath != "/responses" || cfg.Protocol != consts.ProtocolOpenAIResponses {
+			return nil, chatgpt.ErrAccess
+		}
+		return subscriptionModel(ctx, cfg.ModelID, subscriptionClient{cfg.ChatGPT})
+	}
 	request, err := newProviderRequest(cfg.BaseURL, cfg.RequestPath, cfg.Protocol)
 	if err != nil {
 		return nil, err
@@ -242,7 +250,7 @@ func buildLanguageModel(ctx context.Context, cfg ProviderConfig) (fantasy.Langua
 		return nil, fmt.Errorf("create language model %q: %w", cfg.ModelID, err)
 	}
 	if cfg.Protocol == consts.ProtocolOpenAIResponses {
-		lm = checkedResponses{lm}
+		lm = checkedResponses{LanguageModel: lm}
 	}
 	return lm, nil
 }
@@ -397,4 +405,16 @@ func (a *Agent) record(
 		// Recorder/driver failures may echo sensitive storage arguments.
 		global.Logger.Warn("record agent usage failed", zap.String("reason", "usage_persist_failed"))
 	}
+}
+
+func subscriptionModel(ctx context.Context, id string, c subscriptionClient) (fantasy.LanguageModel, error) {
+	provider, err := openai.New(openai.WithBaseURL(chatgpt.BaseURL+"/"), openai.WithHTTPClient(c), openai.WithUseResponsesAPI(), openai.WithResponsesAPIFunc(func(string) bool { return true }))
+	if err != nil {
+		return nil, err
+	}
+	lm, err := provider.LanguageModel(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return checkedResponses{LanguageModel: lm, subscription: true}, nil
 }

@@ -32,6 +32,17 @@ func reasoningProviderOptions(cfg ProviderConfig) (fantasy.ProviderOptions, erro
 			ReasoningEffort: openai.ReasoningEffortOption(effort),
 		}), nil
 	case consts.ProtocolOpenAIResponses:
+		if cfg.Type == consts.ProviderTypeChatGPT {
+			opts := &openai.ResponsesProviderOptions{Include: []openai.IncludeType{openai.IncludeReasoningEncryptedContent}}
+			if cfg.ReasoningEnabled == consts.IsTrue {
+				effort, err := openAIReasoningEffort(cfg.ReasoningEffort)
+				if err != nil {
+					return nil, err
+				}
+				opts.ReasoningEffort = openai.ReasoningEffortOption(effort)
+			}
+			return openai.NewResponsesProviderOptions(opts), nil
+		}
 		effort := openai.ReasoningEffortNone
 		if cfg.ReasoningEnabled == consts.IsTrue {
 			mapped, err := openAIReasoningEffort(cfg.ReasoningEffort)

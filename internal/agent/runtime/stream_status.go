@@ -16,26 +16,36 @@ import (
 // outcome per HTTP call before allowing Fantasy to dispatch any tools.
 type outcomeKey struct{}
 type responseOutcome struct {
-	completed bool
-	code      string
-	err       error
+	subscription bool
+	completed    bool
+	code         string
+	err          error
 }
 
-type checkedResponses struct{ fantasy.LanguageModel }
+type checkedResponses struct {
+	fantasy.LanguageModel
+	subscription bool
+}
 
 func (m checkedResponses) Stream(ctx context.Context, call fantasy.Call) (fantasy.StreamResponse, error) {
-	status := &responseOutcome{}
+	status := &responseOutcome{subscription: m.subscription}
 	stream, err := m.LanguageModel.Stream(context.WithValue(ctx, outcomeKey{}, status), call)
 	if err != nil {
-		return nil, err
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, status.failure(err)
 	}
 	return func(yield func(fantasy.StreamPart) bool) {
 		for part := range stream {
+			if part.Type == fantasy.StreamPartTypeError && ctx.Err() == nil {
+				part.Error = status.failure(part.Error)
+			}
 			if part.Type == fantasy.StreamPartTypeFinish && (!status.completed || status.err != nil) {
 				if status.err == nil {
 					status.err = errors.New("missing response.completed")
 				}
-				yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeError, Error: status.err})
+				yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeError, Error: status.failure(status.err)})
 				return
 			}
 			if !yield(part) {

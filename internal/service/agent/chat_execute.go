@@ -22,7 +22,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamodelsinfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaproviderinfo"
 	"github.com/lyonmu/kaguya/internal/global"
-	"github.com/lyonmu/kaguya/internal/secret"
+
 	servicesystem "github.com/lyonmu/kaguya/internal/service/system"
 )
 
@@ -101,32 +101,20 @@ func newConversationID(requested string) (string, error) {
 // API 层据此提示重新填写。
 var ErrProviderSecretUnavailable = errors.New("provider API key cannot be decrypted")
 
-// providerAPIKey 解密提供商的 API Key。密文无法解开时统一返回
-// ErrProviderSecretUnavailable，避免前端只看到通用的对话失败。
-func providerAPIKey(provider *ent.KaguyaProviderInfo, conversationID string) (string, error) {
-	apiKey, err := secret.Decrypt(provider.APIKey)
-	if err != nil {
-		global.Logger.Sugar().Errorf("decrypt provider api key failed: conversation_id=%s provider_id=%s err=%v", conversationID, provider.ID, err)
-		return "", ErrProviderSecretUnavailable
+func chatProviderConfig(provider *ent.KaguyaProviderInfo, model *ent.KaguyaModelsInfo, id string) (agentruntime.ProviderConfig, error) {
+	cfg, err := servicesystem.ResolveProviderConfig(provider, model, id)
+	if errors.Is(err, servicesystem.ErrProviderSecret) {
+		return cfg, ErrProviderSecretUnavailable
 	}
-	return apiKey, nil
+	return cfg, err
 }
-
-// buildChatAgent 组装本次请求的 Agent（每次请求新建）。
-// API Key 以密文存储，只在这里解密后交给运行时。
 func buildChatAgent(exec chatExecution) (*agentruntime.Agent, error) {
-	provider := exec.target.provider
-	apiKey, err := providerAPIKey(provider, exec.conversationID)
+	cfg, err := chatProviderConfig(exec.target.provider, exec.target.model, exec.conversationID)
 	if err != nil {
 		return nil, err
 	}
 	return agentruntime.New(
-		agentruntime.WithProvider(agentruntime.ProviderConfig{
-			Name: provider.ProviderName, Type: provider.ProviderType, Protocol: consts.ProviderProtocol(exec.target.model.APIProtocol),
-			ReasoningEnabled: exec.target.model.ReasoningEnabled, ReasoningEffort: exec.target.model.ReasoningEffort,
-			BaseURL: provider.BaseURL, RequestPath: exec.target.model.RequestPath, APIKey: apiKey, ModelID: exec.target.model.ModelID,
-			ConversationID: exec.conversationID,
-		}),
+		agentruntime.WithProvider(cfg),
 		agentruntime.WithSystemPrompt(exec.prompt.system),
 		agentruntime.WithTools(exec.prompt.tools...),
 	)

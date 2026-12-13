@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"charm.land/fantasy"
 	"entgo.io/ent/dialect/sql"
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
 	agentruntime "github.com/lyonmu/kaguya/internal/agent/runtime"
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/db"
@@ -17,7 +19,6 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamodelsinfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaproviderinfo"
 	"github.com/lyonmu/kaguya/internal/global"
-	"github.com/lyonmu/kaguya/internal/secret"
 )
 
 const (
@@ -106,6 +107,16 @@ func (s *SystemSvc) ModelCreate(ctx context.Context, req *dtosystem.SystemModelS
 	if err := validateRequestPath(req.RequestPath); err != nil {
 		return nil, err
 	}
+	target, e := providerQuery(db.EntClient).Where(kaguyaproviderinfo.IDEQ(req.ProviderID)).Only(ctx)
+	if ent.IsNotFound(e) {
+		return nil, ErrProviderNotFound
+	}
+	if e != nil {
+		return nil, e
+	}
+	if err := s.validateSubscription(ctx, target, req); err != nil {
+		return nil, err
+	}
 	tx, err := db.EntClient.Tx(ctx)
 	if err != nil {
 		global.Logger.Sugar().Errorf("start model create transaction failed: err=%v", err)
@@ -157,7 +168,7 @@ func (s *SystemSvc) ModelCreate(ctx context.Context, req *dtosystem.SystemModelS
 }
 
 // ModelTest 用待保存的模型配置组装一次真实调用（只发送 "Hi!"），验证提供商与模型是否可用。
-// 配置不落库，也不计入用量：新增与修改都先用请求中的字段测试。
+// 配置不落库，用量单独记录：新增与修改都先用请求中的字段测试。
 func (s *SystemSvc) ModelTest(ctx context.Context, req *dtosystem.SystemModelSaveReq) (*dtosystem.SystemModelTestResp, error) {
 	if err := validateRequestPath(req.RequestPath); err != nil {
 		return nil, err
@@ -171,10 +182,8 @@ func (s *SystemSvc) ModelTest(ctx context.Context, req *dtosystem.SystemModelSav
 		global.Logger.Sugar().Errorf("query provider before model test failed: provider_id=%s, err=%v", req.ProviderID, err)
 		return nil, err
 	}
-	apiKey, err := secret.Decrypt(provider.APIKey)
-	if err != nil {
-		global.Logger.Sugar().Errorf("decrypt provider api key for model test failed: provider_id=%s, err=%v", provider.ID, err)
-		return nil, ErrProviderSecret
+	if err := s.validateSubscription(ctx, provider, req); err != nil {
+		return nil, err
 	}
 	// 测试不属于任何会话，生成一次性 ID 透传，保持与真实对话一致的请求头。
 	id, err := global.Id.GenID()
@@ -185,16 +194,13 @@ func (s *SystemSvc) ModelTest(ctx context.Context, req *dtosystem.SystemModelSav
 
 	testCtx, cancel := context.WithTimeout(ctx, modelTestTimeout)
 	defer cancel()
-	usageConfig := agentruntime.ProviderConfig{
-		ProviderID: provider.ID,
-		Name:       provider.ProviderName, Type: provider.ProviderType, Protocol: consts.ProviderProtocol(req.APIProtocol),
-		ReasoningEnabled: req.ReasoningEnabled, ReasoningEffort: req.ReasoningEffort,
-		BaseURL: provider.BaseURL, RequestPath: req.RequestPath, APIKey: apiKey, ModelID: req.ModelID,
-		ConversationID: fmt.Sprintf("%d", id),
+	usageConfig, err := ResolveProviderConfig(provider, &ent.KaguyaModelsInfo{APIProtocol: req.APIProtocol, ReasoningEnabled: req.ReasoningEnabled, ReasoningEffort: req.ReasoningEffort, RequestPath: req.RequestPath, ModelID: req.ModelID}, fmt.Sprintf("%d", id))
+	if err != nil {
+		return nil, err
 	}
 	ag, err := agentruntime.New(agentruntime.WithProvider(usageConfig), agentruntime.WithRecorder(NewTaskUsageRecorder(db.EntClient, "model_test", usageConfig)))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s", ErrModelTest, err)
+		return nil, fmt.Errorf("%w: %w", ErrModelTest, err)
 	}
 
 	// 配置错误要尽快反馈：不做重试，一次失败直接返回提供商返回的原因。
@@ -204,7 +210,7 @@ func (s *SystemSvc) ModelTest(ctx context.Context, req *dtosystem.SystemModelSav
 	if err != nil {
 		// 上游错误正文可能回显凭据，只记录本地配置标识。
 		global.Logger.Sugar().Warnf("model test call failed: provider_id=%s, model_id=%s", req.ProviderID, req.ModelID)
-		return nil, fmt.Errorf("%w: %s", ErrModelTest, err)
+		return nil, fmt.Errorf("%w: %w", ErrModelTest, err)
 	}
 	resp := &dtosystem.SystemModelTestResp{DurationMS: time.Since(startedAt).Milliseconds()}
 	if err := testCtx.Err(); err != nil {
@@ -212,7 +218,7 @@ func (s *SystemSvc) ModelTest(ctx context.Context, req *dtosystem.SystemModelSav
 	}
 	text, err := agentruntime.CompletedTaskText(result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s", ErrModelTest, err)
+		return nil, fmt.Errorf("%w: %w", ErrModelTest, err)
 	}
 	resp.Reply = strings.TrimSpace(text)
 	global.Logger.Sugar().Infof("model test succeeded: provider_id=%s, model_id=%s", req.ProviderID, req.ModelID)
@@ -224,6 +230,16 @@ func (s *SystemSvc) ModelUpdate(ctx context.Context, id string, req *dtosystem.S
 	if err := validateRequestPath(req.RequestPath); err != nil {
 		return nil, err
 	}
+	target, e := providerQuery(db.EntClient).Where(kaguyaproviderinfo.IDEQ(req.ProviderID)).Only(ctx)
+	if ent.IsNotFound(e) {
+		return nil, ErrProviderNotFound
+	}
+	if e != nil {
+		return nil, e
+	}
+	if err := s.validateSubscription(ctx, target, req); err != nil {
+		return nil, err
+	}
 	tx, err := db.EntClient.Tx(ctx)
 	if err != nil {
 		global.Logger.Sugar().Errorf("start model update transaction failed: id=%s, err=%v", id, err)
@@ -232,14 +248,12 @@ func (s *SystemSvc) ModelUpdate(ctx context.Context, id string, req *dtosystem.S
 	defer func() { _ = tx.Rollback() }()
 	client := tx.Client()
 
-	modelExists, err := client.KaguyaModelsInfo.Query().Where(kaguyamodelsinfo.IDEQ(id), kaguyamodelsinfo.DeletedAtIsNil()).Exist(ctx)
-	if err != nil {
-		global.Logger.Sugar().Errorf("query model before update failed: id=%s, err=%v", id, err)
-		return nil, err
-	}
-	if !modelExists {
-		global.Logger.Sugar().Warnf("model not found for update: id=%s", id)
+	existing, err := modelQuery(client).Where(kaguyamodelsinfo.IDEQ(id)).Only(ctx)
+	if ent.IsNotFound(err) {
 		return nil, ErrModelNotFound
+	}
+	if err != nil {
+		return nil, err
 	}
 	provider, err := providerQuery(client).Where(kaguyaproviderinfo.IDEQ(req.ProviderID)).Only(ctx)
 	if err != nil {
@@ -249,6 +263,9 @@ func (s *SystemSvc) ModelUpdate(ctx context.Context, id string, req *dtosystem.S
 		}
 		global.Logger.Sugar().Errorf("query provider before updating model failed: provider_id=%s, err=%v", req.ProviderID, err)
 		return nil, err
+	}
+	if existing.ProviderID != req.ProviderID && (provider.ProviderType == consts.ProviderTypeChatGPT || existing.Edges.Provider.ProviderType == consts.ProviderTypeChatGPT) {
+		return nil, chatgpt.ErrAccess
 	}
 	row, err := client.KaguyaModelsInfo.UpdateOneID(id).
 		Where(kaguyamodelsinfo.DeletedAtIsNil()).
@@ -343,4 +360,37 @@ func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelL
 		})
 	}
 	return items, nil
+}
+
+func (s *SystemSvc) validateSubscription(ctx context.Context, p *ent.KaguyaProviderInfo, r *dtosystem.SystemModelSaveReq) error {
+	if p.ProviderType != consts.ProviderTypeChatGPT {
+		return nil
+	}
+	if s.chatgpt == nil {
+		return chatgpt.ErrUnavailable
+	}
+	if p.BaseURL != chatgpt.BaseURL || r.APIProtocol != consts.ProtocolOpenAIResponses || r.RequestPath != "/responses" || r.CapabilityStructuredOutput == consts.IsTrue {
+		return chatgpt.ErrModel
+	}
+	models, err := s.chatgpt.Session(p.ID).Models(ctx, false)
+	if err != nil {
+		return err
+	}
+	for _, m := range models {
+		if m.Slug != r.ModelID {
+			continue
+		}
+		if r.CapabilityVision == consts.IsTrue && !slices.Contains(m.InputModalities, "image") {
+			return chatgpt.ErrModel
+		}
+		if r.ReasoningEnabled != consts.IsTrue {
+			return nil
+		}
+		for _, level := range m.Reasoning {
+			if level.Effort == string(r.ReasoningEffort) {
+				return nil
+			}
+		}
+	}
+	return chatgpt.ErrModel
 }
