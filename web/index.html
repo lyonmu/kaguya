@@ -10,19 +10,19 @@
       content="Kaguya 是一位冷静、理性、可靠且始终保持克制的智能助手。"
     />
     <script>
-      try {
-        const savedMode = localStorage.getItem('kaguya-color-mode')
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.classList.toggle(
-          'dark',
-          savedMode === 'dark' || (savedMode !== 'light' && prefersDark),
-        )
-        document.documentElement.dataset.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-        document.documentElement.style.colorScheme = document.documentElement.dataset.theme
-      } catch (_) {
-        document.documentElement.classList.add('dark')
-        document.documentElement.dataset.theme = 'dark'
-        document.documentElement.style.colorScheme = 'dark'
+      {
+        let preference
+        try {
+          preference = localStorage.getItem('kaguya-color-preference')
+        } catch (_) {
+          // 存储不可用时跟随系统，与 React 初始化一致。
+        }
+        const dark = preference === 'dark' ||
+          (preference !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        const root = document.documentElement
+        root.classList.toggle('dark', dark)
+        root.dataset.theme = dark ? 'dark' : 'light'
+        root.style.colorScheme = root.dataset.theme
       }
     </script>
     <title>Kaguya</title>

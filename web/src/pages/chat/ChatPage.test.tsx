@@ -88,7 +88,7 @@ after(async () => {
 it('keeps the project and unsent draft when returning from preferences', async () => {
   mockSavedConversations([])
   const layout = (page: 'chat' | 'system-info') => (
-    <App><AppLayout colorMode="light" currentPage={page} onPageChange={() => {}} onToggleColorMode={() => {}}
+    <App><AppLayout colorPreference="light" currentPage={page} onPageChange={() => {}} onColorPreferenceChange={() => {}}
       workspace={<ChatPage />}>配置页面</AppLayout></App>
   )
   const view = render(layout('chat'))
@@ -148,8 +148,8 @@ it('hides runtime details, toggles the conversation panel and offers model selec
 it('groups navigation with refresh and keeps it accessible after collapsing the conversation list', async () => {
   globalThis.fetch = (async url => response(String(url).includes('/model/label') ? [] : { items: [], total: 0 })) as typeof fetch
   let page = ''
-  let toggles = 0
-  const view = render(<App><AppLayout colorMode="light" currentPage="chat" onPageChange={value => { page = value }} onToggleColorMode={() => { toggles++ }} workspace={<ChatPage />} /></App>)
+  const themes: string[] = []
+  const view = render(<App><AppLayout colorPreference="light" currentPage="chat" onPageChange={value => { page = value }} onColorPreferenceChange={value => themes.push(value)} workspace={<ChatPage />} /></App>)
   assert.equal(view.container.querySelector('.ant-layout-sider'), null)
   assert.equal(view.queryByLabelText('Console ready'), null)
   assert.equal(view.queryByText('K'), null)
@@ -159,7 +159,11 @@ it('groups navigation with refresh and keeps it accessible after collapsing the 
   fireEvent.click(view.getByLabelText('偏好与配置'))
   assert.equal(page, 'ai-providers')
   fireEvent.click(view.getByLabelText('切换颜色模式'))
-  assert.equal(toggles, 1)
+  const themeMenu = within(await view.findByRole('menu'))
+  assert.equal(themeMenu.getByRole('menuitem', { name: '明亮模式' }).getAttribute('aria-current'), 'true')
+  assert.ok(themeMenu.getByText('跟随系统'))
+  fireEvent.click(themeMenu.getByText('暗黑模式'))
+  assert.deepEqual(themes, ['dark'])
   fireEvent.click(view.getByRole('button', { name: 'Kaguya · 返回对话' }))
   assert.equal(page, 'chat')
   fireEvent.click(view.getByLabelText('收起会话列表'))
@@ -434,7 +438,7 @@ it('shows one dash per message page and synchronizes the selected page', () => {
 
 it('opens AI providers when entering system settings', () => {
   let page = ''
-  const view = render(<AppLayout colorMode="light" currentPage="system-info" onPageChange={value => { page = value }} onToggleColorMode={() => {}} />)
+  const view = render(<AppLayout colorPreference="light" currentPage="system-info" onPageChange={value => { page = value }} onColorPreferenceChange={() => {}} />)
   fireEvent.click(view.getByRole('button', { name: '偏好与配置' }))
   assert.equal(page, 'ai-providers')
 })
@@ -462,7 +466,7 @@ it('runs two conversations through assistant-ui and retains them across system n
   const { useState } = await import('react')
   function Navigation() {
     const [page, setPage] = useState<import('../../components/layout/AppLayout').SystemPage>('chat')
-    return <App><ChatProvider><AppLayout colorMode="light" currentPage={page} onPageChange={setPage} onToggleColorMode={() => {}} workspace={<WorkspaceChatPage />}><div>配置页面</div></AppLayout></ChatProvider></App>
+    return <App><ChatProvider><AppLayout colorPreference="light" currentPage={page} onPageChange={setPage} onColorPreferenceChange={() => {}} workspace={<WorkspaceChatPage />}><div>配置页面</div></AppLayout></ChatProvider></App>
   }
   const view = render(<Navigation />)
   fireEvent.change(view.getByLabelText('对话消息'), { target: { value: 'first task' } })
@@ -614,7 +618,7 @@ it('polls a visible WeChat thread through generation and delivery, then stops in
     return fallback(url, init)
   }) as typeof fetch
   const page = (current: 'chat' | 'system-info') => <App><ChatProvider>
-    <AppLayout colorMode="light" currentPage={current} onPageChange={() => {}} onToggleColorMode={() => {}}
+    <AppLayout colorPreference="light" currentPage={current} onPageChange={() => {}} onColorPreferenceChange={() => {}}
       workspace={<WorkspaceChatPage channelHistory={item.id} />}>配置页面</AppLayout>
   </ChatProvider></App>
   const view = render(page('chat'))

@@ -17,6 +17,7 @@ import { GlassTabs } from '../../components/liquid-glass/glass-tabs'
 import { GlassButton } from '../../components/liquid-glass/glass-button'
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '../../components/liquid-glass/glass-button-group'
 import { KaguyaAvatar } from '../../components/KaguyaAvatar'
+import { colorModeItems } from '../../components/layout/colorModeItems'
 import { CommandBarContext } from '../../components/layout/commandBarContext'
 import { WorkspacePicker } from './WorkspacePicker'
 import { WorkspaceSearch } from './WorkspaceSearch'
@@ -281,7 +282,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
           {activeProjectId && !navigation?.collapsed && <GlassButtonGroupItem aria-label="查看代码与改动" title="查看代码与改动" disabled={chat.streaming || saving || chat.loading}
             onClick={() => setCodeOpen(true)}><CodeIcon /></GlassButtonGroupItem>}
           {activeProjectId && !navigation?.collapsed && <GlassButtonGroupSeparator />}
-          <Dropdown destroyOnHidden key={`${chat.sessionKey}-${navigation?.collapsed}`} trigger={['hover', 'click']} menu={{ items: [
+          <Dropdown destroyOnHidden key={`${chat.sessionKey}-${navigation?.collapsed}`} trigger={['hover', 'click']} menu={{ expandIcon: <CaretRightIcon aria-hidden size={12} />, items: [
             ...(chat.id ? [
               { key: 'new', label: '新建对话', icon: <PlusIcon />, disabled: saving },
               { key: 'reload', label: '重新加载历史', icon: <ArrowClockwiseIcon />, disabled: busy },
@@ -303,7 +304,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
             { key: 'scenery', label: scenery ? '隐藏山水背景' : '显示山水背景' },
             ...(navigation ? [
               { key: 'collapse', label: navigation.collapsed ? '展开快捷操作' : '收起快捷操作' },
-              { key: 'theme', label: '切换颜色模式' }, { key: 'settings', label: '偏好与配置' },
+              { key: 'theme', label: '切换颜色模式', children: colorModeItems(navigation) }, { key: 'settings', label: '偏好与配置' },
             ] : []),
             ...(chat.id ? [{ key: 'delete', label: '删除对话', danger: true, icon: <TrashIcon />, disabled: !chat.conversation || busy }] : []),
           ], onClick: ({ key }) => {
@@ -312,7 +313,6 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
             if (key === 'edit') editProject(project)
             if (key === 'skills') setSkillProject(activeProjectId ?? undefined)
             if (key === 'collapse') navigation?.toggleCollapsed()
-            if (key === 'theme') navigation?.onToggleColorMode()
             if (key === 'settings') navigation?.onSettings()
             if (key === 'favorite') void update({ favorite: !chat.conversation?.favorite })
             if (key === 'code') setCodeOpen(true)

@@ -169,7 +169,7 @@ it('shows a config loading error instead of an editable empty form', async () =>
 
 it('toggles the system sidebar and exposes system config and usage in mobile navigation', async () => {
   let next = ''
-  const view = render(<AppLayout colorMode="light" currentPage="ai-providers" onPageChange={value => { next = value }} onToggleColorMode={() => {}} />)
+  const view = render(<AppLayout colorPreference="light" currentPage="ai-providers" onPageChange={value => { next = value }} onColorPreferenceChange={() => {}} />)
   fireEvent.click(view.getByLabelText('收起系统菜单'))
   assert.equal(view.getByLabelText('展开系统菜单').getAttribute('aria-expanded'), 'false')
   fireEvent.click(view.getByLabelText('展开系统菜单'))
@@ -253,15 +253,16 @@ it('ignores a status poll started before saving a newer instruction configuratio
   }
 })
 
-it('keeps settings destinations and return navigation accessible with a folded sidebar', () => {
+it('keeps settings destinations and return navigation accessible with a folded sidebar', async () => {
   const visited: string[] = []
-  const view = render(<AppLayout colorMode="dark" currentPage="system-info" onPageChange={page => visited.push(page)} onToggleColorMode={() => visited.push('theme')} />)
+  const view = render(<AppLayout colorPreference="dark" currentPage="system-info" onPageChange={page => visited.push(page)} onColorPreferenceChange={mode => visited.push(mode)} />)
   fireEvent.click(view.getByLabelText('收起系统菜单'))
   assert.equal(view.getByRole('button', { name: '系统配置' }).getAttribute('aria-current'), 'page')
   for (const name of ['AI 配置', '用量分析', '切换颜色模式', '对话管理']) {
     fireEvent.click(view.getByRole('button', { name }))
+    if (name === '切换颜色模式') fireEvent.click(await view.findByText('跟随系统'))
   }
-  assert.deepEqual(visited, ['ai-providers', 'token-usage', 'theme', 'chat'])
+  assert.deepEqual(visited, ['ai-providers', 'token-usage', 'system', 'chat'])
 })
 
 it('saves desktop wake modes and preserves the battery choice when disabled', async () => {

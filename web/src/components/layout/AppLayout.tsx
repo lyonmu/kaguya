@@ -1,9 +1,10 @@
 import { Activity, useEffect, useState, type ReactNode, type PropsWithChildren } from 'react'
-import { ArrowLeftIcon, ChatsCircleIcon, MoonIcon, SunIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, ChatsCircleIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
 import { Button, Drawer, Menu } from 'antd'
 import { fetchSystemInfo } from '../../features/system-info/api'
 import { MEMORY_ENABLED } from '../../app/features'
-import type { ColorMode } from '../../app/colorMode'
+import { ColorModeMenu } from './CommandBar'
+import type { ColorModeMenuProps } from './colorModeItems'
 import { GlassButton } from '../liquid-glass/glass-button'
 import '../../styles/moon.css'
 import './preferences.css'
@@ -19,16 +20,13 @@ const configurationMenu = (channels: boolean) => [
 
 export type SystemPage = 'chat' | 'message-channels' | 'ai-providers' | 'system-info' | 'token-usage' | 'memory'
 
-interface AppLayoutProps extends PropsWithChildren {
+interface AppLayoutProps extends PropsWithChildren, ColorModeMenuProps {
   workspace?: ReactNode
-  colorMode: ColorMode
   currentPage: SystemPage
   onPageChange: (page: SystemPage) => void
-  onToggleColorMode: () => void
 }
 
-export function AppLayout({ workspace, children, colorMode, currentPage, onPageChange, onToggleColorMode }: AppLayoutProps) {
-  const isDark = colorMode === 'dark'
+export function AppLayout({ workspace, children, colorPreference, currentPage, onPageChange, onColorPreferenceChange }: AppLayoutProps) {
   const isChat = currentPage === 'chat'
   const [channels, setChannels] = useState(false)
   useEffect(() => {
@@ -50,11 +48,11 @@ export function AppLayout({ workspace, children, colorMode, currentPage, onPageC
   }
 
   return <CommandBarContext.Provider value={{
-    isDark, isChat, collapsed: actionsCollapsed,
+    isChat, collapsed: actionsCollapsed,
     toggleCollapsed: () => setActionsCollapsed(value => !value),
     onChat: () => { setMobileMenuOpen(false); onPageChange('chat') },
     onSettings: () => onPageChange('ai-providers'),
-    onToggleColorMode,
+    colorPreference, onColorPreferenceChange,
   }}>
     <div className="moon-layout">
       {/* 切换偏好设置时保留当前工作区，但暂停隐藏页面的监听和快捷键。 */}
@@ -66,9 +64,7 @@ export function AppLayout({ workspace, children, colorMode, currentPage, onPageC
               aria-label="对话管理" title="返回对话" onClick={() => onPageChange('chat')}><span className="back-label">返回对话</span></GlassButton>
             <Button type="text" className="mobile-menu" aria-label="打开系统菜单" aria-expanded={mobileMenuOpen}
               icon={<ListIcon />} onClick={() => setMobileMenuOpen(true)} />
-            <GlassButton material="tinted" className="w-10 px-0! bg-[var(--soft)] text-[var(--fg)]"
-              aria-label="切换颜色模式" title={isDark ? '切换到亮色模式' : '切换到暗色模式'}
-              icon={isDark ? <SunIcon /> : <MoonIcon />} onClick={onToggleColorMode} />
+            <ColorModeMenu colorPreference={colorPreference} onColorPreferenceChange={onColorPreferenceChange} />
           </div>
           <div className="preferences-heading">
             <button onClick={() => onPageChange('ai-providers')}>偏好与配置</button>

@@ -152,10 +152,14 @@ func startupPage(title, detail string) string {
 :root { color-scheme: dark light; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  background: #0b0d10; color: #e6e6e6; }
+  background: #f6f7fb; color: #252a39; }
 main { max-width: 32rem; padding: 2rem; text-align: center; }
 h1 { font-size: 1.1rem; font-weight: 600; margin: 0 0 0.75rem; }
-p { margin: 0; font-size: 0.85rem; line-height: 1.6; color: #9aa0a6; white-space: pre-wrap; word-break: break-word; }
+p { margin: 0; font-size: 0.85rem; line-height: 1.6; color: #566079; white-space: pre-wrap; word-break: break-word; }
+@media (prefers-color-scheme: dark) {
+  body { background: #181b23; color: #edf0f9; }
+  p { color: #b1bcd5; }
+}
 </style>
 </head>
 <body><main><h1>` + html.EscapeString(title) + `</h1><p>` + html.EscapeString(detail) + `</p></main></body>

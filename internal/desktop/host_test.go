@@ -95,6 +95,12 @@ func TestNativeEndpointResponsesAreNotCached(t *testing.T) {
 	}
 }
 
+func TestStartupPageFollowsSystemAppearance(t *testing.T) {
+	if !strings.Contains(startupPage("启动", ""), "@media (prefers-color-scheme: dark)") {
+		t.Fatal("startup page does not respond to the system appearance")
+	}
+}
+
 func TestStartupPageEscapesErrorDetail(t *testing.T) {
 	page := startupPage("启动失败", `<script>alert(1)</script>`)
 	if strings.Contains(page, "<script>") {

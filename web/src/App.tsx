@@ -18,7 +18,7 @@ const SystemInfoPage = lazy(() => import('./pages/system/SystemInfoPage').then(m
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage').then(module => ({ default: module.MemoryPage })))
 
 function App() {
-  const { colorMode, toggleColorMode } = useColorMode()
+  const { colorMode, colorPreference, setColorPreference } = useColorMode()
   const [currentPage, setCurrentPage] = useState<SystemPage>('chat')
   const [channelHistory, setChannelHistory] = useState<string>()
   const theme = useMemo(() => createKaguyaTheme(colorMode), [colorMode])
@@ -29,10 +29,10 @@ function App() {
         <ChatProvider>
           <AppLayout
             workspace={<ChatPage channelHistory={channelHistory} onOpened={() => setChannelHistory(undefined)} />}
-            colorMode={colorMode}
+            colorPreference={colorPreference}
             currentPage={currentPage}
             onPageChange={setCurrentPage}
-            onToggleColorMode={toggleColorMode}
+            onColorPreferenceChange={setColorPreference}
           >
             <Suspense fallback={<div className="grid h-full place-items-center"><Spin /></div>}>
               {currentPage === 'token-usage' ? (
