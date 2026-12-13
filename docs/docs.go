@@ -4570,6 +4570,10 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "compaction_count": {
+                    "description": "仅成功结束帧携带本轮自动压缩次数",
+                    "type": "integer"
+                },
                 "created": {
                     "description": "创建时间时间戳",
                     "type": "integer"
@@ -4978,6 +4982,10 @@ const docTemplate = `{
                 },
                 "channel_delivery": {
                     "type": "string"
+                },
+                "compaction_count": {
+                    "description": "本轮成功保存的自动压缩次数",
+                    "type": "integer"
                 },
                 "duration_ms": {
                     "type": "integer"

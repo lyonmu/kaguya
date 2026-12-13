@@ -65,6 +65,7 @@ func doneFrame(exec chatExecution, outcome *chatOutcome) *dtochat.ChatResp {
 	return &dtochat.ChatResp{
 		Chat:             dtochat.Chat{ID: exec.conversationID, Flag: dtochat.ChatFlagDone},
 		ReferenceSummary: outcome.referenceAudit(),
+		CompactionCount:  outcome.compactor.count,
 		FinishReason:     outcome.finishReason,
 		APIProtocol:      consts.ProviderProtocol(model.APIProtocol),
 		Usage: dtochat.Usage{

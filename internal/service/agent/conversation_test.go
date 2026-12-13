@@ -349,6 +349,19 @@ func TestLoadConversationUsesLatestSnapshot(t *testing.T) {
 	if err := saveCompletedTurn(ctx, fifth); err != nil {
 		t.Fatal(err)
 	}
+	page, err := (&AgentSvc{}).ConversationTurns(ctx, "snapshot", &dtochat.TurnPageReq{Limit: 5, Compact: true})
+	if err != nil || len(page.Items) != 5 {
+		t.Fatalf("load compact history: %v", err)
+	}
+	for i, count := range []int{0, 1, 0, 1, 0} {
+		if page.Items[i].CompactionCount != count {
+			t.Fatalf("turn %d: expected %d compactions, got %d", i+1, count, page.Items[i].CompactionCount)
+		}
+	}
+	frame := doneFrame(chatExecution{target: fingerprintExecution().target}, &chatOutcome{compactor: &contextCompactor{count: 2}})
+	if frame.CompactionCount != 2 {
+		t.Fatalf("done compactions = %d", frame.CompactionCount)
+	}
 	history, version, err := loadConversation(ctx, "snapshot")
 	if err != nil || version != 5 {
 		t.Fatalf("version=%d err=%v", version, err)

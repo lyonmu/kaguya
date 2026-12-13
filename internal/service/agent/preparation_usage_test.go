@@ -162,7 +162,7 @@ func TestCompactionUsageCountsCacheCreation(t *testing.T) {
 	if err != nil || page.Items[0].Usage.CacheCreationTokens != 77 {
 		t.Fatalf("history cache write missing: %v", err)
 	}
-	frame := doneFrame(chatExecution{target: fingerprintExecution().target}, &chatOutcome{usage: usage})
+	frame := doneFrame(chatExecution{target: fingerprintExecution().target}, &chatOutcome{usage: usage, compactor: c})
 	if frame.Usage.CacheCreationTokens != 77 || frame.Usage.TotalTokens != 462 {
 		t.Fatal("done usage fields incomplete")
 	}

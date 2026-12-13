@@ -135,6 +135,7 @@ type SkillSelection struct {
 }
 
 type StoredTurn struct {
+	CompactionCount  int                       `json:"compaction_count,omitempty"` // 本轮成功保存的自动压缩次数
 	ChannelDelivery  string                    `json:"channel_delivery,omitempty"`
 	SkillSelections  []SkillSelection          `json:"skill_selections,omitempty"`
 	PreparationUsage *TurnPreparationUsage     `json:"preparation_usage,omitempty"`
