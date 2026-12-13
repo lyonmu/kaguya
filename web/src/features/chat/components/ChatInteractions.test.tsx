@@ -153,6 +153,26 @@ it('uses Ant Design X Mermaid after streaming and recovers from invalid source',
   }
 })
 
+it('leaves IME confirmation to the input method and sends only on the next plain Enter', async () => {
+  globalThis.fetch = (async () => Response.json({ code: 100000, data: [] })) as typeof fetch
+  const sent: string[] = []
+  function Draft() {
+    const [value, setValue] = useState('')
+    return <AssistantThread turns={[]} streaming={false} disabled={false} onSend={async text => { sent.push(text) }} onStop={() => {}}><Composer value={value} onChange={setValue} references={[]} onReferencesChange={() => {}} modelId="" onModelChange={() => {}} permissionMode="full_access" onPermissionChange={() => {}} streaming={false} disabled={false} /></AssistantThread>
+  }
+  const view = render(<Draft />)
+  const textarea = view.getByLabelText('对话消息') as HTMLTextAreaElement
+  fireEvent.change(textarea, { target: { value: '你好' } })
+  assert.equal(fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 13, isComposing: true }), true)
+  // WebKit may dispatch the confirming keydown after compositionend.
+  const allowed = fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 229, isComposing: false })
+  assert.deepEqual(sent, [])
+  assert.equal(allowed, true)
+  assert.equal(textarea.value, '你好')
+  await act(async () => { fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 13 }) })
+  assert.deepEqual(sent, ['你好'])
+})
+
 it('embeds selected project files inline and removes references when their tokens are deleted', async () => {
   const searches: string[] = []
   globalThis.fetch = (async url => {
@@ -173,6 +193,8 @@ it('embeds selected project files inline and removes references when their token
   const textarea = view.getByLabelText('对话消息') as HTMLTextAreaElement
   fireEvent.change(textarea, { target: { value: '看看 @', selectionStart: 4 } })
   await waitFor(() => assert.equal(view.getAllByRole('option').length, 2))
+  fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 229, isComposing: false })
+  assert.equal(textarea.value, '看看 @')
   // Browsers scroll the highlighted option; happy-dom has no layout implementation.
   view.getAllByRole('option').forEach(option => { option.scrollIntoView = () => {} })
   fireEvent.keyDown(textarea, { key: 'ArrowDown' })

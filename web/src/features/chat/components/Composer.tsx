@@ -132,7 +132,8 @@ export function Composer({ projectId, conversationId, placeholder, modelId, onMo
             submitMode="none"
             cancelOnEscape={false}
             onKeyDown={event => {
-              if (event.nativeEvent.isComposing) return
+              // WebKit 可能先触发 compositionend，确认上屏的按键仍标记为 229。
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
               if (mention) {
                 if (event.key === 'Escape') { event.preventDefault(); setDismissed(true); return }
                 if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && choices) {
@@ -145,7 +146,7 @@ export function Composer({ projectId, conversationId, placeholder, modelId, onMo
                 if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (selectedIndex === candidates.length && nextCursor) loadMore(); else if (candidates[selectedIndex]) chooseReference(candidates[selectedIndex]); return }
               }
               if (disabled || streaming) return
-              if (event.key === 'Enter'  && !event.shiftKey && !event.nativeEvent.isComposing) {
+              if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
                 runtime.composer.send()
               }
