@@ -36,10 +36,17 @@ func (m idleStreamModel) Stream(ctx context.Context, call fantasy.Call) (fantasy
 		defer cancel()
 		timer := time.AfterFunc(m.timeout, cancel)
 		defer timer.Stop()
-		stream(func(part fantasy.StreamPart) bool {
+		for part := range stream {
+			if idleCtx.Err() != nil && ctx.Err() == nil {
+				// The SDK may surface our timeout as a cancellation. Emit only
+				// the retryable idle error below, never two terminal events.
+				break
+			}
 			timer.Reset(m.timeout)
-			return yield(part)
-		})
+			if !yield(part) {
+				return
+			}
+		}
 		// 只有父 context 仍有效时才把取消归因于空闲超时；客户端取消或上层
 		// 主动停止不应伪装成提供商错误。
 		if idleCtx.Err() != nil && ctx.Err() == nil {

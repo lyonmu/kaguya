@@ -93,3 +93,16 @@ func TestIdleStreamTimeoutIgnoresParentCancellation(t *testing.T) {
 		t.Fatalf("parts=%+v", parts)
 	}
 }
+
+func TestIdleResponsesHasOneTerminalError(t *testing.T) {
+	model := withIdleStreamTimeout(checkedResponses{LanguageModel: idleTestModel{parts: 2, interval: time.Second}}, 20*time.Millisecond)
+	stream, err := model.Stream(t.Context(), fantasy.Call{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := collectParts(stream)
+	var timeout *fantasy.ProviderError
+	if len(parts) != 2 || !errors.As(parts[1].Error, &timeout) || !timeout.IsRetryable() {
+		t.Fatalf("expected one idle error, got %+v", parts)
+	}
+}

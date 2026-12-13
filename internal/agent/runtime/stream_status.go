@@ -38,21 +38,41 @@ func (m checkedResponses) Stream(ctx context.Context, call fantasy.Call) (fantas
 	}
 	return func(yield func(fantasy.StreamPart) bool) {
 		for part := range stream {
-			if part.Type == fantasy.StreamPartTypeError && ctx.Err() == nil {
-				part.Error = status.failure(part.Error)
-			}
-			if part.Type == fantasy.StreamPartTypeFinish && (!status.completed || status.err != nil) {
-				if status.err == nil {
-					status.err = errors.New("missing response.completed")
+			switch part.Type {
+			case fantasy.StreamPartTypeError:
+				if ctx.Err() != nil {
+					part.Error = ctx.Err()
+				} else {
+					part.Error = status.failure(part.Error)
 				}
-				yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeError, Error: status.failure(status.err)})
+				yield(part)
+				return
+			case fantasy.StreamPartTypeFinish:
+				if status.completed && status.err == nil && ctx.Err() == nil {
+					yield(part)
+					return
+				}
+				status.rejectFinish(ctx, yield)
 				return
 			}
 			if !yield(part) {
 				return
 			}
 		}
+		// A stream may end without the SDK producing a finish part.
+		status.rejectFinish(ctx, yield)
 	}, nil
+}
+
+func (o *responseOutcome) rejectFinish(ctx context.Context, yield func(fantasy.StreamPart) bool) {
+	err := ctx.Err()
+	if err == nil {
+		if o.err == nil {
+			o.err = errors.New("incomplete Responses stream")
+		}
+		err = o.failure(o.err)
+	}
+	yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeError, Error: err})
 }
 
 func checkStreamResponse(req *http.Request, resp *http.Response, err error) (*http.Response, error) {
@@ -102,6 +122,7 @@ func (r *observedStream) consume() {
 	var event struct {
 		Type     string
 		Code     string
+		Error    struct{ Code string }
 		Response struct {
 			Status string
 			Error  struct{ Code string }
@@ -115,9 +136,6 @@ func (r *observedStream) consume() {
 		r.status.completed = event.Response.Status == "" || event.Response.Status == "completed"
 	case "response.incomplete", "response.failed", "error":
 		r.status.err = errors.New("unsuccessful Responses stream: " + event.Type)
-		r.status.code = event.Response.Error.Code
-		if r.status.code == "" {
-			r.status.code = event.Code
-		}
+		r.status.code = firstNonEmpty(event.Response.Error.Code, event.Error.Code, event.Code)
 	}
 }
