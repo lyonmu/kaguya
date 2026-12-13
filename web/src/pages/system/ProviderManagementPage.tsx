@@ -46,6 +46,7 @@ import {
   updateModel,
   updateProvider,
 } from '../../features/providers/api'
+import { ChatGPTAccount, ChatGPTLogin, type SubscriptionModel } from '../../features/providers/ChatGPTConnection'
 import { invalidateModelLabels } from '../../features/providers/useModelLabels'
 import type {
   AIModel,
@@ -61,6 +62,11 @@ import {
   DEFAULT_PROVIDER_QUERY,
   useProviders,
 } from '../../features/providers/useProviders'
+
+const effortOptions = (['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const)
+  .map(value => ({ value, label: value === 'xhigh' ? 'XHigh' : value[0].toUpperCase() + value.slice(1) }))
+const availableEfforts = (model?: SubscriptionModel) =>
+  effortOptions.filter(option => model?.supported_reasoning_levels?.some(level => level.effort === option.value))
 
 const protocolOptions = [
   { label: 'Chat · /chat/completions', value: 'openai-chat' },
@@ -98,6 +104,7 @@ const modelTestKey = (values: Partial<ModelPayload>) =>
     values.model_id ?? '',
     values.api_protocol ?? '',
     values.request_path ?? '',
+    values.reasoning_enabled, values.reasoning_effort,
   ])
 
 interface FilterValues {
@@ -112,6 +119,9 @@ export function ProviderManagementPage() {
   const { data, error, loading, query, reload, setQuery } = useProviders()
   const [providerModalOpen, setProviderModalOpen] = useState(false)
   const [editingProvider, setEditingProvider] = useState<AIProvider>()
+  const [connecting, setConnecting] = useState(false)
+  const providerName = Form.useWatch<string>('provider_name', providerForm)
+  const [subscriptionModels, setSubscriptionModels] = useState<SubscriptionModel[]>([])
   const [providerSaving, setProviderSaving] = useState(false)
   const [modelModalOpen, setModelModalOpen] = useState(false)
   const [editingModel, setEditingModel] = useState<AIModel>()
@@ -139,6 +149,10 @@ export function ProviderManagementPage() {
     [data.items, selectedProviderID],
   )
 
+  const subscription = selectedProvider?.provider_type === 'chatgpt'
+  const planModel = subscriptionModels.find(m => m.slug === watchedModel?.model_id)
+  const efforts = subscription ? availableEfforts(planModel) : effortOptions
+
   useEffect(() => {
     const controller = new AbortController()
     fetchProviderLabels(controller.signal)
@@ -148,7 +162,7 @@ export function ProviderManagementPage() {
   }, [data.items])
 
   useEffect(() => {
-    if (!selectedProviderID) return
+    if (!selectedProviderID || subscription) return
     const controller = new AbortController()
     // 目录是全量同步的模型列表，输入关键词后由服务端检索，不在前端全量拉取。
     const timer = window.setTimeout(() => {
@@ -159,11 +173,11 @@ export function ProviderManagementPage() {
         .finally(() => { if (!controller.signal.aborted) setCatalogLoading(false) })
     }, 250)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [selectedProviderID, catalogKeyword])
+  }, [selectedProviderID, catalogKeyword, subscription])
 
   // 新增提供商时按目录搜索预填名称与 BaseURL，编辑已有提供商不重新拉取。
   useEffect(() => {
-    if (!providerModalOpen || editingProvider) return
+    if (!providerModalOpen || editingProvider || connecting) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       setProviderCatalogLoading(true)
@@ -173,15 +187,16 @@ export function ProviderManagementPage() {
         .finally(() => { if (!controller.signal.aborted) setProviderCatalogLoading(false) })
     }, 250)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [providerModalOpen, editingProvider, providerCatalogKeyword])
+  }, [providerModalOpen, editingProvider, providerCatalogKeyword, connecting])
 
-  const showCreateProvider = () => {
+  const showCreateProvider = (chatgpt = false) => {
+    setConnecting(chatgpt)
     setEditingProvider(undefined)
     // 重新打开时清空上一次的目录检索词，避免选项列表与空输入框不一致。
     setProviderCatalogKeyword('')
     providerForm.setFieldsValue({
       catalog_provider_id: undefined,
-      provider_name: '',
+      provider_name: chatgpt ? 'ChatGPT' : '',
       provider_type: 'normal',
       api_key: '',
       base_url: '',
@@ -190,6 +205,7 @@ export function ProviderManagementPage() {
   }
 
   const showEditProvider = (provider: AIProvider) => {
+    setConnecting(false)
     setEditingProvider(provider)
     providerForm.setFieldsValue({
       catalog_provider_id: undefined,
@@ -213,7 +229,9 @@ export function ProviderManagementPage() {
       const { catalog_provider_id: _, ...values } = await providerForm.validateFields()
       setProviderSaving(true)
       if (editingProvider) {
-        await updateProvider(editingProvider.id, values)
+        await updateProvider(editingProvider.id, editingProvider.provider_type === 'chatgpt'
+          ? { ...values, provider_type: 'chatgpt', base_url: editingProvider.base_url, api_key: '' }
+          : values)
         message.success('提供商已更新')
       } else {
         await createProvider(values)
@@ -266,15 +284,15 @@ export function ProviderManagementPage() {
       catalog_model_id: undefined,
       model_name: "",
       model_id: "",
-      api_protocol: 'openai-chat',
-      request_path: protocolDefaultPath['openai-chat'],
+      api_protocol: subscription ? 'openai-response' : 'openai-chat',
+      request_path: protocolDefaultPath[subscription ? 'openai-response' : 'openai-chat'],
       reasoning_enabled: 1,
       reasoning_effort: "medium",
       token_context_window: 0,
       token_max_output_tokens: 0,
       capability_tool_use: 1,
-      capability_vision: 1,
-      capability_structured_output: 1,
+      capability_vision: subscription ? 2 : 1,
+      capability_structured_output: subscription ? 2 : 1,
     });
     setModelModalOpen(true)
   }
@@ -338,6 +356,20 @@ export function ProviderManagementPage() {
     }
   }
 
+  const selectPlanModel = (slug: string) => {
+    const model = subscriptionModels.find(m => m.slug === slug)
+    if (!model) return
+    const choices = availableEfforts(model)
+    setTestedModelKey(undefined)
+    modelForm.setFieldsValue({
+      model_name: model.display_name || slug,
+      reasoning_enabled: choices.length ? 1 : 2,
+      reasoning_effort: choices.find(c => c.value === 'medium')?.value ?? choices[0]?.value ?? 'medium',
+      token_context_window: model.context_window ?? 0,
+      capability_vision: model.input_modalities?.includes('image') ? 1 : 2,
+    })
+  }
+
   const selectCatalogModel = (id: string) => {
     const item = modelCatalog.find(model => model.id === id)
     if (!item) return
@@ -391,7 +423,7 @@ export function ProviderManagementPage() {
     },
     {
       title: '类型', dataIndex: 'provider_type', key: 'provider_type', width: 86,
-      render: (value: string) => <Tag>{value === 'opencode-go' ? 'OpenCode Go' : '标准'}</Tag>,
+      render: (value: string) => <Tag>{value === 'chatgpt' ? 'ChatGPT' : value === 'opencode-go' ? 'OpenCode Go' : '标准'}</Tag>,
     },
     {
       title: '模型协议',
@@ -431,7 +463,9 @@ export function ProviderManagementPage() {
       key: 'api_key',
       width: 132,
       render: (value: string, record: AIProvider) =>
-        record.api_key_set ? (
+        record.provider_type === 'chatgpt' ? (
+          <Button type="link" size="small" onClick={() => setSelectedProviderID(record.id)}>套餐账户</Button>
+        ) : record.api_key_set ? (
           <Space size={2}>
             {/* 后端只返回掩码，明文需要显式查看。 */}
             <span className="font-mono text-[12px] text-k-text-muted">{value}</span>
@@ -508,7 +542,11 @@ export function ProviderManagementPage() {
       dataIndex: 'model_id',
       key: 'model_id',
       width: 180,
-      render: (value: string) => <Typography.Text copyable>{value}</Typography.Text>,
+      render: (value: string) => <>
+        <Typography.Text copyable>{value}</Typography.Text>
+        {subscription && subscriptionModels.length > 0 && !subscriptionModels.some(m => m.slug === value) &&
+          <Tag color="warning">当前不可用，请更换</Tag>}
+      </>,
     },
     {
       title: '协议',
@@ -577,7 +615,8 @@ export function ProviderManagementPage() {
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} loading={loading} onClick={reload}>刷新</Button>
-          <GlassPrimaryButton icon={<PlusIcon aria-hidden />} onClick={showCreateProvider}>新增提供商</GlassPrimaryButton>
+          {data.chatgpt_available && <Button onClick={() => showCreateProvider(true)}>连接 ChatGPT</Button>}
+          <GlassPrimaryButton icon={<PlusIcon aria-hidden />} onClick={() => showCreateProvider()}>新增提供商</GlassPrimaryButton>
         </Space>
       </div>
 
@@ -643,15 +682,16 @@ export function ProviderManagementPage() {
 
       <Modal
         confirmLoading={providerSaving}
+        footer={connecting ? null : undefined}
         destroyOnHidden
         okText={editingProvider ? '保存' : '创建'}
         onCancel={() => setProviderModalOpen(false)}
         onOk={saveProvider}
         open={providerModalOpen}
-        title={editingProvider ? '编辑 AI 提供商' : '新增 AI 提供商'}
+        title={connecting ? '连接 ChatGPT' : editingProvider ? '编辑 AI 提供商' : '新增 AI 提供商'}
       >
         <Form className="pt-3" form={providerForm} layout="vertical" requiredMark={false}>
-          {!editingProvider ? <Form.Item label="从已同步目录选择" name="catalog_provider_id" tooltip="来自 models.dev 提供商目录；选择后自动填充名称与 Base URL，仍可手动修改。">
+          {!editingProvider && !connecting ? <Form.Item label="从已同步目录选择" name="catalog_provider_id" tooltip="来自 models.dev 提供商目录；选择后自动填充名称与 Base URL，仍可手动修改。">
             <Select
               allowClear
               filterOption={false}
@@ -666,15 +706,26 @@ export function ProviderManagementPage() {
           <Form.Item label="提供商名称" name="provider_name" rules={[{ required: true, message: '请输入提供商名称' }]}>
             <Input maxLength={100} placeholder="例如 OpenAI" prefix={<ApiOutlined />} />
           </Form.Item>
-          <Form.Item label="提供商类型" name="provider_type" rules={[{ required: true }]} tooltip="OpenCode Go 会在请求头 x-opencode-session 中传入会话 ID。">
-            <Select options={[{ label: '标准（normal）', value: 'normal' }, { label: 'OpenCode Go', value: 'opencode-go' }]} />
-          </Form.Item>
-          <Form.Item label="Base URL" name="base_url" rules={[{ required: true, message: '请输入 Base URL' }, { type: 'url', message: '请输入有效的 URL' }, { pattern: /^https?:\/\//, message: '仅支持 HTTP(S) URL' }]} tooltip="提供商地址，请求时与模型的请求路径拼接；例如 https://api.deepseek.com。">
-            <Input placeholder="例如 https://api.deepseek.com" />
-          </Form.Item>
-          <Form.Item label="API Key" name="api_key" tooltip={editingProvider ? '留空表示保留已存储的密钥；填写则覆盖。' : undefined}>
-            <Input.Password autoComplete="new-password" placeholder={editingProvider ? '留空则不修改已存储的密钥' : '请输入 API Key'} />
-          </Form.Item>
+          {connecting ? <>
+            <p>在浏览器中登录并授权使用 ChatGPT 套餐。模型测试、聊天、标题、压缩和自动任务均可能消耗额度。</p>
+            {providerModalOpen && <ChatGPTLogin name={providerName} onSuccess={id => {
+              setProviderModalOpen(false)
+              filterForm.resetFields()
+              setQuery({ ...DEFAULT_PROVIDER_QUERY })
+              reload()
+              setSelectedProviderID(id)
+            }} />}
+          </> : editingProvider?.provider_type !== 'chatgpt' && <>
+            <Form.Item label="提供商类型" name="provider_type" rules={[{ required: true }]} tooltip="OpenCode Go 会在请求头 x-opencode-session 中传入会话 ID。">
+              <Select options={[{ label: '标准（normal）', value: 'normal' }, { label: 'OpenCode Go', value: 'opencode-go' }]} />
+            </Form.Item>
+            <Form.Item label="Base URL" name="base_url" rules={[{ required: true, message: '请输入 Base URL' }, { type: 'url', message: '请输入有效的 URL' }, { pattern: /^https?:\/\//, message: '仅支持 HTTP(S) URL' }]} tooltip="提供商地址，请求时与模型的请求路径拼接；例如 https://api.deepseek.com。">
+              <Input placeholder="例如 https://api.deepseek.com" />
+            </Form.Item>
+            <Form.Item label="API Key" name="api_key" tooltip={editingProvider ? '留空表示保留已存储的密钥；填写则覆盖。' : undefined}>
+              <Input.Password autoComplete="new-password" placeholder={editingProvider ? '留空则不修改已存储的密钥' : '请输入 API Key'} />
+            </Form.Item>
+          </>}
         </Form>
       </Modal>
 
@@ -698,12 +749,15 @@ export function ProviderManagementPage() {
 
       <Drawer
         destroyOnHidden
-        extra={<Tooltip title="此处管理模型信息；默认对话模型和后台任务模型请在系统配置中选择。"><Button icon={<PlusOutlined />} onClick={showCreateModel} type="primary">新增模型</Button></Tooltip>}
-        onClose={() => setSelectedProviderID(undefined)}
+        extra={<Tooltip title="此处管理模型信息；默认对话模型和后台任务模型请在系统配置中选择。"><Button disabled={subscription && !subscriptionModels.length} icon={<PlusOutlined />} onClick={showCreateModel} type="primary">新增模型</Button></Tooltip>}
+        onClose={() => { setSelectedProviderID(undefined); setSubscriptionModels([]) }}
         open={Boolean(selectedProvider)}
         size="large"
         title={<span className="inline-flex items-center gap-2"><RobotOutlined />{selectedProvider?.provider_name} · 模型管理</span>}
       >
+        {subscription && selectedProviderID && (data.chatgpt_available
+          ? <ChatGPTAccount key={selectedProviderID} id={selectedProviderID} onModels={setSubscriptionModels} />
+          : <Alert type="warning" title="ChatGPT 套餐仅限桌面端或本机直连 Web 使用" />)}
         <SettingsTable<AIModel>
           columns={modelColumns}
           dataSource={selectedProvider?.models ?? []}
@@ -721,14 +775,14 @@ export function ProviderManagementPage() {
           <Space>
             <Button onClick={() => setModelModalOpen(false)}>取消</Button>
             <Tooltip title="向该模型发送 Hi! 验证提供商配置；测试通过后才能保存。">
-              <Button icon={<ExperimentOutlined />} loading={modelTesting} onClick={checkModel}>
+              <Button icon={<ExperimentOutlined />} disabled={subscription && !planModel} loading={modelTesting} onClick={checkModel}>
                 测试
               </Button>
             </Tooltip>
             {/* 禁用态按钮不触发鼠标事件，用 span 包裹才能显示提示。 */}
             <Tooltip title={modelTested ? undefined : '请先测试通过'}>
               <span>
-                <Button disabled={!modelTested} loading={modelSaving} onClick={saveModel} type="primary">
+                <Button disabled={!modelTested || (subscription && !planModel)} loading={modelSaving} onClick={saveModel} type="primary">
                   {editingModel ? '保存' : '创建'}
                 </Button>
               </span>
@@ -742,7 +796,7 @@ export function ProviderManagementPage() {
       >
         <Form className="pt-3" form={modelForm} layout="vertical" requiredMark={false}>
           <div className="grid grid-cols-2 gap-x-4 max-[620px]:grid-cols-1">
-            {!editingModel ? <Form.Item className="col-span-2 max-[620px]:col-span-1" label="从已同步目录选择" name="catalog_model_id" tooltip="来自 models.dev；选择后自动填充下方信息。目录不保证当前提供商一定开放该模型。">
+            {!editingModel && !subscription ? <Form.Item className="col-span-2 max-[620px]:col-span-1" label="从已同步目录选择" name="catalog_model_id" tooltip="来自 models.dev；选择后自动填充下方信息。目录不保证当前提供商一定开放该模型。">
               <Select
                 allowClear
                 filterOption={false}
@@ -755,15 +809,21 @@ export function ProviderManagementPage() {
               />
             </Form.Item> : null}
             <Form.Item label="所属提供商" name="provider_id" rules={[{ required: true, message: '请选择提供商' }]}>
-              <Select disabled={!editingModel} options={providerLabels} />
+              <Select disabled={!editingModel || subscription} options={providerLabels} />
             </Form.Item>
             <Form.Item label="模型显示名称" name="model_name" rules={[{ required: true, message: '请输入模型名称' }]}>
               <Input placeholder="例如 GPT-5" />
             </Form.Item>
             <Form.Item label="API 模型标识" name="model_id" rules={[{ required: true, message: '请输入模型标识' }]}>
-              <Input className="font-mono" placeholder="例如 gpt-5" />
+              {subscription ? <Select
+                options={subscriptionModels.map(m => ({ value: m.slug, label: m.display_name && m.display_name !== m.slug ? `${m.display_name} · ${m.slug}` : m.slug }))}
+                onChange={selectPlanModel}
+                placeholder="选择套餐可用模型"
+                showSearch
+              /> : <Input className="font-mono" placeholder="例如 gpt-5" />}
             </Form.Item>
             <Form.Item
+              hidden={subscription}
               label="请求协议"
               name="api_protocol"
               rules={[{ required: true, message: '请选择请求协议' }]}
@@ -773,6 +833,7 @@ export function ProviderManagementPage() {
             </Form.Item>
             <Form.Item
               className="col-span-2 max-[620px]:col-span-1"
+              hidden={subscription}
               label="请求路径"
               name="request_path"
               rules={[{ required: true, message: '请输入请求路径' }, { pattern: /^\//, message: '请求路径需以 / 开头' }]}
@@ -784,27 +845,24 @@ export function ProviderManagementPage() {
               <Input className="font-mono" placeholder={protocolDefaultPath[watchedProtocol ?? 'openai-chat']} />
             </Form.Item>
             <Form.Item label="推理模式" name="reasoning_enabled" rules={[{ required: true }]}>
-              <Select options={statusOptions} />
+              <Select disabled={!efforts.length} options={statusOptions} />
             </Form.Item>
             <Form.Item label="推理强度" name="reasoning_effort" rules={[{ required: true }]}>
-              <Select options={[
-                { label: 'Minimal', value: 'minimal' }, { label: 'Low', value: 'low' }, { label: 'Medium', value: 'medium' },
-                { label: 'High', value: 'high' }, { label: 'XHigh', value: 'xhigh' }, { label: 'Max', value: 'max' },
-              ]} />
+              <Select disabled={!efforts.length} options={efforts} />
             </Form.Item>
             <Form.Item label="上下文窗口（Token）" name="token_context_window" rules={[{ required: true }]}>
               <InputNumber className="w-full" min={0} />
             </Form.Item>
-            <Form.Item label="最大输出（Token）" name="token_max_output_tokens" rules={[{ required: true }]}>
+            <Form.Item hidden={subscription} label="最大输出（Token）" name="token_max_output_tokens" rules={[{ required: true }]}>
               <InputNumber className="w-full" min={0} />
             </Form.Item>
             <Form.Item label="工具调用" name="capability_tool_use" rules={[{ required: true }]}>
               <Select options={statusOptions} />
             </Form.Item>
             <Form.Item label="视觉能力" name="capability_vision" rules={[{ required: true }]}>
-              <Select options={statusOptions} />
+              <Select disabled={subscription && !planModel?.input_modalities?.includes('image')} options={statusOptions} />
             </Form.Item>
-            <Form.Item label="结构化输出" name="capability_structured_output" rules={[{ required: true }]}>
+            <Form.Item hidden={subscription} label="结构化输出" name="capability_structured_output" rules={[{ required: true }]}>
               <Select options={statusOptions} />
             </Form.Item>
           </div>

@@ -1,5 +1,5 @@
 export type ProviderProtocol = 'openai-chat' | 'anthropic' | 'openai-response'
-export type ProviderType = 'normal' | 'opencode-go'
+export type ProviderType = 'normal' | 'opencode-go' | 'chatgpt'
 export type Status = 1 | 2
 export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
@@ -44,6 +44,7 @@ export interface ProviderAPIKeyResponse {
 }
 
 export interface ProviderPageResponse {
+  chatgpt_available?: boolean
   total: number
   items: AIProvider[]
   page: number
@@ -87,6 +88,7 @@ export interface ModelTestResponse {
 }
 
 export interface ModelLabelOption {
+  provider_type?: ProviderType
   capability_tool_use?: number
   label: string
   value: string

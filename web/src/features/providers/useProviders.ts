@@ -31,6 +31,7 @@ export function useProviders() {
     fetchProviders(query, controller.signal)
       .then((response) => {
         setData({
+          chatgpt_available: response?.chatgpt_available === true,
           total: response?.total ?? 0,
           items: response?.items ?? [],
           page: response?.page ?? query.page,

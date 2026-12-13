@@ -1,3 +1,4 @@
+import { ManageUsage } from '../../providers/ManageUsage'
 import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem } from '../../../components/liquid-glass/glass-menu'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Tag, Tooltip } from 'antd'
@@ -153,6 +154,8 @@ export function Composer({ projectId, conversationId, placeholder, modelId, onMo
             }}
           />
         </div>
+        {models.find(m => modelId ? m.value === modelId : m.is_default)?.provider_type === 'chatgpt' &&
+          <div className="chat-muted px-2">使用 ChatGPT 套餐 · <ManageUsage /></div>}
         <div className="writerTools">
           {projectId && <GlassButton title="引用项目文件" aria-label="引用项目文件" disabled={disabled || streaming}
             size="lg" className="w-12 px-0!" tint={0.7} icon={<PlusIcon weight="bold" />} onClick={openReferences} />}

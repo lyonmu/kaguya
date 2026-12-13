@@ -56,7 +56,7 @@ export function SystemInfoPage() {
       <Form form={form} layout="vertical" requiredMark={false} disabled={saving || !!error} onFinish={save} size="middle">
         <div className="grid grid-cols-2 gap-x-3 max-[620px]:grid-cols-1">
           <Form.Item className="mb-3!" label="默认对话模型" name="default_model_id" tooltip="用于未手动选择模型的对话，清空则取消配置。"><ModelCascader aria-label="默认对话模型" models={models} /></Form.Item>
-          <Form.Item className="mb-3!" label="后台任务模型" name="task_model_id" tooltip="用于生成对话标题、长期记忆提炼与整合等后台任务，可与对话模型相同，清空则取消配置。记忆编译可能把选中的可见资料发送给该模型，请确认其提供商可信。"><ModelCascader aria-label="后台任务模型" models={models} /></Form.Item>
+          <Form.Item className="mb-3!" label="后台任务模型" name="task_model_id" tooltip="用于生成对话标题、长期记忆提炼与整合等后台任务，可与对话模型相同，清空则取消配置。选择 ChatGPT 套餐模型将消耗对应账户额度。记忆编译可能把选中的可见资料发送给该模型，请确认其提供商可信。"><ModelCascader aria-label="后台任务模型" models={models} /></Form.Item>
           {MEMORY_ENABLED && <>
           <Form.Item className="mb-3!" label="启用长期记忆" name="memory_enabled" valuePropName="checked" tooltip="默认开启。总开关：关闭后停止自动召回、记忆工具与后台编译。"><Switch aria-label="启用长期记忆" /></Form.Item>
           <Form.Item className="mb-3!" label="自动整理记忆" name="memory_auto_capture" valuePropName="checked" tooltip="默认开启，无需逐条保存。由后台任务模型自动提炼已完成对话；关闭只停止学习，不删除已有记忆。任务模型可能属于与聊天模型不同的提供商。"><Switch aria-label="自动整理记忆" /></Form.Item>

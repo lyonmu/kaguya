@@ -218,3 +218,78 @@ it('prefills a new provider from the synchronized catalog', async () => {
     provider_type: 'normal', provider_name: 'DeepSeek', base_url: 'https://api.deepseek.com', api_key: '',
   })
 })
+
+it('opens a local ChatGPT login without requesting an API key and cancels polling', async () => {
+  const calls: string[] = []
+  globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(String(url), 'http://localhost').pathname
+    calls.push(`${init?.method} ${path}`)
+    if (path.endsWith('/page')) return response({ chatgpt_available: true, items: [] })
+    if (path.endsWith('/login')) {
+      assert.deepEqual(JSON.parse(String(init?.body)), { provider_name: 'ChatGPT' })
+      return response({ login_id: 'attempt', authorize_url: 'https://auth.openai.com/api/accounts/authorize?state=test' })
+    }
+    if (path.endsWith('/attempt')) return response({ status: 'pending' })
+    return response([])
+  }) as typeof fetch
+  const view = render(<App><ProviderManagementPage /></App>)
+  fireEvent.click(await view.findByText('连接 ChatGPT'))
+  const login = await view.findByText('使用 ChatGPT 继续')
+  assert.equal(view.baseElement.querySelector('#api_key, #base_url'), null)
+  fireEvent.click(login)
+  await waitFor(() => assert.ok(calls.some(c => /^GET .*login\/attempt$/.test(c))))
+  fireEvent.click(await view.findByText('取消登录'))
+  await waitFor(() => assert.ok(calls.some(c => /^DELETE .*login\/attempt$/.test(c))))
+  assert.ok(view.getByText('使用 ChatGPT 继续'))
+})
+
+it('limits a subscription model to the connected account catalog and fixed route', async () => {
+  const calls: string[] = []
+  const plan = { ...provider, provider_type: 'chatgpt', api_key: '', api_key_set: false, base_url: 'https://api.openai.com/v1' }
+  let tested: Record<string, unknown> | undefined
+  globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(String(url), 'http://localhost').pathname
+    calls.push(path)
+    if (path.endsWith('/page')) return response({ chatgpt_available: true, items: [plan], total: 1 })
+    if (path.endsWith('/chatgpt')) return response({ email: 'user@example.org', status: 'ready' })
+    if (path.endsWith('/chatgpt/models')) return response({ items: [{ slug: 'test-model', display_name: 'Test', context_window: 12345, supported_reasoning_levels: [{ effort: 'low' }] }] })
+    if (path.endsWith('/model/test')) {
+      tested = JSON.parse(String(init?.body))
+      return response({ reply: 'OK', duration_ms: 1 })
+    }
+    return response([])
+  }) as typeof fetch
+  const view = render(<App><ProviderManagementPage /></App>)
+  fireEvent.click(await view.findByText('套餐账户'))
+  await view.findByText('user@example.org')
+  const add = await view.findByText('新增模型')
+  await waitFor(() => assert.ok(!add.closest('button')?.disabled))
+  fireEvent.click(add)
+  await view.findByText('API 模型标识')
+  fireEvent.mouseDown(view.baseElement.querySelector('input#model_id')!)
+  fireEvent.click(await view.findByText('Test · test-model'))
+  assert.equal(view.baseElement.querySelector<HTMLInputElement>('#model_name')?.value, 'Test')
+  const testButton = view.getByRole('button', { name: /测\s*试/ }) as HTMLButtonElement
+  await waitFor(() => assert.equal(testButton.disabled, false))
+  await act(async () => { fireEvent.click(testButton) })
+  await waitFor(() => assert.ok(tested))
+  assert.equal(tested?.request_path, '/responses')
+  assert.equal(tested?.api_protocol, 'openai-response')
+  assert.equal(tested?.model_id, 'test-model')
+  assert.equal(tested?.reasoning_effort, 'low')
+  assert.equal(tested?.token_context_window, 12345)
+  assert.equal(tested?.capability_vision, 2)
+  assert.ok(!calls.some(path => /catalog|api-key/.test(path)))
+})
+
+it('does not offer login or model creation on remote Web', async () => {
+  globalThis.fetch = (async (url: RequestInfo | URL) => String(url).includes('/page')
+    ? response({ chatgpt_available: false, total: 1, items: [{ ...provider, provider_type: 'chatgpt' }] })
+    : response([])) as typeof fetch
+  const view = render(<App><ProviderManagementPage /></App>)
+  fireEvent.click(await view.findByText('套餐账户'))
+  await view.findByText(/仅限桌面端/)
+  assert.equal(view.queryByText('连接 ChatGPT'), null)
+  assert.equal(view.queryByText('重新登录'), null)
+  assert.ok(view.getByText('新增模型').closest('button')?.disabled)
+})

@@ -1,3 +1,4 @@
+import { ManageUsage } from '../../features/providers/ManageUsage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Card, DatePicker, Empty, Segmented, Spin, Statistic, theme } from 'antd'
 import dayjs from 'dayjs'
@@ -97,7 +98,7 @@ export function TokenUsagePage() {
     ['日峰值会话次数', data.peak_conversations, data.peak_conversations_date || '暂无活动'],
   ] as const : []
   return <div className="token-usage-page">
-    <header className="token-usage-header"><div><h1 className="lunar-page-title">Token 使用分析</h1></div>
+    <header className="token-usage-header"><div><h1 className="lunar-page-title">Token 使用分析</h1><ManageUsage /></div>
       <DatePicker.RangePicker aria-label="用量分析日期范围" value={range ? [dayjs(range[0]), dayjs(range[1])] : data ? [dayjs(data.start), dayjs(data.end)] : null} allowClear disabledDate={(date, info) => !!info.from && Math.abs(date.startOf('day').diff(info.from.startOf('day'), 'day')) > 365} onChange={dates => setRange(dates?.[0] && dates[1] ? [dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD')] : undefined)} />
     </header>
     {error && <Alert type="error" showIcon title={error} action={<Button onClick={() => setRevision(value => value + 1)}>重试</Button>} />}
