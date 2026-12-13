@@ -106,6 +106,10 @@ func (b *SystemApiV1Group) SystemModelCreate(c *gin.Context) {
 	}
 	resp, err := systemsvc.ModelCreate(c.Request.Context(), &req)
 	if err != nil {
+		if resp, ok := dtocode.ChatGPTFailure(err); ok {
+			resp.Failure(c)
+			return
+		}
 		switch {
 		case errors.Is(err, servicesystem.ErrProviderNotFound):
 			dtocode.ProviderNotFound.Failure(c)
@@ -136,6 +140,10 @@ func (b *SystemApiV1Group) SystemModelTest(c *gin.Context) {
 	}
 	resp, err := systemsvc.ModelTest(c.Request.Context(), &req)
 	if err != nil {
+		if resp, ok := dtocode.ChatGPTFailure(err); ok {
+			resp.Failure(c)
+			return
+		}
 		switch {
 		case errors.Is(err, servicesystem.ErrProviderNotFound):
 			dtocode.ProviderNotFound.Failure(c)
@@ -178,6 +186,10 @@ func (b *SystemApiV1Group) SystemModelUpdate(c *gin.Context) {
 	}
 	resp, err := systemsvc.ModelUpdate(c.Request.Context(), uri.ID, &req)
 	if err != nil {
+		if resp, ok := dtocode.ChatGPTFailure(err); ok {
+			resp.Failure(c)
+			return
+		}
 		switch {
 		case errors.Is(err, servicesystem.ErrModelNotFound):
 			dtocode.ModelNotFound.Failure(c)

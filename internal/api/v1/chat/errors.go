@@ -15,6 +15,9 @@ import (
 // 固定的用户可读响应；未识别的内部错误落到调用方给出的 operation fallback。
 // 映射只依赖 backend code，HTTP 写出与 SSE 帧各自复用同一结果。
 func mapChatError(err error, operation dtocode.Response) dtocode.Response {
+	if resp, ok := dtocode.ChatGPTFailure(err); ok {
+		return resp
+	}
 	switch {
 	case errors.Is(err, serviceagent.ErrConversationBusy):
 		return dtocode.ChatBusy

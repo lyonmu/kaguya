@@ -26,6 +26,13 @@ func (r *SystemRouter) InitSystemRouter(group *gin.RouterGroup, apiGroup apiv1.A
 		systemRouter.POST("mcp/:id/reconnect", apiGroup.SystemMCPReconnect)
 		systemRouter.DELETE("mcp/:id", apiGroup.SystemMCPDelete)
 
+		systemRouter.POST("chatgpt/login", apiGroup.ChatGPTLogin)
+		systemRouter.GET("chatgpt/login/:login_id", apiGroup.ChatGPTLoginStatus)
+		systemRouter.DELETE("chatgpt/login/:login_id", apiGroup.ChatGPTLoginStatus)
+		systemRouter.GET("provider/:id/chatgpt", apiGroup.ChatGPTAccount)
+		systemRouter.GET("provider/:id/chatgpt/models", apiGroup.ChatGPTModels)
+		systemRouter.POST("provider/:id/chatgpt/logout", apiGroup.ChatGPTLogout)
+
 		systemRouter.GET("provider/page", apiGroup.SystemProviderPage)
 		systemRouter.GET("provider/label", apiGroup.SystemProviderLabels)
 		systemRouter.GET("provider/catalog", apiGroup.SystemProviderCatalog)

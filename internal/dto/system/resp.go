@@ -54,10 +54,11 @@ func (r *SystemProviderResp) LoadDb(e *ent.KaguyaProviderInfo) {
 }
 
 type SystemProviderListResp struct {
-	Total    int                   `json:"total"`
-	Items    []*SystemProviderResp `json:"items"`
-	Page     int                   `json:"page"`
-	PageSize int                   `json:"page_size"`
+	ChatGPTAvailable bool                  `json:"chatgpt_available"`
+	Total            int                   `json:"total"`
+	Items            []*SystemProviderResp `json:"items"`
+	Page             int                   `json:"page"`
+	PageSize         int                   `json:"page_size"`
 }
 
 type SystemProviderLabelResp struct {
@@ -120,13 +121,14 @@ type SystemModelTestResp struct {
 }
 
 type SystemModelLabelResp struct {
-	CapabilityToolUse consts.Status `json:"capability_tool_use"`
-	ProviderName      string        `json:"provider_name"`
-	Label             string        `json:"label"`
-	Value             string        `json:"value"`
-	ProviderID        string        `json:"provider_id"`
-	ModelID           string        `json:"model_id"`
-	IsDefault         bool          `json:"is_default"`
+	ProviderType      consts.ProviderType `json:"provider_type"`
+	CapabilityToolUse consts.Status       `json:"capability_tool_use"`
+	ProviderName      string              `json:"provider_name"`
+	Label             string              `json:"label"`
+	Value             string              `json:"value"`
+	ProviderID        string              `json:"provider_id"`
+	ModelID           string              `json:"model_id"`
+	IsDefault         bool                `json:"is_default"`
 }
 
 // SystemModelCatalogResp 是 models.dev models.json 中的一项，已按模型去重；

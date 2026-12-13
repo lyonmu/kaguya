@@ -868,6 +868,48 @@ definitions:
         description: 总 Token 数
         type: integer
     type: object
+  chatgpt.Login:
+    properties:
+      authorize_url:
+        type: string
+      expires_at:
+        type: string
+      login_id:
+        type: string
+    type: object
+  chatgpt.Model:
+    properties:
+      context_window:
+        type: integer
+      display_name:
+        type: string
+      input_modalities:
+        items:
+          type: string
+        type: array
+      slug:
+        type: string
+      supported_reasoning_levels:
+        items:
+          properties:
+            effort:
+              type: string
+          type: object
+        type: array
+      visibility:
+        type: string
+    type: object
+  chatgpt.Result:
+    properties:
+      account_status:
+        type: string
+      provider_id:
+        type: string
+      reason:
+        type: string
+      status:
+        type: string
+    type: object
   code.Response:
     properties:
       code:
@@ -891,10 +933,12 @@ definitions:
   consts.ProviderType:
     enum:
     - normal
+    - chatgpt
     - opencode-go
     type: string
     x-enum-varnames:
     - ProviderTypeNormal
+    - ProviderTypeChatGPT
     - ProviderTypeOpenCodeGo
   consts.ReasoningEffort:
     enum:
@@ -2014,6 +2058,38 @@ definitions:
           type: string
         type: array
     type: object
+  system.ChatGPTAccountResponse:
+    properties:
+      can_authorize:
+        type: boolean
+      email:
+        type: string
+      plan_enabled:
+        type: boolean
+      status:
+        type: string
+    type: object
+  system.ChatGPTLoginRequest:
+    properties:
+      provider_id:
+        type: string
+      provider_name:
+        type: string
+    type: object
+  system.ChatGPTLogoutResponse:
+    properties:
+      revocation_confirmed:
+        type: boolean
+      status:
+        type: string
+    type: object
+  system.ChatGPTModelsResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/chatgpt.Model'
+        type: array
+    type: object
   system.InstructionStatus:
     properties:
       generation:
@@ -2354,6 +2430,8 @@ definitions:
         type: string
       provider_name:
         type: string
+      provider_type:
+        $ref: '#/definitions/consts.ProviderType'
       value:
         type: string
     type: object
@@ -2536,6 +2614,8 @@ definitions:
     type: object
   system.SystemProviderListResp:
     properties:
+      chatgpt_available:
+        type: boolean
       items:
         items:
           $ref: '#/definitions/system.SystemProviderResp'
@@ -2587,6 +2667,7 @@ definitions:
         enum:
         - normal
         - opencode-go
+        - chatgpt
     required:
     - base_url
     - provider_name
@@ -4088,6 +4169,69 @@ paths:
       summary: 列出本轮可用的 Skill
       tags:
       - Skill
+  /v1/system/chatgpt/login:
+    post:
+      parameters:
+      - description: 新提供商名称或原提供商 ID
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/system.ChatGPTLoginRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/chatgpt.Login'
+              type: object
+      summary: 发起本机 ChatGPT 授权
+      tags:
+      - System Provider
+  /v1/system/chatgpt/login/{login_id}:
+    delete:
+      parameters:
+      - description: 登录尝试 ID
+        in: path
+        name: login_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/chatgpt.Result'
+              type: object
+      summary: 查询或取消 ChatGPT 授权
+      tags:
+      - System Provider
+    get:
+      parameters:
+      - description: 登录尝试 ID
+        in: path
+        name: login_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/chatgpt.Result'
+              type: object
+      summary: 查询或取消 ChatGPT 授权
+      tags:
+      - System Provider
   /v1/system/info:
     get:
       description: instruction_status 的 generation 表示已接收配置，loaded_generation 表示已发布配置；last_error
@@ -4980,6 +5124,69 @@ paths:
                   $ref: '#/definitions/system.SystemProviderAPIKeyResp'
               type: object
       summary: 查看提供商 API Key 明文（前端显式触发，不进入列表响应）
+      tags:
+      - System Provider
+  /v1/system/provider/{id}/chatgpt:
+    get:
+      parameters:
+      - description: 提供商 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/system.ChatGPTAccountResponse'
+              type: object
+      summary: 获取 ChatGPT 连接状态
+      tags:
+      - System Provider
+  /v1/system/provider/{id}/chatgpt/logout:
+    post:
+      parameters:
+      - description: 提供商 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/system.ChatGPTLogoutResponse'
+              type: object
+      summary: 退出 ChatGPT 并撤销会话
+      tags:
+      - System Provider
+  /v1/system/provider/{id}/chatgpt/models:
+    get:
+      parameters:
+      - description: 提供商 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/system.ChatGPTModelsResponse'
+              type: object
+      summary: 刷新 ChatGPT 账户可用模型
       tags:
       - System Provider
   /v1/system/provider/catalog:

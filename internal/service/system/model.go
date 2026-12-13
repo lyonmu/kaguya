@@ -356,7 +356,7 @@ func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelL
 	for _, row := range rows {
 		items = append(items, &dtosystem.SystemModelLabelResp{
 			CapabilityToolUse: row.CapabilityToolUse, Label: row.ModelName, Value: row.ID, ProviderID: row.ProviderID, ModelID: row.ModelID,
-			ProviderName: row.Edges.Provider.ProviderName, IsDefault: row.ID == info.DefaultModelID,
+			ProviderType: row.Edges.Provider.ProviderType, ProviderName: row.Edges.Provider.ProviderName, IsDefault: row.ID == info.DefaultModelID,
 		})
 	}
 	return items, nil

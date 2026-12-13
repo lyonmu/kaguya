@@ -2301,6 +2301,117 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/system/chatgpt/login": {
+            "post": {
+                "tags": [
+                    "System Provider"
+                ],
+                "summary": "发起本机 ChatGPT 授权",
+                "parameters": [
+                    {
+                        "description": "新提供商名称或原提供商 ID",
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/system.ChatGPTLoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/chatgpt.Login"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/chatgpt/login/{login_id}": {
+            "get": {
+                "tags": [
+                    "System Provider"
+                ],
+                "summary": "查询或取消 ChatGPT 授权",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "登录尝试 ID",
+                        "name": "login_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/chatgpt.Result"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "System Provider"
+                ],
+                "summary": "查询或取消 ChatGPT 授权",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "登录尝试 ID",
+                        "name": "login_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/chatgpt.Result"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/v1/system/info": {
             "get": {
                 "description": "instruction_status 的 generation 表示已接收配置，loaded_generation 表示已发布配置；last_error 为脱敏失败原因，不返回指令正文。",
@@ -3965,6 +4076,117 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/system/provider/{id}/chatgpt": {
+            "get": {
+                "tags": [
+                    "System Provider"
+                ],
+                "summary": "获取 ChatGPT 连接状态",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "提供商 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/system.ChatGPTAccountResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/provider/{id}/chatgpt/logout": {
+            "post": {
+                "tags": [
+                    "System Provider"
+                ],
+                "summary": "退出 ChatGPT 并撤销会话",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "提供商 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/system.ChatGPTLogoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/system/provider/{id}/chatgpt/models": {
+            "get": {
+                "tags": [
+                    "System Provider"
+                ],
+                "summary": "刷新 ChatGPT 账户可用模型",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "提供商 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/system.ChatGPTModelsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/v1/system/usage": {
             "get": {
                 "description": "start_time/end_time 使用秒级 Unix 时间戳，首尾秒包含，精确按秒筛选；0 或省略使用默认值（结束为今天 UTC 日末，开始为结束日向前一年加一天的日初），最多跨366个 UTC 自然日。不接受日期字符串、负数、毫秒时间戳或反向范围。时间段只影响汇总：total_tokens、conversations、peak_tokens、peak_conversations 按请求时间段统计。days 固定为最近一年（起点为今天 UTC 自然日向前一年再加一天，含首尾共365或366个自然日）并按 UTC 自然日补零，activity_start/activity_end 给出该固定窗口的自然日边界，均不随时间段变化；models/providers 固定统计全部历史（含时间段之外的记录），按用量倒序最多10项。统计已记录聊天用量（含未完成轮次已知用量）、标题、模型测试与历史记忆调用，失败/取消调用的已知消费也计入；会话仅按成功轮次去重；background_tokens 为所选范围后台已知消费，unknown_calls 为后台未知用量调用数。模型与厂商构成显示输入、输出、思考、缓存读取四项。输入含缓存写入，输出已扣除思考。历史未保存用量无法补算。",
@@ -5369,6 +5591,71 @@ const docTemplate = `{
                 }
             }
         },
+        "chatgpt.Login": {
+            "type": "object",
+            "properties": {
+                "authorize_url": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "login_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "chatgpt.Model": {
+            "type": "object",
+            "properties": {
+                "context_window": {
+                    "type": "integer"
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "input_modalities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "slug": {
+                    "type": "string"
+                },
+                "supported_reasoning_levels": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "effort": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "visibility": {
+                    "type": "string"
+                }
+            }
+        },
+        "chatgpt.Result": {
+            "type": "object",
+            "properties": {
+                "account_status": {
+                    "type": "string"
+                },
+                "provider_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "code.Response": {
             "type": "object",
             "properties": {
@@ -5400,10 +5687,12 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "normal",
+                "chatgpt",
                 "opencode-go"
             ],
             "x-enum-varnames": [
                 "ProviderTypeNormal",
+                "ProviderTypeChatGPT",
                 "ProviderTypeOpenCodeGo"
             ]
         },
@@ -7077,6 +7366,56 @@ const docTemplate = `{
                 }
             }
         },
+        "system.ChatGPTAccountResponse": {
+            "type": "object",
+            "properties": {
+                "can_authorize": {
+                    "type": "boolean"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "plan_enabled": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "system.ChatGPTLoginRequest": {
+            "type": "object",
+            "properties": {
+                "provider_id": {
+                    "type": "string"
+                },
+                "provider_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "system.ChatGPTLogoutResponse": {
+            "type": "object",
+            "properties": {
+                "revocation_confirmed": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "system.ChatGPTModelsResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/chatgpt.Model"
+                    }
+                }
+            }
+        },
         "system.InstructionStatus": {
             "type": "object",
             "properties": {
@@ -7561,6 +7900,9 @@ const docTemplate = `{
                 "provider_name": {
                     "type": "string"
                 },
+                "provider_type": {
+                    "$ref": "#/definitions/consts.ProviderType"
+                },
                 "value": {
                     "type": "string"
                 }
@@ -7842,6 +8184,9 @@ const docTemplate = `{
         "system.SystemProviderListResp": {
             "type": "object",
             "properties": {
+                "chatgpt_available": {
+                    "type": "boolean"
+                },
                 "items": {
                     "type": "array",
                     "items": {
@@ -7916,7 +8261,8 @@ const docTemplate = `{
                 "provider_type": {
                     "enum": [
                         "normal",
-                        "opencode-go"
+                        "opencode-go",
+                        "chatgpt"
                     ],
                     "allOf": [
                         {
