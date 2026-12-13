@@ -2,8 +2,10 @@ package agent
 
 import (
 	"context"
+	"strings"
 	"time"
 
+	"charm.land/fantasy"
 	"github.com/lyonmu/kaguya/internal/db"
 	dto "github.com/lyonmu/kaguya/internal/dto/chat"
 	"github.com/lyonmu/kaguya/internal/ent"
@@ -12,6 +14,29 @@ import (
 	conv "github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
 	store "github.com/lyonmu/kaguya/internal/service/channelstore"
 )
+
+// Only the final, normally completed model step can produce a channel reply.
+// AgentResult.Response may fall back to an earlier step, and Content.Text()
+// takes the first text block. Neither is safe for a progress + answer turn.
+func finalChannelText(steps []fantasy.StepResult) string {
+	if len(steps) == 0 {
+		return ""
+	}
+	last := steps[len(steps)-1]
+	if last.FinishReason != fantasy.FinishReasonStop {
+		return ""
+	}
+	for i := len(last.Content) - 1; i >= 0; i-- {
+		part := last.Content[i]
+		if _, tool := fantasy.AsContentType[fantasy.ToolCallContent](part); tool {
+			return ""
+		}
+		if block, ok := fantasy.AsContentType[fantasy.TextContent](part); ok && strings.TrimSpace(block.Text) != "" {
+			return block.Text
+		}
+	}
+	return ""
+}
 
 type channelJob struct {
 	binding  *ent.KaguyaChannelBinding

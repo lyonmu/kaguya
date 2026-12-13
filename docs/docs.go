@@ -2892,6 +2892,38 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/system/message-channels/bindings/{id}/activities/{exchange}/received": {
+            "put": {
+                "tags": [
+                    "消息渠道"
+                ],
+                "summary": "标记本人已在微信收到回复，仅更新本机记录",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "绑定 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "收发记录 ID",
+                        "name": "exchange",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/code.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/system/message-channels/bindings/{id}/conversation/reload": {
             "post": {
                 "tags": [

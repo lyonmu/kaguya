@@ -408,6 +408,8 @@ func (r *instance) send(e *ent.KaguyaChannelExchange) error {
 		switch {
 		case err == nil:
 			return r.finish(e, "sent", "")
+		case errors.Is(err, ilink.ErrNoReceipt):
+			return r.finish(e, "submitted", "no_receipt")
 		case errors.Is(err, ilink.ErrExpired):
 			if finishErr := r.finish(e, "send_failed", "session_expired"); finishErr != nil {
 				return errors.Join(err, finishErr)

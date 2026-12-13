@@ -4414,6 +4414,27 @@ paths:
       summary: 查看绑定
       tags:
       - 消息渠道
+  /v1/system/message-channels/bindings/{id}/activities/{exchange}/received:
+    put:
+      parameters:
+      - description: 绑定 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 收发记录 ID
+        in: path
+        name: exchange
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/code.Response'
+      summary: 标记本人已在微信收到回复，仅更新本机记录
+      tags:
+      - 消息渠道
   /v1/system/message-channels/bindings/{id}/conversation/reload:
     post:
       parameters:

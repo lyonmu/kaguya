@@ -18,7 +18,14 @@ func fake(body string) *Client {
 	return &Client{sdk.NewClient("test", sdk.WithHTTPClient(transport{fixture(body)})), Credentials{Bot: "bot", Owner: "me"}}
 }
 func TestReplyNeedsBusinessReceipt(t *testing.T) {
-	for body, want := range map[string]error{`{"ret":0}`: nil, `{"ret":0,"errcode":-14}`: ErrExpired, `{"ret":2}`: ErrRejected, `{}`: ErrUnknown, "": ErrUnknown} {
+	for body, want := range map[string]error{
+		`{"ret":0}`: nil, `{"ret":0,"errcode":-14}`: ErrExpired, `{"ret":2}`: ErrRejected,
+		`{"message_id":"18446744073709551615"}`: nil, `{"message_id":9007199254740993}`: nil,
+		`{"errcode":0}`: nil, `{"message_id":1,"errcode":3}`: ErrRejected,
+		`{}`: ErrNoReceipt, "": ErrNoReceipt,
+		`null`: ErrUnknown, `{"ret":null}`: ErrUnknown, `{"message_id":"0"}`: ErrUnknown,
+		`{"errmsg":"failed"}`: ErrUnknown, `{"unexpected":true}`: ErrUnknown, "bad": ErrUnknown,
+	} {
 		if err := fake(body).Reply(t.Context(), "stable", "ctx", "hi"); err != want {
 			t.Fatalf("%s: %v", body, err)
 		}
@@ -48,6 +55,16 @@ func TestBoundaries(t *testing.T) {
 		mutate(&m)
 		if _, ok := c.inbound(m); ok {
 			t.Fatal("unexpected admission")
+		}
+	}
+}
+
+func TestReceiptDoesNotConfirmHTTPFailures(t *testing.T) {
+	for _, code := range []int{400, 500, 502} {
+		for _, body := range []string{"", "{}", `{"ret":0}`, `{"message_id":1}`} {
+			if err := checkReceipt(code, []byte(body)); err != ErrUnknown {
+				t.Fatalf("unexpected receipt: %d %s %v", code, body, err)
+			}
 		}
 	}
 }

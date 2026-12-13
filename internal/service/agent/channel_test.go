@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"charm.land/fantasy"
 	"github.com/lyonmu/kaguya/internal/consts"
 	dto "github.com/lyonmu/kaguya/internal/dto/chat"
 	"github.com/lyonmu/kaguya/internal/global"
@@ -106,5 +107,30 @@ data: [DONE]
 	}
 	if err = svc.ConversationDelete(ctx, c.ID, false); err == nil {
 		t.Fatal("deleted private channel in default web mode")
+	}
+}
+
+func TestFinalChannelText(t *testing.T) {
+	step := func(reason fantasy.FinishReason, parts ...fantasy.Content) fantasy.StepResult {
+		return fantasy.StepResult{Response: fantasy.Response{FinishReason: reason, Content: parts}}
+	}
+	progress := step(fantasy.FinishReasonToolCalls, fantasy.TextContent{Text: "查询中"}, fantasy.ToolCallContent{})
+	thought := fantasy.ReasoningContent{Text: "not public"}
+	const answer = "上海天气\n\n第二段仍是最终答复的一部分"
+	for _, tt := range []struct {
+		name string
+		last fantasy.StepResult
+		want string
+	}{
+		{"weather", step(fantasy.FinishReasonStop, thought, fantasy.TextContent{Text: "核对中"}, fantasy.TextContent{Text: answer}, thought, fantasy.TextContent{Text: " "}), answer},
+		{"reasoning only", step(fantasy.FinishReasonStop, thought), ""},
+		{"no final text", step(fantasy.FinishReasonStop, fantasy.TextContent{Text: "查询中"}, fantasy.ToolCallContent{}, thought), ""},
+		{"waiting for tool", progress, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := finalChannelText([]fantasy.StepResult{progress, progress, progress, tt.last}); got != tt.want {
+				t.Fatalf("reply %q", got)
+			}
+		})
 	}
 }

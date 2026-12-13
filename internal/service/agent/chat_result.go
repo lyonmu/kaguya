@@ -77,7 +77,7 @@ func (o *chatOutcome) persist(ctx context.Context, exec chatExecution) error {
 	}
 	var reply string
 	if exec.exchangeID != "" && !o.paused {
-		reply = o.result.Response.Content.Text()
+		reply = finalChannelText(o.result.Steps)
 	}
 	err := saveCompletedTurn(ctx, completedTurn{
 		ExchangeID: exec.exchangeID, Reply: reply,

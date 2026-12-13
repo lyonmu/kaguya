@@ -20,13 +20,14 @@ import (
 )
 
 var (
-	ErrExpired  = errors.New("ilink session expired")
-	ErrHost     = errors.New("untrusted ilink endpoint")
-	ErrProtocol = errors.New("invalid ilink response")
-	ErrNetwork  = errors.New("ilink unavailable")
-	ErrUnknown  = errors.New("delivery unknown")
-	ErrUnsent   = errors.New("request not written")
-	ErrRejected = errors.New("delivery rejected")
+	ErrExpired   = errors.New("ilink session expired")
+	ErrHost      = errors.New("untrusted ilink endpoint")
+	ErrProtocol  = errors.New("invalid ilink response")
+	ErrNetwork   = errors.New("ilink unavailable")
+	ErrUnknown   = errors.New("delivery unknown")
+	ErrNoReceipt = errors.New("ilink accepted HTTP request without a message receipt")
+	ErrUnsent    = errors.New("request not written")
+	ErrRejected  = errors.New("delivery rejected")
 )
 
 type Credentials struct{ Bot, Owner, Token, Base string }
@@ -120,28 +121,63 @@ func (t transport) Do(req *http.Request) (*http.Response, error) {
 		return nil, ErrHost
 	}
 	if sending {
-		var status struct {
-			Ret  *int `json:"ret"`
-			Code int  `json:"errcode"`
-		}
-		if json.Unmarshal(data, &status) != nil {
-			return nil, ErrUnknown
-		}
-		if status.Code == -14 || status.Ret != nil && *status.Ret == -14 {
-			return nil, ErrExpired
-		}
-		if res.StatusCode >= 500 {
-			return nil, ErrUnknown
-		}
-		if status.Code != 0 || status.Ret != nil && *status.Ret != 0 {
-			return nil, ErrRejected
-		}
-		if status.Ret == nil || res.StatusCode < 200 || res.StatusCode >= 300 {
-			return nil, ErrUnknown
+		if err := checkReceipt(res.StatusCode, data); err != nil {
+			return nil, err
 		}
 	}
 	res.Body = io.NopCloser(bytes.NewReader(data))
 	return res, nil
+}
+
+// SendMessageResp has optional ret and a uint64 message_id. HTTP acceptance
+// without either field is distinct from a confirmed send or a lost connection.
+func checkReceipt(httpStatus int, data []byte) error {
+	success := httpStatus >= 200 && httpStatus < 300
+	if success && len(bytes.TrimSpace(data)) == 0 {
+		return ErrNoReceipt
+	}
+	var status struct {
+		Ret       *int            `json:"ret"`
+		Code      *int            `json:"errcode"`
+		MessageID json.RawMessage `json:"message_id"`
+		Message   string          `json:"errmsg"`
+	}
+	if json.Unmarshal(data, &status) != nil {
+		return ErrUnknown
+	}
+	if status.Code != nil && *status.Code == -14 || status.Ret != nil && *status.Ret == -14 {
+		return ErrExpired
+	}
+	if httpStatus >= 500 {
+		return ErrUnknown
+	}
+	if status.Code != nil && *status.Code != 0 || status.Ret != nil && *status.Ret != 0 {
+		return ErrRejected
+	}
+	if !success {
+		return ErrUnknown
+	}
+	if status.Ret != nil {
+		return nil
+	}
+	if status.Message != "" {
+		return ErrUnknown
+	}
+	if len(status.MessageID) > 0 {
+		id, err := strconv.ParseUint(strings.Trim(string(status.MessageID), `"`), 10, 64)
+		if err != nil || id == 0 {
+			return ErrUnknown
+		}
+		return nil
+	}
+	if status.Code != nil {
+		return nil
+	}
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(data, &obj) == nil && obj != nil && len(obj) == 0 {
+		return ErrNoReceipt
+	}
+	return ErrUnknown
 }
 
 func (c *Client) QR(ctx context.Context) (QR, error) {
@@ -240,7 +276,7 @@ func (c *Client) Reply(ctx context.Context, id, token, text string) error {
 	if err == nil {
 		return nil
 	}
-	for _, kind := range []error{ErrExpired, ErrRejected, ErrUnsent} {
+	for _, kind := range []error{ErrExpired, ErrRejected, ErrUnsent, ErrNoReceipt} {
 		if errors.Is(err, kind) {
 			return kind
 		}

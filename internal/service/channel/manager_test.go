@@ -31,6 +31,7 @@ type fakeWechat struct {
 	db           *ent.Client
 	polls        chan ilink.Batch
 	calls, sends atomic.Int32
+	noReceipt    bool
 }
 
 func (f *fakeWechat) QR(context.Context) (ilink.QR, error) {
@@ -54,6 +55,9 @@ func (f *fakeWechat) Reply(ctx context.Context, id, token, text string) error {
 	f.sends.Add(1)
 	if token != "private-context" || text != "private-answer" {
 		return ilink.ErrRejected
+	}
+	if f.noReceipt {
+		return ilink.ErrNoReceipt
 	}
 	return ilink.ErrUnknown
 }
@@ -157,9 +161,25 @@ func TestReceiveOnceAndUnknownDelivery(t *testing.T) {
 		t.Fatal(status, err)
 	}
 	events, err := m.Activities(ctx, Filter{Failures: true})
-	if err != nil || len(events.Items) < 2 {
+	if err != nil || len(events.Items) != 1 || events.Items[0].Status != "session_expired" {
 		t.Fatal(events, err)
 	}
+	uncertain, err := m.Activities(ctx, Filter{Category: "message"})
+	if err != nil || len(uncertain.Items) != 1 || uncertain.Items[0].Status != "unknown" || uncertain.Items[0].Failed {
+		t.Fatal(uncertain, err)
+	}
+	if err = m.MarkReceived(ctx, "another-binding", e.ID); err == nil {
+		t.Fatal("cross-binding confirmation accepted")
+	}
+	for range 2 {
+		if err = m.MarkReceived(ctx, id, e.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if updated := m.db.KaguyaChannelExchange.GetX(ctx, e.ID); updated.Status != "confirmed" || updated.SentAt != nil || updated.Attempts != 1 || f.sends.Load() != 1 || f.calls.Load() != 1 {
+		t.Fatal("manual confirmation changed delivery or repeated work")
+	}
+	events.Items = append(events.Items, uncertain.Items...)
 	raw, _ := json.Marshal([]any{status, events})
 	if strings.Contains(string(raw), "private-") {
 		t.Fatal("sensitive response")
@@ -239,6 +259,9 @@ func TestCursorConflictRollsBackReceiptAndRestartNeverReplays(t *testing.T) {
 	if err := r.accept(w, batch, row.SessionRevision); err != nil {
 		t.Fatal(err)
 	}
+	if err := m.MarkReceived(ctx, id, m.db.KaguyaChannelExchange.Query().OnlyX(ctx).ID); err == nil {
+		t.Fatal("pending message marked received")
+	}
 	if err := m.Change(ctx, id, "reset", Change{Revision: row.Revision}); !errors.Is(err, ErrBusy) {
 		t.Fatal("reset with pending message", err)
 	}
@@ -282,5 +305,27 @@ func TestCancelQRAndReauthIdentity(t *testing.T) {
 	}
 	if m.db.KaguyaWechatBinding.Query().OnlyX(ctx).OwnerID != "private-owner" {
 		t.Fatal("prior credentials overwritten")
+	}
+}
+
+func TestNoReceiptNeverResends(t *testing.T) {
+	m, f, model := setup(t)
+	f.noReceipt = true
+	id := bind(t, m, model)
+	msg := ilink.Message{ID: "weather", Token: "private-context", Text: "weather", Created: time.Now().UnixMilli()}
+	f.polls <- ilink.Batch{Cursor: "one", Messages: []ilink.Message{msg}}
+	f.polls <- ilink.Batch{Cursor: "two", Messages: []ilink.Message{msg}}
+	ctx := t.Context()
+	eventually(t, func() bool {
+		return m.db.KaguyaWechatBinding.Query().OnlyX(ctx).CursorVersion == 2 && m.db.KaguyaChannelExchange.Query().OnlyX(ctx).Status == "submitted"
+	})
+	m.stop(id)
+	e := m.db.KaguyaChannelExchange.Query().OnlyX(ctx)
+	if f.calls.Load() != 1 || f.sends.Load() != 1 || e.Attempts != 1 || e.OutputEnc != "" || m.db.KaguyaWechatReply.Query().ExistX(ctx) {
+		t.Fatal("missing receipt retried or retained transient reply")
+	}
+	events, err := m.Activities(ctx, Filter{Category: "message"})
+	if err != nil || len(events.Items) != 1 || events.Items[0].Failed || events.Items[0].Status != "submitted" {
+		t.Fatal(events, err)
 	}
 }

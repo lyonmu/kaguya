@@ -2,13 +2,14 @@ package channel
 
 import (
 	"errors"
+	"strconv"
+
 	"github.com/gin-gonic/gin"
 	"github.com/lyonmu/kaguya/internal/agent/ilink"
 	"github.com/lyonmu/kaguya/internal/dto/code"
 	"github.com/lyonmu/kaguya/internal/ent"
 	svc "github.com/lyonmu/kaguya/internal/service/channel"
 	store "github.com/lyonmu/kaguya/internal/service/channelstore"
-	"strconv"
 )
 
 type api struct{ m *svc.Manager }
@@ -58,6 +59,7 @@ func Register(g *gin.RouterGroup, m *svc.Manager) {
 	g.POST("/bindings/:id/conversation/reload", a.reload)
 	g.DELETE("/bindings/:id", a.remove)
 	g.GET("/activities", a.activities)
+	g.PUT("/bindings/:id/activities/:exchange/received", a.received)
 	g.POST("/wechat/qr-sessions", a.startQR)
 	g.GET("/wechat/qr-sessions/:sid", a.statusQR)
 	g.DELETE("/wechat/qr-sessions/:sid", a.cancelQR)
@@ -187,6 +189,16 @@ func (a api) activities(c *gin.Context) {
 	}
 	v, err := a.m.Activities(c.Request.Context(), req)
 	respond(c, v, err)
+}
+
+// @Tags 消息渠道
+// @Summary 标记本人已在微信收到回复，仅更新本机记录
+// @Param id path string true "绑定 ID"
+// @Param exchange path string true "收发记录 ID"
+// @Success 200 {object} code.Response
+// @Router /v1/system/message-channels/bindings/{id}/activities/{exchange}/received [put]
+func (a api) received(c *gin.Context) {
+	respond(c, nil, a.m.MarkReceived(c.Request.Context(), c.Param("id"), c.Param("exchange")))
 }
 
 // @Tags 消息渠道

@@ -182,7 +182,7 @@ func (m *Manager) Activities(ctx context.Context, q Filter) (Activities, error) 
 		return out, err
 	}
 	for _, e := range rows {
-		all = append(all, Activity{ID: e.ID, BindingID: e.BindingID, Kind: "wechat", Category: "message", Status: e.Status, Reason: e.ReasonCode, Failed: slices.Contains([]string{"unknown", "send_failed", "interrupted", "expired", "failed"}, e.Status), At: e.ReceivedAt, TurnID: e.TurnID, ConversationID: e.ConversationID})
+		all = append(all, Activity{ID: e.ID, BindingID: e.BindingID, Kind: "wechat", Category: "message", Status: e.Status, Reason: e.ReasonCode, Failed: slices.Contains([]string{"send_failed", "interrupted", "expired", "failed"}, e.Status), At: e.ReceivedAt, TurnID: e.TurnID, ConversationID: e.ConversationID})
 	}
 	slices.SortFunc(all, func(a, b Activity) int {
 		if c := b.At.Compare(a.At); c != 0 {
@@ -229,4 +229,19 @@ func (m *Manager) Activities(ctx context.Context, q Filter) (Activities, error) 
 		}
 	}
 	return out, nil
+}
+
+// MarkReceived records the owner's observation, not a protocol receipt.
+// It never writes sent_at, changes attempts or requeues a message.
+func (m *Manager) MarkReceived(ctx context.Context, bindingID, exchangeID string) error {
+	return store.Transaction(ctx, m.db, func(tx *ent.Client) error {
+		e, err := tx.KaguyaChannelExchange.Query().Where(x.ID(exchangeID), x.BindingIDEQ(bindingID), x.StatusIn("submitted", "unknown", "confirmed")).Only(ctx)
+		if err != nil {
+			return err
+		}
+		if e.Status == "confirmed" {
+			return nil
+		}
+		return store.Finish(ctx, tx, e, "confirmed", "user_confirmed")
+	})
 }
