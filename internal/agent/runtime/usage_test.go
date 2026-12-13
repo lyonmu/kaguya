@@ -42,6 +42,29 @@ func TestProviderUsage(t *testing.T) {
 			want: token.NormalizedUsage{InputTokens: 24, OutputTokens: 146, TotalTokens: 170},
 		},
 		{
+			name: "anthropic stream includes both cache counts", protocol: consts.ProtocolAnthropic, stream: true,
+			body: `event: message_start
+data: {"type":"message_start","message":{"id":"msg_cache","type":"message","role":"assistant","model":"test","content":[],"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
+`,
+			want: token.NormalizedUsage{InputTokens: 5, OutputTokens: 2, CacheCreationTokens: 100, CacheHitTokens: 1000, TotalTokens: 1107},
+		},
+		{
 			name: "chat stream with cache and reasoning", protocol: consts.ProtocolOpenAIChat, stream: true,
 			body: "data: {\"id\":\"chat_test\",\"object\":\"chat.completion.chunk\",\"model\":\"test\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chat_test\",\"object\":\"chat.completion.chunk\",\"model\":\"test\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":117,\"completion_tokens\":340,\"total_tokens\":457,\"prompt_tokens_details\":{\"cached_tokens\":117},\"completion_tokens_details\":{\"reasoning_tokens\":284}}}\n\ndata: [DONE]\n\n",
 			want: token.NormalizedUsage{OutputTokens: 340, TotalTokens: 457, CacheHitTokens: 117, ReasoningTokens: 284},
