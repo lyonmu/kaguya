@@ -3,6 +3,8 @@ export interface SystemInfoPayload {
   agent_max_steps?: number
   command_timeout_seconds?: number
   chat_max_retries?: number
+  keep_awake_mode?: 'off' | 'auto' | 'always'
+  keep_awake_on_battery?: boolean
   global_agents_paths?: string[]
   global_system_prompt: string
   system_prompt: string

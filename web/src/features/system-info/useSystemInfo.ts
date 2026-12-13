@@ -67,6 +67,7 @@ export function useSystemInfo(form: FormInstance<SystemInfoPayload>) {
       await updateSystemInfo({
         context_compaction_percent: values.context_compaction_percent,
         agent_max_steps: values.agent_max_steps, command_timeout_seconds: values.command_timeout_seconds, chat_max_retries: values.chat_max_retries,
+        keep_awake_mode: values.keep_awake_mode, keep_awake_on_battery: values.keep_awake_on_battery,
         global_system_prompt: values.global_system_prompt ?? '', system_prompt: values.system_prompt ?? '',
         model_sync_enabled: values.model_sync_enabled, model_sync_url: values.model_sync_url, provider_sync_url: values.provider_sync_url, model_sync_interval_hours: values.model_sync_interval_hours,
         default_model_id: values.default_model_id || '', task_model_id: values.task_model_id || '',

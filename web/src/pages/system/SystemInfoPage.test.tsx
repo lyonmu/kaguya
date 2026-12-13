@@ -55,6 +55,7 @@ it('loads, edits and saves system config with local model record IDs', async () 
   }) as typeof fetch
   const view = render(<App><SystemInfoPage /></App>)
   await waitFor(() => assert.equal((view.getByLabelText('全局基础提示词') as HTMLTextAreaElement).value, '可编辑基础人设'))
+  assert.equal(view.queryByText('电源管理'), null)
   assert.equal(view.queryByLabelText('启用长期记忆'), null)
   assert.equal(view.queryByLabelText('自动整理记忆'), null)
   fireEvent.change(view.getByLabelText('会话压缩比例'), { target: { value: '75' } })
@@ -261,4 +262,56 @@ it('keeps settings destinations and return navigation accessible with a folded s
     fireEvent.click(view.getByRole('button', { name }))
   }
   assert.deepEqual(visited, ['ai-providers', 'token-usage', 'theme', 'chat'])
+})
+
+it('saves desktop wake modes and preserves the battery choice when disabled', async () => {
+  const previousLocation = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { protocol: 'wails:', hostname: 'localhost', hash: '#api-prefix=/kaguya/api' } })
+  const saved: Record<string, unknown>[] = []
+  const config = {
+    keep_awake_mode: 'off', keep_awake_on_battery: false,
+    agent_max_steps: 0, context_compaction_percent: 90, command_timeout_seconds: 120, chat_max_retries: 5,
+    model_sync_url: 'https://models.dev/models.json', provider_sync_url: 'https://models.dev/api.json',
+    model_sync_interval_hours: 24, model_sync_catalog_count: 0, provider_catalog_count: 0,
+  }
+  globalThis.fetch = (async (url, init) => {
+    if (String(url).includes('/model/label')) return response([])
+    if (init?.method === 'PUT' && !String(url).includes('/agents-paths')) {
+      const value = JSON.parse(String(init.body))
+      saved.push(value)
+      Object.assign(config, value)
+    }
+    return response(config)
+  }) as typeof fetch
+  try {
+    const view = render(<App><SystemInfoPage /></App>)
+    const click = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element) }) }
+    const panel = within(await view.findByRole('region', { name: '电源管理' }))
+    const battery = panel.getByLabelText('使用电池时也开启') as HTMLInputElement
+    assert.equal(battery.disabled, true)
+    assert.equal((panel.getByLabelText('仅接通电源时开启') as HTMLInputElement).checked, true)
+    await click(panel.getByLabelText('自动'))
+    await waitFor(() => assert.equal(battery.disabled, false))
+    assert.ok(panel.getByText(/最后一个任务结束 30 秒后恢复/))
+    await click(battery)
+    assert.equal(panel.queryByText(/增加耗电量/), null)
+    await click(panel.getByLabelText('始终开启'))
+    await panel.findByText(/增加耗电量/)
+    const save = view.getByRole('button', { name: /保存配置/ })
+    await click(save)
+    await waitFor(() => assert.equal(saved.length, 1))
+    assert.equal(saved[0].keep_awake_mode, 'always')
+    assert.equal(saved[0].keep_awake_on_battery, true)
+    await click(panel.getByLabelText('关闭'))
+    await waitFor(() => assert.equal(battery.disabled, true))
+    assert.equal(battery.checked, true)
+    await click(save)
+    await waitFor(() => assert.equal(saved.length, 2))
+    assert.equal(saved[1].keep_awake_mode, 'off')
+    assert.equal(saved[1].keep_awake_on_battery, true)
+    view.unmount()
+  } finally {
+    if (previousLocation) Object.defineProperty(globalThis, 'location', previousLocation)
+    else Reflect.deleteProperty(globalThis, 'location')
+  }
 })

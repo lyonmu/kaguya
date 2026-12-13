@@ -1,12 +1,43 @@
 import { CheckIcon } from '@phosphor-icons/react'
 import { GlassPrimaryButton } from '../../components/GlassPrimaryButton'
 import { MEMORY_ENABLED } from '../../app/features'
-import { Alert, Button, Card, Form, Input, InputNumber, Select, Space, Spin, Switch, Tooltip, Typography } from 'antd'
+import { Alert, Button, Card, Form, Input, InputNumber, Radio, Segmented, Select, Space, Spin, Switch, Tooltip, Typography } from 'antd'
 import { ReloadOutlined, SyncOutlined } from '@ant-design/icons'
 import { ModelCascader } from '../../features/providers/ModelCascader'
 import { useModelLabels } from '../../features/providers/useModelLabels'
 import { useSystemInfo } from '../../features/system-info/useSystemInfo'
+import { isDesktop } from '../../platform/host'
 import type { SystemInfoPayload } from '../../features/system-info/types'
+
+function PowerSettings() {
+  const mode = Form.useWatch('keep_awake_mode') ?? 'off'
+  const onBattery = Form.useWatch('keep_awake_on_battery')
+  return <section className="mb-3 rounded-lg border border-k-border-soft bg-k-canvas p-3" aria-label="电源管理">
+    <h3 className="mt-0 mb-2 text-sm font-semibold">电源管理</h3>
+    <div className="grid grid-cols-2 gap-x-3 max-[800px]:grid-cols-1">
+      <Form.Item className="mb-2!" label="保持电脑唤醒" name="keep_awake_mode">
+        <Segmented block aria-label="保持电脑唤醒" options={[
+          { label: '关闭', value: 'off' },
+          { label: '自动', value: 'auto' },
+          { label: '始终开启', value: 'always' },
+        ]} />
+      </Form.Item>
+      <Form.Item className="mb-2!" label="供电策略" name="keep_awake_on_battery">
+        <Radio.Group aria-label="供电策略" disabled={mode === 'off' || undefined}>
+          <Radio value={false}>仅接通电源时开启</Radio>
+          <Radio value={true}>使用电池时也开启</Radio>
+        </Radio.Group>
+      </Form.Item>
+    </div>
+    <div className="text-xs text-k-text-muted">
+      {mode === 'off' ? '遵循系统休眠设置。' : mode === 'auto'
+        ? 'Agent 执行任务时防止电脑自动休眠，最后一个任务结束 30 秒后恢复。'
+        : 'Kaguya 运行期间防止电脑自动休眠，即使没有任务也会保持唤醒。'}
+      {mode !== 'off' && '允许锁屏和关闭显示器。'}
+    </div>
+    {mode === 'always' && onBattery && <Alert className="mt-2" type="warning" showIcon title="使用电池时持续保持唤醒会增加耗电量。" />}
+  </section>
+}
 
 export function SystemInfoPage() {
   const [form] = Form.useForm<SystemInfoPayload>()
@@ -38,6 +69,7 @@ export function SystemInfoPage() {
           <Form.Item className="mb-3!" label="聊天最大重试次数" name="chat_max_retries" rules={[{ required: true }]} tooltip="模型服务临时不可用时指数退避重试；已输出内容后不会重试。"><InputNumber className="w-full" min={0} max={20} precision={0} /></Form.Item>
           <Form.Item className="mb-3!" label="会话压缩比例（%）" name="context_compaction_percent" tooltip="达到阈值后压缩早期内容，可设 10–95%。" rules={[{ required: true }]}><InputNumber className="w-full" aria-label="会话压缩比例" min={10} max={95} precision={0} /></Form.Item>
         </div>
+        {isDesktop() && <PowerSettings />}
         <Form.Item className="mb-3!" label="全局 AGENTS.md 路径" name="global_agents_paths" tooltip="每轮对话使用当前已发布版本，文件变更从下一轮生效；项目 AGENTS.md 在会话首个成功轮次冻结。路径顺序即读取顺序。"><Select mode="tags" placeholder="输入绝对路径或 ~/ 路径后按回车，可添加多个" /></Form.Item>
         {instructionStatusError && <div className="mb-3 text-xs text-k-text-muted">全局指令发布状态暂时无法确认，请重新加载；下方保留最近确认的状态。</div>}
         {info?.instruction_status && <div className="mb-3 text-xs text-k-text-muted">{info.instruction_status.last_error ? `全局指令加载异常：${instructionErrorText}（继续使用版本 v${info.instruction_status.version}）` : info.instruction_status.generation !== info.instruction_status.loaded_generation ? `全局指令配置已保存，正在加载（继续使用版本 v${info.instruction_status.version}）` : `全局指令已发布版本 v${info.instruction_status.version}${info.instruction_status.hash ? `（${info.instruction_status.hash.slice(0, 8)}）` : ''}；文件变更自动生效`}</div>}
