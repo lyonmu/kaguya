@@ -176,6 +176,7 @@ export interface ChatFrame {
   skill_selections?: SkillSelection[]
   reference_summary?: ReferenceSummary
   finish_reason?: string
+  compaction_count?: number
   chat: {
     id: string
     flag: 'start' | 'delta' | 'done' | 'error' | 'approval'
@@ -258,6 +259,7 @@ export interface Turn {
   duration_ms: number
   tool_calls: number
   finish_reason?: string
+  compaction_count?: number
   usage?: Usage
   blocks: Block[]
   status?: TurnStatus

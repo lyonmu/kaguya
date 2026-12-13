@@ -40,6 +40,7 @@ const isTurn = (value: unknown): value is Turn =>
   isString(value.started_at) &&
   isArrayOf(value.blocks, isBlock) &&
   isOptional(value.approvals, (items): items is Approval[] => isArrayOf(items, isApproval)) &&
+  isOptional(value.compaction_count, isAuditCount) &&
   isOptional(value.preparation_usage, isPreparationUsage) &&
   isOptional(value.usage, (item): item is Usage => isUsage(item, false))
 
@@ -151,6 +152,7 @@ export const sseFrameGuard: PayloadGuard<ChatFrame> = value => {
   if (chat.content !== undefined && !isString(chat.content)) return guardFailure('SSE 事件格式不正确')
   if (chat.block !== undefined && !isBlock(chat.block)) return guardFailure('SSE 事件格式不正确')
   if (!isOptional(value.skill_selections, isSkillSelections)) return guardFailure('本轮 Skill 格式不正确')
+  if (!isOptional(value.compaction_count, isAuditCount)) return guardFailure('上下文压缩次数格式不正确')
   let frame = value as unknown as ChatFrame
   if (value.reference_summary != null) {
     const summary = referenceSummaryGuard(value.reference_summary)

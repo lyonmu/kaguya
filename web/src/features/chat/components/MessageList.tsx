@@ -140,6 +140,9 @@ function RuntimeMessage() {
   const incompleteMessage = turn.error || (interrupted ? '本轮生成已中断，已保留已产生的内容。' : canceled ? '本轮已取消，已保留已产生的内容。' : failed ? '本轮生成失败，已保留已产生的内容。' : '')
   return (
           <MessagePrimitive.Root className="chat-message-wrap" data-role={role}>
+            {role === "user" && isCompleteStatus(turn.status) && !!turn.compaction_count && (
+              <div className="chat-compaction">已自动压缩上下文{turn.compaction_count > 1 && ` · ${turn.compaction_count} 次`}</div>
+            )}
             {role === "user" && <article className="chat-message">
               <div className="chat-avatar">
                 <img alt="用户头像" decoding="async" height={28} src={userAvatar.src} srcSet={userAvatar.srcSet} width={28} />

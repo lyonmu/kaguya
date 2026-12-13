@@ -3,7 +3,7 @@ import type { Block, ChatFrame, Turn } from './types'
 export function applyFrame(turn: Turn, frame: ChatFrame): Turn {
   const next = { ...turn, skill_selections: frame.skill_selections ?? turn.skill_selections, reference_summary: frame.reference_summary ?? turn.reference_summary, model_id: frame.model_id || turn.model_id, model_name: frame.model_name || turn.model_name, api_protocol: frame.api_protocol || turn.api_protocol }
   if (frame.chat.flag === 'done') {
-    return { ...next, usage: frame.usage, finish_reason: frame.finish_reason, status: 'done', finished_at: new Date().toISOString(), duration_ms: Date.now() - Date.parse(turn.started_at) }
+    return { ...next, usage: frame.usage, finish_reason: frame.finish_reason, compaction_count: frame.compaction_count, status: 'done', finished_at: new Date().toISOString(), duration_ms: Date.now() - Date.parse(turn.started_at) }
   }
   if (frame.chat.flag !== 'delta') return next
   const event = frame.chat.block
