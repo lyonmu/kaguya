@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/lyonmu/kaguya/internal/power"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -84,6 +85,9 @@ func (h *Host) Run() error {
 	h.assets.setExternalOpener(h.openExternal)
 
 	window.RegisterHook(events.Common.WindowClosing, h.handleWindowClosing)
+	app.Event.OnApplicationEvent(events.Mac.ApplicationDidWake, func(*application.ApplicationEvent) {
+		power.Desktop.Refresh(true)
+	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		go h.start()
 	})

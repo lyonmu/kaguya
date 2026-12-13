@@ -11,6 +11,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/features"
 	"github.com/lyonmu/kaguya/internal/global"
+	"github.com/lyonmu/kaguya/internal/power"
 	skillsvc "github.com/lyonmu/kaguya/internal/service/skill"
 	"go.uber.org/zap"
 )
@@ -233,6 +234,8 @@ func (s *AgentSvc) runChat(ctx context.Context, dataChan chan *dtochat.ChatResp,
 		pushChatError(emitter, convID, err)
 		return
 	}
+	finishPowerTask := power.Desktop.BeginTask()
+	defer finishPowerTask()
 	if broker != nil {
 		broker.setTurnID(turnRow.ID)
 	}

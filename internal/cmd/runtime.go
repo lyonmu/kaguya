@@ -20,6 +20,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/features"
 	"github.com/lyonmu/kaguya/internal/global"
 	initialize "github.com/lyonmu/kaguya/internal/init"
+	"github.com/lyonmu/kaguya/internal/power"
 	"github.com/lyonmu/kaguya/internal/router"
 	serviceagent "github.com/lyonmu/kaguya/internal/service/agent"
 	"github.com/lyonmu/kaguya/internal/service/channel"
@@ -171,6 +172,9 @@ func (rt *appRuntime) init() error {
 	if err != nil {
 		return rt.fail(fmt.Errorf("load global instructions: %w", err))
 	}
+	if !global.Cfg.Web {
+		power.Start(logger, *systemInfo.KeepAwakeMode, *systemInfo.KeepAwakeOnBattery)
+	}
 	rt.instructions = instructionManager
 	instructionManager.Start()
 	serviceagent.DefaultGlobalInstructions = instructionManager
@@ -286,6 +290,7 @@ func (rt *appRuntime) admissionHandler(next http.Handler) http.Handler {
 // beginShutdown 停止接纳新任务并取消连接与后台任务；重复调用是安全的。
 func (rt *appRuntime) beginShutdown() {
 	rt.gate.Stop()
+	power.Desktop.Close()
 	serviceagent.Shutdown()
 	if rt.titlePublisher != nil {
 		rt.titlePublisher.Close()
@@ -297,6 +302,7 @@ func (rt *appRuntime) beginShutdown() {
 // 数据库连接与日志。重复调用只执行一次。
 func (rt *appRuntime) close() {
 	rt.closeOnce.Do(func() {
+		power.Desktop.Close()
 		rt.cancel()
 		if rt.channels != nil {
 			rt.channels.Close()

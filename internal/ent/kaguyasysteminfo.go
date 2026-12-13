@@ -32,6 +32,10 @@ type KaguyaSystemInfo struct {
 	CommandTimeoutSeconds int `json:"command_timeout_seconds,omitempty"`
 	// 聊天模型流式请求的最大重试次数；0 表示禁用
 	ChatMaxRetries int `json:"chat_max_retries,omitempty"`
+	// KeepAwakeMode holds the value of the "keep_awake_mode" field.
+	KeepAwakeMode kaguyasysteminfo.KeepAwakeMode `json:"keep_awake_mode,omitempty"`
+	// KeepAwakeOnBattery holds the value of the "keep_awake_on_battery" field.
+	KeepAwakeOnBattery bool `json:"keep_awake_on_battery,omitempty"`
 	// GlobalAgentsPaths holds the value of the "global_agents_paths" field.
 	GlobalAgentsPaths []string `json:"global_agents_paths,omitempty"`
 	// 可编辑的全局基础提示词
@@ -86,11 +90,11 @@ func (*KaguyaSystemInfo) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case kaguyasysteminfo.FieldGlobalAgentsPaths:
 			values[i] = new([]byte)
-		case kaguyasysteminfo.FieldModelSyncEnabled, kaguyasysteminfo.FieldWebSearchEnabled, kaguyasysteminfo.FieldMemoryEnabled, kaguyasysteminfo.FieldMemoryAutoCapture:
+		case kaguyasysteminfo.FieldKeepAwakeOnBattery, kaguyasysteminfo.FieldModelSyncEnabled, kaguyasysteminfo.FieldWebSearchEnabled, kaguyasysteminfo.FieldMemoryEnabled, kaguyasysteminfo.FieldMemoryAutoCapture:
 			values[i] = new(sql.NullBool)
 		case kaguyasysteminfo.FieldAgentMaxSteps, kaguyasysteminfo.FieldContextCompactionPercent, kaguyasysteminfo.FieldCommandTimeoutSeconds, kaguyasysteminfo.FieldChatMaxRetries, kaguyasysteminfo.FieldModelSyncIntervalHours, kaguyasysteminfo.FieldModelCatalogCount, kaguyasysteminfo.FieldProviderCatalogCount, kaguyasysteminfo.FieldMemoryContextTokens, kaguyasysteminfo.FieldMemoryPolicyEpoch:
 			values[i] = new(sql.NullInt64)
-		case kaguyasysteminfo.FieldID, kaguyasysteminfo.FieldGlobalSystemPrompt, kaguyasysteminfo.FieldSystemPrompt, kaguyasysteminfo.FieldProviderSyncURL, kaguyasysteminfo.FieldModelSyncURL, kaguyasysteminfo.FieldModelCatalogJSON, kaguyasysteminfo.FieldProviderCatalogJSON, kaguyasysteminfo.FieldModelSyncLastError, kaguyasysteminfo.FieldDefaultModelID, kaguyasysteminfo.FieldTaskModelID, kaguyasysteminfo.FieldWebSearchAPIKey:
+		case kaguyasysteminfo.FieldID, kaguyasysteminfo.FieldKeepAwakeMode, kaguyasysteminfo.FieldGlobalSystemPrompt, kaguyasysteminfo.FieldSystemPrompt, kaguyasysteminfo.FieldProviderSyncURL, kaguyasysteminfo.FieldModelSyncURL, kaguyasysteminfo.FieldModelCatalogJSON, kaguyasysteminfo.FieldProviderCatalogJSON, kaguyasysteminfo.FieldModelSyncLastError, kaguyasysteminfo.FieldDefaultModelID, kaguyasysteminfo.FieldTaskModelID, kaguyasysteminfo.FieldWebSearchAPIKey:
 			values[i] = new(sql.NullString)
 		case kaguyasysteminfo.FieldCreatedAt, kaguyasysteminfo.FieldUpdatedAt, kaguyasysteminfo.FieldDeletedAt, kaguyasysteminfo.FieldModelSyncLastAttemptAt, kaguyasysteminfo.FieldModelSyncLastSuccessAt:
 			values[i] = new(sql.NullTime)
@@ -157,6 +161,18 @@ func (_m *KaguyaSystemInfo) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field chat_max_retries", values[i])
 			} else if value.Valid {
 				_m.ChatMaxRetries = int(value.Int64)
+			}
+		case kaguyasysteminfo.FieldKeepAwakeMode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field keep_awake_mode", values[i])
+			} else if value.Valid {
+				_m.KeepAwakeMode = kaguyasysteminfo.KeepAwakeMode(value.String)
+			}
+		case kaguyasysteminfo.FieldKeepAwakeOnBattery:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field keep_awake_on_battery", values[i])
+			} else if value.Valid {
+				_m.KeepAwakeOnBattery = value.Bool
 			}
 		case kaguyasysteminfo.FieldGlobalAgentsPaths:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -352,6 +368,12 @@ func (_m *KaguyaSystemInfo) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("chat_max_retries=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ChatMaxRetries))
+	builder.WriteString(", ")
+	builder.WriteString("keep_awake_mode=")
+	builder.WriteString(fmt.Sprintf("%v", _m.KeepAwakeMode))
+	builder.WriteString(", ")
+	builder.WriteString("keep_awake_on_battery=")
+	builder.WriteString(fmt.Sprintf("%v", _m.KeepAwakeOnBattery))
 	builder.WriteString(", ")
 	builder.WriteString("global_agents_paths=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GlobalAgentsPaths))

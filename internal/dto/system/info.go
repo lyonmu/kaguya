@@ -8,6 +8,8 @@ type SystemInfoSaveReq struct {
 	AgentMaxSteps            *int     `json:"agent_max_steps,omitempty" binding:"omitempty,min=0,max=1000"`
 	CommandTimeoutSeconds    *int     `json:"command_timeout_seconds,omitempty" binding:"omitempty,min=1,max=86400"`
 	ChatMaxRetries           *int     `json:"chat_max_retries,omitempty" binding:"omitempty,min=0,max=20"`
+	KeepAwakeMode            *string  `json:"keep_awake_mode,omitempty" binding:"omitempty,oneof=off auto always" enums:"off,auto,always"`
+	KeepAwakeOnBattery       *bool    `json:"keep_awake_on_battery,omitempty"`
 	GlobalAgentsPaths        []string `json:"global_agents_paths"`
 	GlobalSystemPrompt       *string  `json:"global_system_prompt,omitempty" binding:"omitempty,max=20000"`
 	SystemPrompt             string   `json:"system_prompt" binding:"max=20000"`

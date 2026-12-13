@@ -58,6 +58,8 @@ func TestAdditiveMigrationPreservesLegacyData(t *testing.T) {
 	cfg, conn := legacyDatabase(t)
 	execSQL(t, conn,
 		"DROP TABLE IF EXISTS kaguya_title_job",
+		"ALTER TABLE kaguya_system_info DROP COLUMN keep_awake_mode",
+		"ALTER TABLE kaguya_system_info DROP COLUMN keep_awake_on_battery",
 		"ALTER TABLE kaguya_system_info DROP COLUMN web_search_enabled",
 		"ALTER TABLE kaguya_system_info DROP COLUMN web_search_api_key",
 		`INSERT INTO kaguya_system_info (id, created_at, updated_at, system_prompt) VALUES ('`+consts.SystemInfoID+`', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 'legacy prompt')`,
@@ -96,6 +98,9 @@ func TestAdditiveMigrationPreservesLegacyData(t *testing.T) {
 		info, err := client.KaguyaSystemInfo.Get(ctx, consts.SystemInfoID)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if info.KeepAwakeMode != "off" || info.KeepAwakeOnBattery {
+			t.Fatal("legacy database must default to disabled, AC only")
 		}
 		if info.WebSearchEnabled || info.WebSearchAPIKey != "" || info.SystemPrompt != "legacy prompt" {
 			t.Fatal("web search migration changed existing settings or enabled new tools")

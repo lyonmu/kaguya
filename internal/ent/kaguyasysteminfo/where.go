@@ -99,6 +99,11 @@ func ChatMaxRetries(v int) predicate.KaguyaSystemInfo {
 	return predicate.KaguyaSystemInfo(sql.FieldEQ(FieldChatMaxRetries, v))
 }
 
+// KeepAwakeOnBattery applies equality check predicate on the "keep_awake_on_battery" field. It's identical to KeepAwakeOnBatteryEQ.
+func KeepAwakeOnBattery(v bool) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldEQ(FieldKeepAwakeOnBattery, v))
+}
+
 // GlobalSystemPrompt applies equality check predicate on the "global_system_prompt" field. It's identical to GlobalSystemPromptEQ.
 func GlobalSystemPrompt(v string) predicate.KaguyaSystemInfo {
 	return predicate.KaguyaSystemInfo(sql.FieldEQ(FieldGlobalSystemPrompt, v))
@@ -494,6 +499,36 @@ func ChatMaxRetriesLT(v int) predicate.KaguyaSystemInfo {
 // ChatMaxRetriesLTE applies the LTE predicate on the "chat_max_retries" field.
 func ChatMaxRetriesLTE(v int) predicate.KaguyaSystemInfo {
 	return predicate.KaguyaSystemInfo(sql.FieldLTE(FieldChatMaxRetries, v))
+}
+
+// KeepAwakeModeEQ applies the EQ predicate on the "keep_awake_mode" field.
+func KeepAwakeModeEQ(v KeepAwakeMode) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldEQ(FieldKeepAwakeMode, v))
+}
+
+// KeepAwakeModeNEQ applies the NEQ predicate on the "keep_awake_mode" field.
+func KeepAwakeModeNEQ(v KeepAwakeMode) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldNEQ(FieldKeepAwakeMode, v))
+}
+
+// KeepAwakeModeIn applies the In predicate on the "keep_awake_mode" field.
+func KeepAwakeModeIn(vs ...KeepAwakeMode) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldIn(FieldKeepAwakeMode, vs...))
+}
+
+// KeepAwakeModeNotIn applies the NotIn predicate on the "keep_awake_mode" field.
+func KeepAwakeModeNotIn(vs ...KeepAwakeMode) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldNotIn(FieldKeepAwakeMode, vs...))
+}
+
+// KeepAwakeOnBatteryEQ applies the EQ predicate on the "keep_awake_on_battery" field.
+func KeepAwakeOnBatteryEQ(v bool) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldEQ(FieldKeepAwakeOnBattery, v))
+}
+
+// KeepAwakeOnBatteryNEQ applies the NEQ predicate on the "keep_awake_on_battery" field.
+func KeepAwakeOnBatteryNEQ(v bool) predicate.KaguyaSystemInfo {
+	return predicate.KaguyaSystemInfo(sql.FieldNEQ(FieldKeepAwakeOnBattery, v))
 }
 
 // GlobalAgentsPathsIsNil applies the IsNil predicate on the "global_agents_paths" field.

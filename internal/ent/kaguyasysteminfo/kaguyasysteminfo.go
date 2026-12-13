@@ -3,6 +3,7 @@
 package kaguyasysteminfo
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -28,6 +29,10 @@ const (
 	FieldCommandTimeoutSeconds = "command_timeout_seconds"
 	// FieldChatMaxRetries holds the string denoting the chat_max_retries field in the database.
 	FieldChatMaxRetries = "chat_max_retries"
+	// FieldKeepAwakeMode holds the string denoting the keep_awake_mode field in the database.
+	FieldKeepAwakeMode = "keep_awake_mode"
+	// FieldKeepAwakeOnBattery holds the string denoting the keep_awake_on_battery field in the database.
+	FieldKeepAwakeOnBattery = "keep_awake_on_battery"
 	// FieldGlobalAgentsPaths holds the string denoting the global_agents_paths field in the database.
 	FieldGlobalAgentsPaths = "global_agents_paths"
 	// FieldGlobalSystemPrompt holds the string denoting the global_system_prompt field in the database.
@@ -86,6 +91,8 @@ var Columns = []string{
 	FieldContextCompactionPercent,
 	FieldCommandTimeoutSeconds,
 	FieldChatMaxRetries,
+	FieldKeepAwakeMode,
+	FieldKeepAwakeOnBattery,
 	FieldGlobalAgentsPaths,
 	FieldGlobalSystemPrompt,
 	FieldSystemPrompt,
@@ -149,6 +156,8 @@ var (
 	DefaultChatMaxRetries int
 	// ChatMaxRetriesValidator is a validator for the "chat_max_retries" field. It is called by the builders before save.
 	ChatMaxRetriesValidator func(int) error
+	// DefaultKeepAwakeOnBattery holds the default value on creation for the "keep_awake_on_battery" field.
+	DefaultKeepAwakeOnBattery bool
 	// DefaultGlobalSystemPrompt holds the default value on creation for the "global_system_prompt" field.
 	DefaultGlobalSystemPrompt string
 	// DefaultSystemPrompt holds the default value on creation for the "system_prompt" field.
@@ -207,6 +216,33 @@ var (
 	IDValidator func(string) error
 )
 
+// KeepAwakeMode defines the type for the "keep_awake_mode" enum field.
+type KeepAwakeMode string
+
+// KeepAwakeModeOff is the default value of the KeepAwakeMode enum.
+const DefaultKeepAwakeMode = KeepAwakeModeOff
+
+// KeepAwakeMode values.
+const (
+	KeepAwakeModeOff    KeepAwakeMode = "off"
+	KeepAwakeModeAuto   KeepAwakeMode = "auto"
+	KeepAwakeModeAlways KeepAwakeMode = "always"
+)
+
+func (kam KeepAwakeMode) String() string {
+	return string(kam)
+}
+
+// KeepAwakeModeValidator is a validator for the "keep_awake_mode" field enum values. It is called by the builders before save.
+func KeepAwakeModeValidator(kam KeepAwakeMode) error {
+	switch kam {
+	case KeepAwakeModeOff, KeepAwakeModeAuto, KeepAwakeModeAlways:
+		return nil
+	default:
+		return fmt.Errorf("kaguyasysteminfo: invalid enum value for keep_awake_mode field: %q", kam)
+	}
+}
+
 // OrderOption defines the ordering options for the KaguyaSystemInfo queries.
 type OrderOption func(*sql.Selector)
 
@@ -248,6 +284,16 @@ func ByCommandTimeoutSeconds(opts ...sql.OrderTermOption) OrderOption {
 // ByChatMaxRetries orders the results by the chat_max_retries field.
 func ByChatMaxRetries(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldChatMaxRetries, opts...).ToFunc()
+}
+
+// ByKeepAwakeMode orders the results by the keep_awake_mode field.
+func ByKeepAwakeMode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKeepAwakeMode, opts...).ToFunc()
+}
+
+// ByKeepAwakeOnBattery orders the results by the keep_awake_on_battery field.
+func ByKeepAwakeOnBattery(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKeepAwakeOnBattery, opts...).ToFunc()
 }
 
 // ByGlobalSystemPrompt orders the results by the global_system_prompt field.

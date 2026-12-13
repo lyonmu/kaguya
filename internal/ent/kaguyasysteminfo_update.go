@@ -140,6 +140,34 @@ func (_u *KaguyaSystemInfoUpdate) AddChatMaxRetries(v int) *KaguyaSystemInfoUpda
 	return _u
 }
 
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (_u *KaguyaSystemInfoUpdate) SetKeepAwakeMode(v kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpdate {
+	_u.mutation.SetKeepAwakeMode(v)
+	return _u
+}
+
+// SetNillableKeepAwakeMode sets the "keep_awake_mode" field if the given value is not nil.
+func (_u *KaguyaSystemInfoUpdate) SetNillableKeepAwakeMode(v *kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpdate {
+	if v != nil {
+		_u.SetKeepAwakeMode(*v)
+	}
+	return _u
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (_u *KaguyaSystemInfoUpdate) SetKeepAwakeOnBattery(v bool) *KaguyaSystemInfoUpdate {
+	_u.mutation.SetKeepAwakeOnBattery(v)
+	return _u
+}
+
+// SetNillableKeepAwakeOnBattery sets the "keep_awake_on_battery" field if the given value is not nil.
+func (_u *KaguyaSystemInfoUpdate) SetNillableKeepAwakeOnBattery(v *bool) *KaguyaSystemInfoUpdate {
+	if v != nil {
+		_u.SetKeepAwakeOnBattery(*v)
+	}
+	return _u
+}
+
 // SetGlobalAgentsPaths sets the "global_agents_paths" field.
 func (_u *KaguyaSystemInfoUpdate) SetGlobalAgentsPaths(v []string) *KaguyaSystemInfoUpdate {
 	_u.mutation.SetGlobalAgentsPaths(v)
@@ -568,6 +596,11 @@ func (_u *KaguyaSystemInfoUpdate) check() error {
 			return &ValidationError{Name: "chat_max_retries", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.chat_max_retries": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.KeepAwakeMode(); ok {
+		if err := kaguyasysteminfo.KeepAwakeModeValidator(v); err != nil {
+			return &ValidationError{Name: "keep_awake_mode", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.keep_awake_mode": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ProviderSyncURL(); ok {
 		if err := kaguyasysteminfo.ProviderSyncURLValidator(v); err != nil {
 			return &ValidationError{Name: "provider_sync_url", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.provider_sync_url": %w`, err)}
@@ -656,6 +689,12 @@ func (_u *KaguyaSystemInfoUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.AddedChatMaxRetries(); ok {
 		_spec.AddField(kaguyasysteminfo.FieldChatMaxRetries, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.KeepAwakeMode(); ok {
+		_spec.SetField(kaguyasysteminfo.FieldKeepAwakeMode, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.KeepAwakeOnBattery(); ok {
+		_spec.SetField(kaguyasysteminfo.FieldKeepAwakeOnBattery, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.GlobalAgentsPaths(); ok {
 		_spec.SetField(kaguyasysteminfo.FieldGlobalAgentsPaths, field.TypeJSON, value)
@@ -881,6 +920,34 @@ func (_u *KaguyaSystemInfoUpdateOne) SetNillableChatMaxRetries(v *int) *KaguyaSy
 // AddChatMaxRetries adds value to the "chat_max_retries" field.
 func (_u *KaguyaSystemInfoUpdateOne) AddChatMaxRetries(v int) *KaguyaSystemInfoUpdateOne {
 	_u.mutation.AddChatMaxRetries(v)
+	return _u
+}
+
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (_u *KaguyaSystemInfoUpdateOne) SetKeepAwakeMode(v kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpdateOne {
+	_u.mutation.SetKeepAwakeMode(v)
+	return _u
+}
+
+// SetNillableKeepAwakeMode sets the "keep_awake_mode" field if the given value is not nil.
+func (_u *KaguyaSystemInfoUpdateOne) SetNillableKeepAwakeMode(v *kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpdateOne {
+	if v != nil {
+		_u.SetKeepAwakeMode(*v)
+	}
+	return _u
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (_u *KaguyaSystemInfoUpdateOne) SetKeepAwakeOnBattery(v bool) *KaguyaSystemInfoUpdateOne {
+	_u.mutation.SetKeepAwakeOnBattery(v)
+	return _u
+}
+
+// SetNillableKeepAwakeOnBattery sets the "keep_awake_on_battery" field if the given value is not nil.
+func (_u *KaguyaSystemInfoUpdateOne) SetNillableKeepAwakeOnBattery(v *bool) *KaguyaSystemInfoUpdateOne {
+	if v != nil {
+		_u.SetKeepAwakeOnBattery(*v)
+	}
 	return _u
 }
 
@@ -1325,6 +1392,11 @@ func (_u *KaguyaSystemInfoUpdateOne) check() error {
 			return &ValidationError{Name: "chat_max_retries", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.chat_max_retries": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.KeepAwakeMode(); ok {
+		if err := kaguyasysteminfo.KeepAwakeModeValidator(v); err != nil {
+			return &ValidationError{Name: "keep_awake_mode", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.keep_awake_mode": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ProviderSyncURL(); ok {
 		if err := kaguyasysteminfo.ProviderSyncURLValidator(v); err != nil {
 			return &ValidationError{Name: "provider_sync_url", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.provider_sync_url": %w`, err)}
@@ -1430,6 +1502,12 @@ func (_u *KaguyaSystemInfoUpdateOne) sqlSave(ctx context.Context) (_node *Kaguya
 	}
 	if value, ok := _u.mutation.AddedChatMaxRetries(); ok {
 		_spec.AddField(kaguyasysteminfo.FieldChatMaxRetries, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.KeepAwakeMode(); ok {
+		_spec.SetField(kaguyasysteminfo.FieldKeepAwakeMode, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.KeepAwakeOnBattery(); ok {
+		_spec.SetField(kaguyasysteminfo.FieldKeepAwakeOnBattery, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.GlobalAgentsPaths(); ok {
 		_spec.SetField(kaguyasysteminfo.FieldGlobalAgentsPaths, field.TypeJSON, value)

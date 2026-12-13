@@ -1973,32 +1973,36 @@ func init() {
 			return nil
 		}
 	}()
+	// kaguyasysteminfoDescKeepAwakeOnBattery is the schema descriptor for keep_awake_on_battery field.
+	kaguyasysteminfoDescKeepAwakeOnBattery := kaguyasysteminfoFields[6].Descriptor()
+	// kaguyasysteminfo.DefaultKeepAwakeOnBattery holds the default value on creation for the keep_awake_on_battery field.
+	kaguyasysteminfo.DefaultKeepAwakeOnBattery = kaguyasysteminfoDescKeepAwakeOnBattery.Default.(bool)
 	// kaguyasysteminfoDescGlobalSystemPrompt is the schema descriptor for global_system_prompt field.
-	kaguyasysteminfoDescGlobalSystemPrompt := kaguyasysteminfoFields[6].Descriptor()
+	kaguyasysteminfoDescGlobalSystemPrompt := kaguyasysteminfoFields[8].Descriptor()
 	// kaguyasysteminfo.DefaultGlobalSystemPrompt holds the default value on creation for the global_system_prompt field.
 	kaguyasysteminfo.DefaultGlobalSystemPrompt = kaguyasysteminfoDescGlobalSystemPrompt.Default.(string)
 	// kaguyasysteminfoDescSystemPrompt is the schema descriptor for system_prompt field.
-	kaguyasysteminfoDescSystemPrompt := kaguyasysteminfoFields[7].Descriptor()
+	kaguyasysteminfoDescSystemPrompt := kaguyasysteminfoFields[9].Descriptor()
 	// kaguyasysteminfo.DefaultSystemPrompt holds the default value on creation for the system_prompt field.
 	kaguyasysteminfo.DefaultSystemPrompt = kaguyasysteminfoDescSystemPrompt.Default.(string)
 	// kaguyasysteminfoDescModelSyncEnabled is the schema descriptor for model_sync_enabled field.
-	kaguyasysteminfoDescModelSyncEnabled := kaguyasysteminfoFields[8].Descriptor()
+	kaguyasysteminfoDescModelSyncEnabled := kaguyasysteminfoFields[10].Descriptor()
 	// kaguyasysteminfo.DefaultModelSyncEnabled holds the default value on creation for the model_sync_enabled field.
 	kaguyasysteminfo.DefaultModelSyncEnabled = kaguyasysteminfoDescModelSyncEnabled.Default.(bool)
 	// kaguyasysteminfoDescProviderSyncURL is the schema descriptor for provider_sync_url field.
-	kaguyasysteminfoDescProviderSyncURL := kaguyasysteminfoFields[9].Descriptor()
+	kaguyasysteminfoDescProviderSyncURL := kaguyasysteminfoFields[11].Descriptor()
 	// kaguyasysteminfo.DefaultProviderSyncURL holds the default value on creation for the provider_sync_url field.
 	kaguyasysteminfo.DefaultProviderSyncURL = kaguyasysteminfoDescProviderSyncURL.Default.(string)
 	// kaguyasysteminfo.ProviderSyncURLValidator is a validator for the "provider_sync_url" field. It is called by the builders before save.
 	kaguyasysteminfo.ProviderSyncURLValidator = kaguyasysteminfoDescProviderSyncURL.Validators[0].(func(string) error)
 	// kaguyasysteminfoDescModelSyncURL is the schema descriptor for model_sync_url field.
-	kaguyasysteminfoDescModelSyncURL := kaguyasysteminfoFields[10].Descriptor()
+	kaguyasysteminfoDescModelSyncURL := kaguyasysteminfoFields[12].Descriptor()
 	// kaguyasysteminfo.DefaultModelSyncURL holds the default value on creation for the model_sync_url field.
 	kaguyasysteminfo.DefaultModelSyncURL = kaguyasysteminfoDescModelSyncURL.Default.(string)
 	// kaguyasysteminfo.ModelSyncURLValidator is a validator for the "model_sync_url" field. It is called by the builders before save.
 	kaguyasysteminfo.ModelSyncURLValidator = kaguyasysteminfoDescModelSyncURL.Validators[0].(func(string) error)
 	// kaguyasysteminfoDescModelSyncIntervalHours is the schema descriptor for model_sync_interval_hours field.
-	kaguyasysteminfoDescModelSyncIntervalHours := kaguyasysteminfoFields[11].Descriptor()
+	kaguyasysteminfoDescModelSyncIntervalHours := kaguyasysteminfoFields[13].Descriptor()
 	// kaguyasysteminfo.DefaultModelSyncIntervalHours holds the default value on creation for the model_sync_interval_hours field.
 	kaguyasysteminfo.DefaultModelSyncIntervalHours = kaguyasysteminfoDescModelSyncIntervalHours.Default.(int)
 	// kaguyasysteminfo.ModelSyncIntervalHoursValidator is a validator for the "model_sync_interval_hours" field. It is called by the builders before save.
@@ -2018,55 +2022,55 @@ func init() {
 		}
 	}()
 	// kaguyasysteminfoDescModelCatalogJSON is the schema descriptor for model_catalog_json field.
-	kaguyasysteminfoDescModelCatalogJSON := kaguyasysteminfoFields[12].Descriptor()
+	kaguyasysteminfoDescModelCatalogJSON := kaguyasysteminfoFields[14].Descriptor()
 	// kaguyasysteminfo.DefaultModelCatalogJSON holds the default value on creation for the model_catalog_json field.
 	kaguyasysteminfo.DefaultModelCatalogJSON = kaguyasysteminfoDescModelCatalogJSON.Default.(string)
 	// kaguyasysteminfoDescModelCatalogCount is the schema descriptor for model_catalog_count field.
-	kaguyasysteminfoDescModelCatalogCount := kaguyasysteminfoFields[13].Descriptor()
+	kaguyasysteminfoDescModelCatalogCount := kaguyasysteminfoFields[15].Descriptor()
 	// kaguyasysteminfo.DefaultModelCatalogCount holds the default value on creation for the model_catalog_count field.
 	kaguyasysteminfo.DefaultModelCatalogCount = kaguyasysteminfoDescModelCatalogCount.Default.(int)
 	// kaguyasysteminfo.ModelCatalogCountValidator is a validator for the "model_catalog_count" field. It is called by the builders before save.
 	kaguyasysteminfo.ModelCatalogCountValidator = kaguyasysteminfoDescModelCatalogCount.Validators[0].(func(int) error)
 	// kaguyasysteminfoDescProviderCatalogJSON is the schema descriptor for provider_catalog_json field.
-	kaguyasysteminfoDescProviderCatalogJSON := kaguyasysteminfoFields[14].Descriptor()
+	kaguyasysteminfoDescProviderCatalogJSON := kaguyasysteminfoFields[16].Descriptor()
 	// kaguyasysteminfo.DefaultProviderCatalogJSON holds the default value on creation for the provider_catalog_json field.
 	kaguyasysteminfo.DefaultProviderCatalogJSON = kaguyasysteminfoDescProviderCatalogJSON.Default.(string)
 	// kaguyasysteminfoDescProviderCatalogCount is the schema descriptor for provider_catalog_count field.
-	kaguyasysteminfoDescProviderCatalogCount := kaguyasysteminfoFields[15].Descriptor()
+	kaguyasysteminfoDescProviderCatalogCount := kaguyasysteminfoFields[17].Descriptor()
 	// kaguyasysteminfo.DefaultProviderCatalogCount holds the default value on creation for the provider_catalog_count field.
 	kaguyasysteminfo.DefaultProviderCatalogCount = kaguyasysteminfoDescProviderCatalogCount.Default.(int)
 	// kaguyasysteminfo.ProviderCatalogCountValidator is a validator for the "provider_catalog_count" field. It is called by the builders before save.
 	kaguyasysteminfo.ProviderCatalogCountValidator = kaguyasysteminfoDescProviderCatalogCount.Validators[0].(func(int) error)
 	// kaguyasysteminfoDescModelSyncLastError is the schema descriptor for model_sync_last_error field.
-	kaguyasysteminfoDescModelSyncLastError := kaguyasysteminfoFields[18].Descriptor()
+	kaguyasysteminfoDescModelSyncLastError := kaguyasysteminfoFields[20].Descriptor()
 	// kaguyasysteminfo.DefaultModelSyncLastError holds the default value on creation for the model_sync_last_error field.
 	kaguyasysteminfo.DefaultModelSyncLastError = kaguyasysteminfoDescModelSyncLastError.Default.(string)
 	// kaguyasysteminfoDescDefaultModelID is the schema descriptor for default_model_id field.
-	kaguyasysteminfoDescDefaultModelID := kaguyasysteminfoFields[19].Descriptor()
+	kaguyasysteminfoDescDefaultModelID := kaguyasysteminfoFields[21].Descriptor()
 	// kaguyasysteminfo.DefaultDefaultModelID holds the default value on creation for the default_model_id field.
 	kaguyasysteminfo.DefaultDefaultModelID = kaguyasysteminfoDescDefaultModelID.Default.(string)
 	// kaguyasysteminfoDescTaskModelID is the schema descriptor for task_model_id field.
-	kaguyasysteminfoDescTaskModelID := kaguyasysteminfoFields[20].Descriptor()
+	kaguyasysteminfoDescTaskModelID := kaguyasysteminfoFields[22].Descriptor()
 	// kaguyasysteminfo.DefaultTaskModelID holds the default value on creation for the task_model_id field.
 	kaguyasysteminfo.DefaultTaskModelID = kaguyasysteminfoDescTaskModelID.Default.(string)
 	// kaguyasysteminfoDescWebSearchEnabled is the schema descriptor for web_search_enabled field.
-	kaguyasysteminfoDescWebSearchEnabled := kaguyasysteminfoFields[21].Descriptor()
+	kaguyasysteminfoDescWebSearchEnabled := kaguyasysteminfoFields[23].Descriptor()
 	// kaguyasysteminfo.DefaultWebSearchEnabled holds the default value on creation for the web_search_enabled field.
 	kaguyasysteminfo.DefaultWebSearchEnabled = kaguyasysteminfoDescWebSearchEnabled.Default.(bool)
 	// kaguyasysteminfoDescWebSearchAPIKey is the schema descriptor for web_search_api_key field.
-	kaguyasysteminfoDescWebSearchAPIKey := kaguyasysteminfoFields[22].Descriptor()
+	kaguyasysteminfoDescWebSearchAPIKey := kaguyasysteminfoFields[24].Descriptor()
 	// kaguyasysteminfo.DefaultWebSearchAPIKey holds the default value on creation for the web_search_api_key field.
 	kaguyasysteminfo.DefaultWebSearchAPIKey = kaguyasysteminfoDescWebSearchAPIKey.Default.(string)
 	// kaguyasysteminfoDescMemoryEnabled is the schema descriptor for memory_enabled field.
-	kaguyasysteminfoDescMemoryEnabled := kaguyasysteminfoFields[23].Descriptor()
+	kaguyasysteminfoDescMemoryEnabled := kaguyasysteminfoFields[25].Descriptor()
 	// kaguyasysteminfo.DefaultMemoryEnabled holds the default value on creation for the memory_enabled field.
 	kaguyasysteminfo.DefaultMemoryEnabled = kaguyasysteminfoDescMemoryEnabled.Default.(bool)
 	// kaguyasysteminfoDescMemoryAutoCapture is the schema descriptor for memory_auto_capture field.
-	kaguyasysteminfoDescMemoryAutoCapture := kaguyasysteminfoFields[24].Descriptor()
+	kaguyasysteminfoDescMemoryAutoCapture := kaguyasysteminfoFields[26].Descriptor()
 	// kaguyasysteminfo.DefaultMemoryAutoCapture holds the default value on creation for the memory_auto_capture field.
 	kaguyasysteminfo.DefaultMemoryAutoCapture = kaguyasysteminfoDescMemoryAutoCapture.Default.(bool)
 	// kaguyasysteminfoDescMemoryContextTokens is the schema descriptor for memory_context_tokens field.
-	kaguyasysteminfoDescMemoryContextTokens := kaguyasysteminfoFields[25].Descriptor()
+	kaguyasysteminfoDescMemoryContextTokens := kaguyasysteminfoFields[27].Descriptor()
 	// kaguyasysteminfo.DefaultMemoryContextTokens holds the default value on creation for the memory_context_tokens field.
 	kaguyasysteminfo.DefaultMemoryContextTokens = kaguyasysteminfoDescMemoryContextTokens.Default.(int)
 	// kaguyasysteminfo.MemoryContextTokensValidator is a validator for the "memory_context_tokens" field. It is called by the builders before save.
@@ -2086,7 +2090,7 @@ func init() {
 		}
 	}()
 	// kaguyasysteminfoDescMemoryPolicyEpoch is the schema descriptor for memory_policy_epoch field.
-	kaguyasysteminfoDescMemoryPolicyEpoch := kaguyasysteminfoFields[26].Descriptor()
+	kaguyasysteminfoDescMemoryPolicyEpoch := kaguyasysteminfoFields[28].Descriptor()
 	// kaguyasysteminfo.DefaultMemoryPolicyEpoch holds the default value on creation for the memory_policy_epoch field.
 	kaguyasysteminfo.DefaultMemoryPolicyEpoch = kaguyasysteminfoDescMemoryPolicyEpoch.Default.(int64)
 	// kaguyasysteminfo.MemoryPolicyEpochValidator is a validator for the "memory_policy_epoch" field. It is called by the builders before save.

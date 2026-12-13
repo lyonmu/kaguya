@@ -16,6 +16,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamodelsinfo"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyasysteminfo"
 	"github.com/lyonmu/kaguya/internal/global"
+	"github.com/lyonmu/kaguya/internal/power"
 	"go.uber.org/zap"
 )
 
@@ -25,8 +26,8 @@ var ErrInvalidSystemInfo = errors.New("invalid system configuration")
 var (
 	ReloadGlobalInstructions func(paths []string) error
 	GlobalInstructionStatus  func() *dtosystem.InstructionStatus
-	// 同一进程中，路径配置提交与通知按同一顺序完成。
-	instructionPathsMu sync.Mutex
+	// 同一进程中，指令路径和电源配置的提交与通知按同一顺序完成。
+	settingsMu sync.Mutex
 )
 
 // Info 每次从数据库读取，不使用进程缓存；新请求立即使用已保存配置。
@@ -38,6 +39,7 @@ func (s *SystemSvc) Info(ctx context.Context) (*dtosystem.SystemInfoResp, error)
 			kaguyasysteminfo.FieldID, kaguyasysteminfo.FieldAgentMaxSteps,
 			kaguyasysteminfo.FieldContextCompactionPercent, kaguyasysteminfo.FieldCommandTimeoutSeconds,
 			kaguyasysteminfo.FieldChatMaxRetries, kaguyasysteminfo.FieldGlobalAgentsPaths,
+			kaguyasysteminfo.FieldKeepAwakeMode, kaguyasysteminfo.FieldKeepAwakeOnBattery,
 			kaguyasysteminfo.FieldGlobalSystemPrompt, kaguyasysteminfo.FieldSystemPrompt,
 			kaguyasysteminfo.FieldModelSyncEnabled, kaguyasysteminfo.FieldModelSyncURL, kaguyasysteminfo.FieldProviderSyncURL, kaguyasysteminfo.FieldModelSyncIntervalHours,
 			kaguyasysteminfo.FieldModelCatalogCount, kaguyasysteminfo.FieldProviderCatalogCount, kaguyasysteminfo.FieldModelSyncLastAttemptAt,
@@ -78,8 +80,8 @@ func (s *SystemSvc) UpdateAgentsPaths(ctx context.Context, paths []string) error
 	if paths == nil {
 		paths = []string{}
 	}
-	instructionPathsMu.Lock()
-	defer instructionPathsMu.Unlock()
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
 	if _, err := db.EntClient.KaguyaSystemInfo.UpdateOneID(consts.SystemInfoID).
 		SetGlobalAgentsPaths(paths).Save(ctx); err != nil {
 		return err
@@ -112,9 +114,13 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 	if err := validateAgentsPaths(req.GlobalAgentsPaths); err != nil {
 		return nil, err
 	}
-	if req.GlobalAgentsPaths != nil {
-		instructionPathsMu.Lock()
-		defer instructionPathsMu.Unlock()
+	if req.KeepAwakeMode != nil && kaguyasysteminfo.KeepAwakeModeValidator(kaguyasysteminfo.KeepAwakeMode(*req.KeepAwakeMode)) != nil {
+		return nil, ErrInvalidSystemInfo
+	}
+	powerChanged := req.KeepAwakeMode != nil || req.KeepAwakeOnBattery != nil
+	if req.GlobalAgentsPaths != nil || powerChanged {
+		settingsMu.Lock()
+		defer settingsMu.Unlock()
 	}
 	current, err := s.Info(ctx)
 	if err != nil {
@@ -152,6 +158,10 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 	if req.CommandTimeoutSeconds != nil {
 		update.SetCommandTimeoutSeconds(*req.CommandTimeoutSeconds)
 	}
+	if req.KeepAwakeMode != nil {
+		update.SetKeepAwakeMode(kaguyasysteminfo.KeepAwakeMode(*req.KeepAwakeMode))
+	}
+	update.SetNillableKeepAwakeOnBattery(req.KeepAwakeOnBattery)
 	if req.ChatMaxRetries != nil {
 		update.SetChatMaxRetries(*req.ChatMaxRetries)
 	}
@@ -184,6 +194,9 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	if powerChanged {
+		power.Desktop.Configure(row.KeepAwakeMode.String(), row.KeepAwakeOnBattery)
+	}
 	DefaultModelCatalogSyncer.Notify()
 	// 路径提交后只通知 Manager；加载失败由其保留旧版本并在后台重试。
 	if req.GlobalAgentsPaths != nil && ReloadGlobalInstructions != nil {
@@ -199,11 +212,13 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 }
 
 func systemInfoResponse(row *ent.KaguyaSystemInfo) *dtosystem.SystemInfoResp {
+	mode := row.KeepAwakeMode.String()
 	return &dtosystem.SystemInfoResp{
 		ChannelsEnabled: global.Cfg.ChannelsEnabled(),
 		SystemInfoSaveReq: dtosystem.SystemInfoSaveReq{
 			ContextCompactionPercent: &row.ContextCompactionPercent,
-			GlobalSystemPrompt:       &row.GlobalSystemPrompt, SystemPrompt: row.SystemPrompt,
+			KeepAwakeMode:            &mode, KeepAwakeOnBattery: &row.KeepAwakeOnBattery,
+			GlobalSystemPrompt: &row.GlobalSystemPrompt, SystemPrompt: row.SystemPrompt,
 			AgentMaxSteps: &row.AgentMaxSteps, CommandTimeoutSeconds: &row.CommandTimeoutSeconds, ChatMaxRetries: &row.ChatMaxRetries, GlobalAgentsPaths: defaultAgentsPaths(row.GlobalAgentsPaths),
 			ModelSyncEnabled: row.ModelSyncEnabled, ModelSyncURL: row.ModelSyncURL, ProviderSyncURL: row.ProviderSyncURL, ModelSyncIntervalHours: &row.ModelSyncIntervalHours,
 			DefaultModelID: row.DefaultModelID, TaskModelID: row.TaskModelID,

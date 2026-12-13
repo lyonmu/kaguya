@@ -121,6 +121,34 @@ func (_c *KaguyaSystemInfoCreate) SetNillableChatMaxRetries(v *int) *KaguyaSyste
 	return _c
 }
 
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (_c *KaguyaSystemInfoCreate) SetKeepAwakeMode(v kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoCreate {
+	_c.mutation.SetKeepAwakeMode(v)
+	return _c
+}
+
+// SetNillableKeepAwakeMode sets the "keep_awake_mode" field if the given value is not nil.
+func (_c *KaguyaSystemInfoCreate) SetNillableKeepAwakeMode(v *kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoCreate {
+	if v != nil {
+		_c.SetKeepAwakeMode(*v)
+	}
+	return _c
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (_c *KaguyaSystemInfoCreate) SetKeepAwakeOnBattery(v bool) *KaguyaSystemInfoCreate {
+	_c.mutation.SetKeepAwakeOnBattery(v)
+	return _c
+}
+
+// SetNillableKeepAwakeOnBattery sets the "keep_awake_on_battery" field if the given value is not nil.
+func (_c *KaguyaSystemInfoCreate) SetNillableKeepAwakeOnBattery(v *bool) *KaguyaSystemInfoCreate {
+	if v != nil {
+		_c.SetKeepAwakeOnBattery(*v)
+	}
+	return _c
+}
+
 // SetGlobalAgentsPaths sets the "global_agents_paths" field.
 func (_c *KaguyaSystemInfoCreate) SetGlobalAgentsPaths(v []string) *KaguyaSystemInfoCreate {
 	_c.mutation.SetGlobalAgentsPaths(v)
@@ -502,6 +530,14 @@ func (_c *KaguyaSystemInfoCreate) defaults() error {
 		v := kaguyasysteminfo.DefaultChatMaxRetries
 		_c.mutation.SetChatMaxRetries(v)
 	}
+	if _, ok := _c.mutation.KeepAwakeMode(); !ok {
+		v := kaguyasysteminfo.DefaultKeepAwakeMode
+		_c.mutation.SetKeepAwakeMode(v)
+	}
+	if _, ok := _c.mutation.KeepAwakeOnBattery(); !ok {
+		v := kaguyasysteminfo.DefaultKeepAwakeOnBattery
+		_c.mutation.SetKeepAwakeOnBattery(v)
+	}
 	if _, ok := _c.mutation.GlobalSystemPrompt(); !ok {
 		v := kaguyasysteminfo.DefaultGlobalSystemPrompt
 		_c.mutation.SetGlobalSystemPrompt(v)
@@ -624,6 +660,17 @@ func (_c *KaguyaSystemInfoCreate) check() error {
 		if err := kaguyasysteminfo.ChatMaxRetriesValidator(v); err != nil {
 			return &ValidationError{Name: "chat_max_retries", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.chat_max_retries": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.KeepAwakeMode(); !ok {
+		return &ValidationError{Name: "keep_awake_mode", err: errors.New(`ent: missing required field "KaguyaSystemInfo.keep_awake_mode"`)}
+	}
+	if v, ok := _c.mutation.KeepAwakeMode(); ok {
+		if err := kaguyasysteminfo.KeepAwakeModeValidator(v); err != nil {
+			return &ValidationError{Name: "keep_awake_mode", err: fmt.Errorf(`ent: validator failed for field "KaguyaSystemInfo.keep_awake_mode": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.KeepAwakeOnBattery(); !ok {
+		return &ValidationError{Name: "keep_awake_on_battery", err: errors.New(`ent: missing required field "KaguyaSystemInfo.keep_awake_on_battery"`)}
 	}
 	if _, ok := _c.mutation.GlobalSystemPrompt(); !ok {
 		return &ValidationError{Name: "global_system_prompt", err: errors.New(`ent: missing required field "KaguyaSystemInfo.global_system_prompt"`)}
@@ -785,6 +832,14 @@ func (_c *KaguyaSystemInfoCreate) createSpec() (*KaguyaSystemInfo, *sqlgraph.Cre
 	if value, ok := _c.mutation.ChatMaxRetries(); ok {
 		_spec.SetField(kaguyasysteminfo.FieldChatMaxRetries, field.TypeInt, value)
 		_node.ChatMaxRetries = value
+	}
+	if value, ok := _c.mutation.KeepAwakeMode(); ok {
+		_spec.SetField(kaguyasysteminfo.FieldKeepAwakeMode, field.TypeEnum, value)
+		_node.KeepAwakeMode = value
+	}
+	if value, ok := _c.mutation.KeepAwakeOnBattery(); ok {
+		_spec.SetField(kaguyasysteminfo.FieldKeepAwakeOnBattery, field.TypeBool, value)
+		_node.KeepAwakeOnBattery = value
 	}
 	if value, ok := _c.mutation.GlobalAgentsPaths(); ok {
 		_spec.SetField(kaguyasysteminfo.FieldGlobalAgentsPaths, field.TypeJSON, value)
@@ -1025,6 +1080,30 @@ func (u *KaguyaSystemInfoUpsert) UpdateChatMaxRetries() *KaguyaSystemInfoUpsert 
 // AddChatMaxRetries adds v to the "chat_max_retries" field.
 func (u *KaguyaSystemInfoUpsert) AddChatMaxRetries(v int) *KaguyaSystemInfoUpsert {
 	u.Add(kaguyasysteminfo.FieldChatMaxRetries, v)
+	return u
+}
+
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (u *KaguyaSystemInfoUpsert) SetKeepAwakeMode(v kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpsert {
+	u.Set(kaguyasysteminfo.FieldKeepAwakeMode, v)
+	return u
+}
+
+// UpdateKeepAwakeMode sets the "keep_awake_mode" field to the value that was provided on create.
+func (u *KaguyaSystemInfoUpsert) UpdateKeepAwakeMode() *KaguyaSystemInfoUpsert {
+	u.SetExcluded(kaguyasysteminfo.FieldKeepAwakeMode)
+	return u
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (u *KaguyaSystemInfoUpsert) SetKeepAwakeOnBattery(v bool) *KaguyaSystemInfoUpsert {
+	u.Set(kaguyasysteminfo.FieldKeepAwakeOnBattery, v)
+	return u
+}
+
+// UpdateKeepAwakeOnBattery sets the "keep_awake_on_battery" field to the value that was provided on create.
+func (u *KaguyaSystemInfoUpsert) UpdateKeepAwakeOnBattery() *KaguyaSystemInfoUpsert {
+	u.SetExcluded(kaguyasysteminfo.FieldKeepAwakeOnBattery)
 	return u
 }
 
@@ -1507,6 +1586,34 @@ func (u *KaguyaSystemInfoUpsertOne) AddChatMaxRetries(v int) *KaguyaSystemInfoUp
 func (u *KaguyaSystemInfoUpsertOne) UpdateChatMaxRetries() *KaguyaSystemInfoUpsertOne {
 	return u.Update(func(s *KaguyaSystemInfoUpsert) {
 		s.UpdateChatMaxRetries()
+	})
+}
+
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (u *KaguyaSystemInfoUpsertOne) SetKeepAwakeMode(v kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpsertOne {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.SetKeepAwakeMode(v)
+	})
+}
+
+// UpdateKeepAwakeMode sets the "keep_awake_mode" field to the value that was provided on create.
+func (u *KaguyaSystemInfoUpsertOne) UpdateKeepAwakeMode() *KaguyaSystemInfoUpsertOne {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.UpdateKeepAwakeMode()
+	})
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (u *KaguyaSystemInfoUpsertOne) SetKeepAwakeOnBattery(v bool) *KaguyaSystemInfoUpsertOne {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.SetKeepAwakeOnBattery(v)
+	})
+}
+
+// UpdateKeepAwakeOnBattery sets the "keep_awake_on_battery" field to the value that was provided on create.
+func (u *KaguyaSystemInfoUpsertOne) UpdateKeepAwakeOnBattery() *KaguyaSystemInfoUpsertOne {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.UpdateKeepAwakeOnBattery()
 	})
 }
 
@@ -2208,6 +2315,34 @@ func (u *KaguyaSystemInfoUpsertBulk) AddChatMaxRetries(v int) *KaguyaSystemInfoU
 func (u *KaguyaSystemInfoUpsertBulk) UpdateChatMaxRetries() *KaguyaSystemInfoUpsertBulk {
 	return u.Update(func(s *KaguyaSystemInfoUpsert) {
 		s.UpdateChatMaxRetries()
+	})
+}
+
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (u *KaguyaSystemInfoUpsertBulk) SetKeepAwakeMode(v kaguyasysteminfo.KeepAwakeMode) *KaguyaSystemInfoUpsertBulk {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.SetKeepAwakeMode(v)
+	})
+}
+
+// UpdateKeepAwakeMode sets the "keep_awake_mode" field to the value that was provided on create.
+func (u *KaguyaSystemInfoUpsertBulk) UpdateKeepAwakeMode() *KaguyaSystemInfoUpsertBulk {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.UpdateKeepAwakeMode()
+	})
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (u *KaguyaSystemInfoUpsertBulk) SetKeepAwakeOnBattery(v bool) *KaguyaSystemInfoUpsertBulk {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.SetKeepAwakeOnBattery(v)
+	})
+}
+
+// UpdateKeepAwakeOnBattery sets the "keep_awake_on_battery" field to the value that was provided on create.
+func (u *KaguyaSystemInfoUpsertBulk) UpdateKeepAwakeOnBattery() *KaguyaSystemInfoUpsertBulk {
+	return u.Update(func(s *KaguyaSystemInfoUpsert) {
+		s.UpdateKeepAwakeOnBattery()
 	})
 }
 

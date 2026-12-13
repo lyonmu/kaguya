@@ -26095,6 +26095,8 @@ type KaguyaSystemInfoMutation struct {
 	addcommand_timeout_seconds    *int
 	chat_max_retries              *int
 	addchat_max_retries           *int
+	keep_awake_mode               *kaguyasysteminfo.KeepAwakeMode
+	keep_awake_on_battery         *bool
 	global_agents_paths           *[]string
 	appendglobal_agents_paths     []string
 	global_system_prompt          *string
@@ -26576,6 +26578,78 @@ func (m *KaguyaSystemInfoMutation) AddedChatMaxRetries() (r int, exists bool) {
 func (m *KaguyaSystemInfoMutation) ResetChatMaxRetries() {
 	m.chat_max_retries = nil
 	m.addchat_max_retries = nil
+}
+
+// SetKeepAwakeMode sets the "keep_awake_mode" field.
+func (m *KaguyaSystemInfoMutation) SetKeepAwakeMode(kam kaguyasysteminfo.KeepAwakeMode) {
+	m.keep_awake_mode = &kam
+}
+
+// KeepAwakeMode returns the value of the "keep_awake_mode" field in the mutation.
+func (m *KaguyaSystemInfoMutation) KeepAwakeMode() (r kaguyasysteminfo.KeepAwakeMode, exists bool) {
+	v := m.keep_awake_mode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeepAwakeMode returns the old "keep_awake_mode" field's value of the KaguyaSystemInfo entity.
+// If the KaguyaSystemInfo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaSystemInfoMutation) OldKeepAwakeMode(ctx context.Context) (v kaguyasysteminfo.KeepAwakeMode, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeepAwakeMode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeepAwakeMode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeepAwakeMode: %w", err)
+	}
+	return oldValue.KeepAwakeMode, nil
+}
+
+// ResetKeepAwakeMode resets all changes to the "keep_awake_mode" field.
+func (m *KaguyaSystemInfoMutation) ResetKeepAwakeMode() {
+	m.keep_awake_mode = nil
+}
+
+// SetKeepAwakeOnBattery sets the "keep_awake_on_battery" field.
+func (m *KaguyaSystemInfoMutation) SetKeepAwakeOnBattery(b bool) {
+	m.keep_awake_on_battery = &b
+}
+
+// KeepAwakeOnBattery returns the value of the "keep_awake_on_battery" field in the mutation.
+func (m *KaguyaSystemInfoMutation) KeepAwakeOnBattery() (r bool, exists bool) {
+	v := m.keep_awake_on_battery
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeepAwakeOnBattery returns the old "keep_awake_on_battery" field's value of the KaguyaSystemInfo entity.
+// If the KaguyaSystemInfo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaSystemInfoMutation) OldKeepAwakeOnBattery(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeepAwakeOnBattery is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeepAwakeOnBattery requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeepAwakeOnBattery: %w", err)
+	}
+	return oldValue.KeepAwakeOnBattery, nil
+}
+
+// ResetKeepAwakeOnBattery resets all changes to the "keep_awake_on_battery" field.
+func (m *KaguyaSystemInfoMutation) ResetKeepAwakeOnBattery() {
+	m.keep_awake_on_battery = nil
 }
 
 // SetGlobalAgentsPaths sets the "global_agents_paths" field.
@@ -27559,7 +27633,7 @@ func (m *KaguyaSystemInfoMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KaguyaSystemInfoMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 31)
 	if m.created_at != nil {
 		fields = append(fields, kaguyasysteminfo.FieldCreatedAt)
 	}
@@ -27580,6 +27654,12 @@ func (m *KaguyaSystemInfoMutation) Fields() []string {
 	}
 	if m.chat_max_retries != nil {
 		fields = append(fields, kaguyasysteminfo.FieldChatMaxRetries)
+	}
+	if m.keep_awake_mode != nil {
+		fields = append(fields, kaguyasysteminfo.FieldKeepAwakeMode)
+	}
+	if m.keep_awake_on_battery != nil {
+		fields = append(fields, kaguyasysteminfo.FieldKeepAwakeOnBattery)
 	}
 	if m.global_agents_paths != nil {
 		fields = append(fields, kaguyasysteminfo.FieldGlobalAgentsPaths)
@@ -27669,6 +27749,10 @@ func (m *KaguyaSystemInfoMutation) Field(name string) (ent.Value, bool) {
 		return m.CommandTimeoutSeconds()
 	case kaguyasysteminfo.FieldChatMaxRetries:
 		return m.ChatMaxRetries()
+	case kaguyasysteminfo.FieldKeepAwakeMode:
+		return m.KeepAwakeMode()
+	case kaguyasysteminfo.FieldKeepAwakeOnBattery:
+		return m.KeepAwakeOnBattery()
 	case kaguyasysteminfo.FieldGlobalAgentsPaths:
 		return m.GlobalAgentsPaths()
 	case kaguyasysteminfo.FieldGlobalSystemPrompt:
@@ -27736,6 +27820,10 @@ func (m *KaguyaSystemInfoMutation) OldField(ctx context.Context, name string) (e
 		return m.OldCommandTimeoutSeconds(ctx)
 	case kaguyasysteminfo.FieldChatMaxRetries:
 		return m.OldChatMaxRetries(ctx)
+	case kaguyasysteminfo.FieldKeepAwakeMode:
+		return m.OldKeepAwakeMode(ctx)
+	case kaguyasysteminfo.FieldKeepAwakeOnBattery:
+		return m.OldKeepAwakeOnBattery(ctx)
 	case kaguyasysteminfo.FieldGlobalAgentsPaths:
 		return m.OldGlobalAgentsPaths(ctx)
 	case kaguyasysteminfo.FieldGlobalSystemPrompt:
@@ -27837,6 +27925,20 @@ func (m *KaguyaSystemInfoMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetChatMaxRetries(v)
+		return nil
+	case kaguyasysteminfo.FieldKeepAwakeMode:
+		v, ok := value.(kaguyasysteminfo.KeepAwakeMode)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeepAwakeMode(v)
+		return nil
+	case kaguyasysteminfo.FieldKeepAwakeOnBattery:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeepAwakeOnBattery(v)
 		return nil
 	case kaguyasysteminfo.FieldGlobalAgentsPaths:
 		v, ok := value.([]string)
@@ -28199,6 +28301,12 @@ func (m *KaguyaSystemInfoMutation) ResetField(name string) error {
 		return nil
 	case kaguyasysteminfo.FieldChatMaxRetries:
 		m.ResetChatMaxRetries()
+		return nil
+	case kaguyasysteminfo.FieldKeepAwakeMode:
+		m.ResetKeepAwakeMode()
+		return nil
+	case kaguyasysteminfo.FieldKeepAwakeOnBattery:
+		m.ResetKeepAwakeOnBattery()
 		return nil
 	case kaguyasysteminfo.FieldGlobalAgentsPaths:
 		m.ResetGlobalAgentsPaths()

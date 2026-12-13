@@ -2330,7 +2330,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "默认模型及任务模型使用本地记录 ID，空字符串取消选择。基础提示词和同步计划保存后对新请求或调度立即生效，不影响正在执行的请求。全局指令路径在后台加载，保存成功不等于新正文已发布；以 instruction_status 为准。",
+                "description": "桌面端保持唤醒设置保存后立即生效，Web 模式不管理电源。默认模型及任务模型使用本地记录 ID，空字符串取消选择。基础提示词和同步计划保存后对新请求或调度立即生效，不影响正在执行的请求。全局指令路径在后台加载，保存成功不等于新正文已发布；以 instruction_status 为准。",
                 "tags": [
                     "System Info"
                 ],
@@ -7135,6 +7135,17 @@ const docTemplate = `{
                 "instruction_status": {
                     "$ref": "#/definitions/system.InstructionStatus"
                 },
+                "keep_awake_mode": {
+                    "type": "string",
+                    "enum": [
+                        "off",
+                        "auto",
+                        "always"
+                    ]
+                },
+                "keep_awake_on_battery": {
+                    "type": "boolean"
+                },
                 "memory_auto_capture": {
                     "type": "boolean"
                 },
@@ -7226,6 +7237,17 @@ const docTemplate = `{
                 "global_system_prompt": {
                     "type": "string",
                     "maxLength": 20000
+                },
+                "keep_awake_mode": {
+                    "type": "string",
+                    "enum": [
+                        "off",
+                        "auto",
+                        "always"
+                    ]
+                },
+                "keep_awake_on_battery": {
+                    "type": "boolean"
                 },
                 "memory_auto_capture": {
                     "type": "boolean"

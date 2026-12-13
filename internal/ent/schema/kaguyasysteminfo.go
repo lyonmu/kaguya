@@ -26,6 +26,8 @@ func (KaguyaSystemInfo) Fields() []ent.Field {
 		field.Int("context_compaction_percent").Default(90).Min(10).Max(95),
 		field.Int("command_timeout_seconds").Default(120).Min(1).Max(86400),
 		field.Int("chat_max_retries").Default(5).Min(0).Max(20).Comment("聊天模型流式请求的最大重试次数；0 表示禁用"),
+		field.Enum("keep_awake_mode").Values("off", "auto", "always").Default("off"),
+		field.Bool("keep_awake_on_battery").Default(false),
 		field.JSON("global_agents_paths", []string{}).Optional(),
 		field.Text("global_system_prompt").Default(consts.GlobalSystemPrompt).Comment("可编辑的全局基础提示词"),
 		field.Text("system_prompt").Default("").Comment("追加到全局人设后的自定义提示词"),

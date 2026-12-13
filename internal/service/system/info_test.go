@@ -260,3 +260,42 @@ func TestInstructionPathsCommitAndNotificationUseSameOrder(t *testing.T) {
 		t.Fatal("failed save notified manager")
 	}
 }
+
+func TestKeepAwakeSettings(t *testing.T) {
+	ctx := setupSystemServiceTest(t)
+	svc := &SystemSvc{}
+	check := func(mode string, battery bool) {
+		t.Helper()
+		info, err := svc.Info(ctx)
+		if err != nil || info.KeepAwakeMode == nil || *info.KeepAwakeMode != mode || info.KeepAwakeOnBattery == nil || *info.KeepAwakeOnBattery != battery {
+			t.Fatalf("want mode=%q battery=%t, got %+v err=%v", mode, battery, info, err)
+		}
+	}
+	check("off", false)
+	battery := true
+	for _, mode := range []string{"auto", "always", "off"} {
+		if _, err := svc.InfoUpdate(ctx, &dtosystem.SystemInfoSaveReq{KeepAwakeMode: &mode, KeepAwakeOnBattery: &battery}); err != nil {
+			t.Fatal(err)
+		}
+		check(mode, true)
+	}
+	if _, err := svc.InfoUpdate(ctx, &dtosystem.SystemInfoSaveReq{}); err != nil {
+		t.Fatal(err)
+	}
+	check("off", true)
+	mode := "auto"
+	if _, err := svc.InfoUpdate(ctx, &dtosystem.SystemInfoSaveReq{KeepAwakeMode: &mode, DefaultModelID: "missing"}); !errors.Is(err, ErrModelNotFound) {
+		t.Fatal(err)
+	}
+	check("off", true)
+	for _, invalid := range []string{"", "on", "other"} {
+		if _, err := svc.InfoUpdate(ctx, &dtosystem.SystemInfoSaveReq{KeepAwakeMode: &invalid}); !errors.Is(err, ErrInvalidSystemInfo) {
+			t.Fatalf("accepted %q: %v", invalid, err)
+		}
+	}
+	battery = false
+	if _, err := svc.InfoUpdate(ctx, &dtosystem.SystemInfoSaveReq{KeepAwakeOnBattery: &battery}); err != nil {
+		t.Fatal(err)
+	}
+	check("off", false)
+}
