@@ -23,6 +23,7 @@ function mcpPhaseLabel(server: MCPServer) {
   if (server.phase === 'running' || (!server.phase && server.status.state === 'running')) return '运行中'
   switch (server.phase) {
     case 'storage_error': return server.status.state === 'running' ? '运行中（恢复策略保存失败）' : '恢复策略保存失败'
+    case 'connecting': return server.status.state === 'error' ? '正在重连' : '连接中'
     case 'circuit_open': return '熔断'
     case 'backoff': return `重试中（连续失败 ${server.consecutive_failures ?? 0} 次）`
     default: return server.status.state === 'error' ? '连接异常' : '连接中'
@@ -99,7 +100,7 @@ export function MCPManagementPanel() {
         columns={[
           { title: '名称', dataIndex: 'name', width: 180, render: (name, server) => <Button type="link" className="px-0!" onClick={() => setDetails(server)}>{name}</Button> },
           { title: '传输', dataIndex: 'transport', width: 150 },
-          { title: '运行状态', width: 200, render: (_, server) => <div><Tag className={`lunar-tag${server.phase === 'running' || (!server.phase && server.status.state === 'running') ? ' lunar-tag-success' : server.phase === 'circuit_open' || server.phase === 'storage_error' || server.status.state === 'error' ? ' lunar-tag-danger' : ''}`}>{mcpPhaseLabel(server)}</Tag>{server.status.message && <div className="mt-1 text-xs text-k-text-muted">{server.status.message}</div>}{(server.phase === 'circuit_open' || server.phase === 'storage_error') && <div className="mt-1 text-xs text-k-text-muted">{server.enabled ? '自动重连已停止，可手动重新连接' : '恢复策略保存失败；服务已停用，重新启用会开启新周期'}</div>}</div> },
+          { title: '运行状态', width: 200, render: (_, server) => <div><Tag className={`lunar-tag${server.phase === 'running' || (!server.phase && server.status.state === 'running') ? ' lunar-tag-success' : server.phase === 'circuit_open' || server.phase === 'storage_error' || (server.phase !== 'connecting' && server.status.state === 'error') ? ' lunar-tag-danger' : ''}`}>{mcpPhaseLabel(server)}</Tag>{server.status.message && <div className="mt-1 text-xs text-k-text-muted">{server.status.message}</div>}{(server.phase === 'circuit_open' || server.phase === 'storage_error') && <div className="mt-1 text-xs text-k-text-muted">{server.enabled ? '自动重连已停止，可手动重新连接' : '恢复策略保存失败；服务已停用，重新启用会开启新周期'}</div>}</div> },
           { title: '工具数', width: 70, render: (_, server) => {
             const count = server.status.tools.length
             if (!server.enabled || count === 0) return count

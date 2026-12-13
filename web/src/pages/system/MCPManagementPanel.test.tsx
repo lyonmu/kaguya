@@ -233,6 +233,19 @@ it('formats command arguments, preserves invalid input and saves argument bounda
   await waitFor(() => assert.deepEqual(saved?.args, ['-y', 'package name', '']))
 })
 
+it('distinguishes automatic recovery from an initial connection and retry backoff', async () => {
+  const reconnecting: MCPServer = { ...server, enabled: true, phase: 'connecting', status: { state: 'error', message: 'MCP 连接已断开', tools: [] } }
+  const starting: MCPServer = { ...server, id: 'new', name: '新服务', enabled: true, phase: 'connecting' }
+  const waiting: MCPServer = { ...reconnecting, id: 'retry', name: '等待服务', phase: 'backoff', consecutive_failures: 2 }
+  globalThis.fetch = (async () => response({ items: [reconnecting, starting, waiting], total: 3, page: 1, page_size: 10 })) as typeof fetch
+  const view = render(<App><MCPManagementPanel /></App>)
+  const reconnect = await view.findByText('正在重连')
+  assert.equal(reconnect.classList.contains('lunar-tag-danger'), false)
+  assert.ok(view.getByText('连接中'))
+  assert.ok(view.getByText('重试中（连续失败 2 次）'))
+  assert.equal(view.queryByText('连接异常'), null)
+})
+
 it('shows circuit breaker state and reconnects without disabling other services', async () => {
   let reconnects = 0
   let current: MCPServer = { ...server, enabled: true, phase: 'circuit_open', consecutive_failures: 5, status: { state: 'error', message: '连接断开', tools: [] } }

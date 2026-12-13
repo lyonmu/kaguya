@@ -290,7 +290,7 @@ func (m *Manager) Status(id string) Status {
 		status.State = "running"
 		if c.ctx.Err() != nil {
 			status.State = "error"
-			status.Message = "MCP 连接已断开，正在自动重连"
+			status.Message = "MCP 连接已断开"
 			c.mu.Lock()
 			status.Generation, status.DisconnectedAt = c.generation, c.disconnectedAt
 			c.mu.Unlock()
