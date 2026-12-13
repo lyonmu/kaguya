@@ -22,7 +22,7 @@ The downloadable desktop app supports **macOS 14 or later on Apple silicon**. Th
 - **Conversations**: streaming Markdown answers, Mermaid diagrams, expandable reasoning and tool cards, per-turn tokens / duration / tool-call counts, paginated history, and concurrent sessions that keep running while you switch; titles come from a persistent FIFO queue and merge by revision through events and reconnect snapshots, with an explicit action to generate a missing title.
 - **Local projects**: add a project under your home directory and use built-in file and command tools, `@` file, directory, and project-root references with a paged typed candidate list, reference details showing preparation state and actual excerpt ranges, and a code browser with file tree and unified / split Git diffs. Choose **引用到对话** in the code browser to add the selected file to the draft. Failed turns can restore reference selections after checking the conversation's current project association; restoring does not send a message.
 - **Permissions and approvals**: three modes for ordinary and project conversations (full approval, auto approval, full access). Bash, MCP, and web tool calls require approval in restricted modes; auto approval exempts only trusted read-only tools. The wait window is 10 minutes, and structured denials let the model continue. Audits retain associations, hashes, and separate execution results rather than arguments; unconfirmed results stay unknown and are never replayed automatically.
-- **Models and providers**: OpenAI Chat, OpenAI Responses, and Anthropic protocols on a per-model basis, catalog prefill from [models.dev](https://models.dev), request-path overrides, a mandatory model test before saving, and refreshed model choices after provider/model changes.
+- **Models and providers**: connect a ChatGPT plan or configure OpenAI Chat, OpenAI Responses, or Anthropic with catalog prefill from [models.dev](https://models.dev) and custom request paths. Chat, model tests, titles, and compaction all use streaming inference. Models must pass a test before saving.
 - **MCP tools**: `stdio`, `streamable-http`, and `sse` services with dynamic enable / disable, runtime status, tool and failure counts, and per-service timeouts. Click the tool count for an enabled service with discovered tools to see their names and descriptions. For `streamable-http` sessions that support ping, Kaguya sends a heartbeat every 10 seconds and tolerates one transient failure. It attempts to resume interrupted event streams without replaying tool calls. Dropped sessions trigger automatic reconnection with exponential backoff, with a circuit breaker after five consecutive failures and manual reconnect. Recovery-state storage failures stop automatic retries and are shown separately.
 - **Web tools**: enable DeepSeek Search and Fetch together under **联网搜索管理**. Any configured chat model with tool calling can search the web and retrieve page text.
 - **Instructions**: globally watched `AGENTS.md` files loaded in the background with a visible publication status and served from one snapshot per turn, project instructions frozen on the first successful turn, and explicit upgrade for merged legacy snapshots.
@@ -30,7 +30,7 @@ The downloadable desktop app supports **macOS 14 or later on Apple silicon**. Th
 - **Message channels** · Connect one WeChat account over iLink. Only verified direct text messages from the account owner are processed. WeChat conversations have full access to Bash, files, enabled MCP tools and skills. Activity distinguishes generation from delivery. Full history is available locally in read-only mode.
 - **Context management**: context-occupancy ring, automatic compaction at a configurable threshold, continuation of unfinished turns, and separate preparation-usage audits for failed turns.
 - **Usage analytics**: token totals and peaks, a one-year activity heatmap, and composition by model or provider.
-- **Local-first data**: SQLCipher database, AES-256-GCM encrypted API keys, no listening port in Desktop mode.
+- **Local-first data**: SQLCipher database, AES-256-GCM encryption for API keys and ChatGPT tokens, and a native channel for Desktop API calls.
 
 ## Install
 
@@ -40,11 +40,19 @@ When upgrading, quit Kaguya before replacing the app. On the next launch it open
 
 ## Getting started
 
-1. At the bottom of the sidebar, open **偏好设置 → AI 配置 → 提供商与模型**, add a provider — you can prefill name and Base URL from the provider catalog — and enter the API key. Under a provider's **模型管理**, add a model and pass the **测试** before saving.
+1. At the bottom of the sidebar, open **偏好设置 → AI 配置 → 提供商与模型**, choose **连接 ChatGPT** or use **新增提供商** to enter an API key. Under **模型管理**, add a model and pass the **测试** before saving.
 2. In **系统配置**, pick a default chat model and a background-task model (used for conversation titles), and sync the catalogs if needed.
 3. Click **返回对话** to chat, or use **新建项目** in the sidebar to add a local directory. Click **＋** next to a project to start a conversation there. The current project and draft stay in place when you return from settings.
 
 An installed application needs neither Go, Bun, nor a separate database service. Model requests use your configured providers and credentials; project commands and local MCP services use tools installed on the host. Web search and page retrieval use the DeepSeek API key saved under **联网搜索管理**.
+
+### Using a ChatGPT plan
+
+Under **连接 ChatGPT**, enter a provider name, select **使用 ChatGPT 继续**, and sign in and authorize plan usage in your browser. Back in Kaguya, select **新增模型** and choose a model from the account’s list. This connection uses OpenAI Responses and requires no Codex CLI installation. Available models and limits depend on your account and workspace permissions.
+
+Model tests, chat, title generation, compaction, and assigned automated tasks may consume plan usage or authorized credits. **管理 ChatGPT 用量** opens [ChatGPT usage settings](https://chatgpt.com/settings/usage). Kaguya’s token counts reflect local records only. A plan limit stops the request without automatically switching accounts or using an API key.
+
+Open **套餐账户** to refresh models, sign in again, or sign out. Signing out stops requests in progress for that account and clears local tokens while keeping models and history. If revocation is unconfirmed, disconnect the app in ChatGPT settings. Create a separate provider to use another account.
 
 ### Keeping your Mac awake (Desktop)
 
@@ -93,7 +101,9 @@ Distribution signing and notarization use `CODESIGN_IDENTITY` and `NOTARY_PROFIL
 ./target/kaguya --web    # optional Web mode on http://127.0.0.1:9024
 ```
 
-The desktop window calls the shared Go services through Wails' native asset channel and **does not listen on a local port**. Web mode shares the same interface, services, and data; `--host`, `--port`, and `--trusted-host` apply only to this mode, and remote access should sit behind an authenticated HTTPS gateway.
+The desktop window calls Go services through Wails’ native asset channel. The Desktop API has no listening port. Only during ChatGPT sign-in, Kaguya opens a random port on `127.0.0.1` for the browser callback. The listener closes on completion, cancellation, or a five-minute timeout. ChatGPT plan access requires Desktop or a direct loopback Web connection without `--trusted-host`.
+
+Web mode shares the same interface, services, and data; `--host`, `--port`, and `--trusted-host` apply only to this mode, and remote access should sit behind an authenticated HTTPS gateway.
 
 ## WeChat message channel
 
@@ -113,10 +123,11 @@ Desktop includes message channels by default. Web mode hides the menu, disables 
 | Item | Location |
 | --- | --- |
 | Database | `~/.kaguya/kaguya.db` (SQLCipher, WAL) |
+| ChatGPT installation ID | `chatgpt-host-id` next to the database, generated at first sign-in and separately on each new host |
 | Database key | `~/.kaguya/kaguya.key` |
 | Overrides | `--db.path` / `DB_PATH`, `--db.key-file` / `DB_KEY_FILE`, `--secret-key` / `KAGUYA_SECRET_KEY` |
 
-Quit the application, then copy the database plus any remaining WAL/SHM files and keep the key separately and securely. Losing the key makes the data unreadable; never open the same database in Desktop and Web modes simultaneously. API keys use AES-256-GCM (`enc:v2:`), and legacy credentials require the offline migration tool in [cmd/migrate-provider-secrets](cmd/migrate-provider-secrets/).
+Quit the application, then copy the database plus any remaining WAL/SHM files and keep the key separately and securely. Losing the key makes the data unreadable; never open the same database in Desktop and Web modes simultaneously. API keys and ChatGPT tokens use AES-256-GCM (`enc:v2:`), and legacy credentials require the offline migration tool in [cmd/migrate-provider-secrets](cmd/migrate-provider-secrets/).
 
 Database lock waits are limited to 1 second; writes within the process use a single connection. A competing writer returns a database error instead of blocking shutdown for 5 seconds. This does not permit multiple application instances to share a database.
 

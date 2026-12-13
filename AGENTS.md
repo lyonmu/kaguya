@@ -2,7 +2,7 @@
 
 ## 项目与协作
 
-- 个人使用的桌面 AI Agent，模块 `github.com/lyonmu/kaguya`；Go 版本以 `go.mod` 为准。产品以跨平台 Desktop 为定位，当前原生宿主与打包实现仅覆盖 macOS 14+，不要将其他平台桌面支持写成已实现。React 前端嵌入 Go 二进制；Desktop 不监听端口，可选 Web 模式默认监听 `127.0.0.1:9024`，API 前缀 `/kaguya/api`。
+- 个人使用的桌面 AI Agent，模块 `github.com/lyonmu/kaguya`；Go 版本以 `go.mod` 为准。产品以跨平台 Desktop 为定位，当前原生宿主与打包实现仅覆盖 macOS 14+，不要将其他平台桌面支持写成已实现。React 前端嵌入 Go 二进制；Desktop 业务 API 不监听端口，可选 Web 模式默认监听 `127.0.0.1:9024`，API 前缀 `/kaguya/api`。
 - 默认中文沟通，提交信息使用 `type(scope): 中文描述`。先理解再修改，沿用现有风格，只做任务所需变更。
 - 根目录存在 `.codegraph/` 时，定位和理解代码先用 `codegraph_explore` 或 `codegraph explore`；结果不足时再精确搜索、读取源码。
 - 功能与使用说明维护在 `README.md` 和 `README.zh.md`，保持双语结构、功能、命令和技术值一致；以当前实现和真实应用界面为依据，只描述已实现功能，不加入规划或未验证的平台支持。截图必须与描述匹配，不能将旧图作为当前界面证据。
@@ -11,7 +11,7 @@
 
 - 入口：`main.go`（Kong CLI）→ `internal/cmd/`（按 `--web` 分流：默认 macOS Desktop，显式 `--web` 才启动 HTTP 服务）→ `internal/router/`、`internal/api/` → `internal/service/`。
 - Desktop 宿主在 `internal/desktop/`：同一个 Gin 由 Wails 原生 scheme 直接调用，不生成本地监听端口；两张窄接口仅用于系统剪贴板与外部链接。Web 与 Desktop 共享同一初始化和关停流程，不注册业务 Binding。
-- 聊天编排、历史、标题、指令快照与上下文压缩在 `internal/service/agent/`；模型执行基于 `charm.land/fantasy`，位于 `internal/agent/runtime/`；配置与用量分析在 `internal/service/system/`；项目管理、文件树和 Git 差异在 `internal/service/project/`。
+- 聊天编排、历史、标题、指令快照与上下文压缩在 `internal/service/agent/`；模型执行基于 `charm.land/fantasy`，位于 `internal/agent/runtime/`，聊天、测试、标题和压缩统一流式调用，不回退非流式。ChatGPT 授权及令牌轮换位于 `internal/agent/chatgpt/`；配置与用量分析在 `internal/service/system/`；项目管理、文件树和 Git 差异在 `internal/service/project/`。
 - `web/src/pages/chat/` 与 `web/src/features/chat/` 承载聊天界面、并发会话状态、SSE 和内容块；项目界面在 `web/src/features/project/`。`web/src/pages/system/` 包含 AI 配置（提供商与模型、MCP 管理）、系统配置和用量分析。模型弹出层保持“提供商 → 模型”，收起显示真实模型名；API 使用本地模型记录 ID。
 - `internal/agent/tools/` 提供七个工具工厂，默认通过 `WithTools` 注册 `read/bash/edit/write/grep/find/ls`；`grep/find/ls` 依赖主机 `rg` 与 `fd`。项目对话使用项目路径作为工作目录，普通对话使用 `~/.kaguya` 作为工作目录（与数据库、日志同级）。普通与项目对话都可使用已启用的 MCP 工具；标题任务不使用工具。续聊目录必须来自数据库项目归属，不接受请求覆盖。
 - 项目路径限制在运行用户主目录内，规范化后唯一；删除项目只解除会话归属，不删除历史或主机文件。项目 `@` 文件引用、内容预览和 Git 差异必须复用服务端路径校验、忽略规则和大小限制，不信任前端路径。
@@ -30,7 +30,7 @@
 - 默认数据与密钥在 `~/.kaguya/kaguya.db` / `~/.kaguya/kaguya.key`，不写入应用包。仅全新数据库且未指定密钥路径时自动生成默认密钥；已有数据缺密钥必须报错。备份须退出应用并保留数据库、剩余 WAL/SHM 和密钥，不同时以多个实例打开同一数据库。
 - Finder 启动时 `internal/desktop/environment_darwin.go` 尝试通过登录 shell 显式加载 `~/.zshrc`，并导入其中导出的完整环境（5 秒超时）；终端启动沿用已有环境。不要把主机目录或终端环境硬编码进应用。
 - `make native` 先在 `target/` 下构建固定版本的 C 依赖：macOS 构建 OpenSSL 静态库到 `target/openssl`，再构建 SQLCipher 到 `target/sqlcipher`；两者都以 `MACOSX_DEPLOYMENT_TARGET`（默认 14.0）为部署目标。Go 侧固定使用 `github.com/mattn/go-sqlite3`（`USE_LIBSQLITE3`），`modernc.org/sqlite` 仅作为测试用的明文对照引擎。不要重新引入其他数据库驱动。
-- Web 模式的 `--web` 提供入站 HTTP，公开访问的 TLS 由网关负责；聊天传输为 POST SSE，不恢复应用 WebSocket。网关需传递原始外部 Host／Origin／Sec-Fetch-Site，并通过 `--trusted-host` 精确放行。Desktop 不创建监听端口，请求来源由原生通道中间件校验。
+- Web 模式的 `--web` 提供入站 HTTP，公开访问的 TLS 由网关负责；聊天传输为 POST SSE，不恢复应用 WebSocket。网关需传递原始外部 Host／Origin／Sec-Fetch-Site，并通过 `--trusted-host` 精确放行。Desktop 业务请求来源由原生通道中间件校验。仅 ChatGPT 登录期间临时监听 IPv4 回环随机端口接收 OAuth 回调，不在该端口注册业务路由。ChatGPT 套餐仅允许 Desktop 或未配置 trusted-host 的本机回环直连 Web 使用。
 
 ## 构建与验证
 
