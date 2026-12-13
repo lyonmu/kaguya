@@ -634,3 +634,102 @@ func TestMCPReconnectPreconditions(t *testing.T) {
 		t.Fatalf("busy reconnect err=%v", err)
 	}
 }
+
+// 先切断可续接的推送流，再让原会话过期。只有后者需要重新初始化。
+func TestMCPStreamResumeAndFirstAttemptRecovery(t *testing.T) {
+	ctx := setupMCPServiceTest(t)
+	core, logs := observer.New(zap.DebugLevel)
+	global.Logger = zap.New(core)
+	old := agentmcp.Default
+	agentmcp.Default = agentmcp.NewManager()
+	server := sdk.NewServer(&sdk.Implementation{Name: "local", Version: "1"}, nil)
+	sdk.AddTool(server, &sdk.Tool{Name: "echo"}, func(context.Context, *sdk.CallToolRequest, struct{}) (*sdk.CallToolResult, any, error) {
+		return &sdk.CallToolResult{}, nil, nil
+	})
+	handler := sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return server }, &sdk.StreamableHTTPOptions{JSONResponse: true})
+	var inits, lists, gets atomic.Int32
+	release := make(chan struct{})
+	resumed := make(chan struct{})
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" {
+			switch gets.Add(1) {
+			case 1, 2:
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprint(w, "retry: 10\n\n")
+				w.(http.Flusher).Flush()
+				if gets.Load() == 2 {
+					close(resumed)
+				}
+				select {
+				case <-release:
+				case <-r.Context().Done():
+				}
+			case 3:
+				http.Error(w, "fake-secret", 404)
+			default:
+				w.WriteHeader(405)
+			}
+			return
+		}
+		if r.Method == "POST" {
+			body, _ := io.ReadAll(r.Body)
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			switch {
+			case bytes.Contains(body, []byte(`"method":"server/discover"`)):
+				w.WriteHeader(400)
+				return
+			case bytes.Contains(body, []byte(`"method":"initialize"`)):
+				inits.Add(1)
+			case bytes.Contains(body, []byte(`"method":"tools/list"`)):
+				lists.Add(1)
+			}
+		}
+		handler.ServeHTTP(w, r)
+	}))
+	defer func() {
+		agentmcp.Default.Close()
+		remote.Close()
+		agentmcp.Default = old
+	}()
+	svc := NewSystemSvc(ctx)
+	row, err := svc.MCPCreate(ctx, &dtosystem.SystemMCPSaveReq{Name: "local", Transport: "streamable-http", URL: remote.URL, TimeoutSeconds: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = svc.MCPSetEnabled(ctx, row.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	interrupt := func() {
+		t.Helper()
+		select {
+		case release <- struct{}{}:
+		case <-time.After(time.Second):
+			t.Fatal("no active SSE reader")
+		}
+	}
+	interrupt()
+	select {
+	case <-resumed:
+	case <-time.After(4 * time.Second):
+		t.Fatal("stream did not resume")
+	}
+	if len(agentmcp.Default.Tools()) != 1 || inits.Load() != 1 || lists.Load() != 1 {
+		t.Fatal("SSE resume replaced the session")
+	}
+	interrupt()
+	waitMCPState(t, row.ID, "error", 4*time.Second)
+	svc.recoverMCPConnections(ctx, time.Now(), DefaultMCPRecoveryOptions)
+	if len(agentmcp.Default.Tools()) != 1 || inits.Load() != 2 || lists.Load() != 2 {
+		t.Fatal("missing full recovery after session expiry")
+	}
+	agentmcp.Default.Close()
+	lost := logs.FilterMessage("MCP connection disconnected").All()
+	recovered := logs.FilterMessage("MCP connection recovered").All()
+	if len(lost) != 1 || len(recovered) != 1 || strings.Contains(fmt.Sprint(logs.All()), "fake-secret") {
+		t.Fatalf("unexpected events %v", logs.All())
+	}
+	fields := recovered[0].ContextMap()
+	if fields["failures"] != int64(0) || fields["previous_generation"] != lost[0].ContextMap()["generation"] || fields["generation"] == fields["previous_generation"] || fields["downtime_ms"] == nil {
+		t.Fatalf("invalid recovery fields %v", fields)
+	}
+}

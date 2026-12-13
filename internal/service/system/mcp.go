@@ -239,7 +239,8 @@ func (s *SystemSvc) connectAutomatic(ctx context.Context, row *ent.KaguyaMCPServ
 	if !row.Enabled || ctx.Err() != nil || s.mcpRoot.Err() != nil {
 		return
 	}
-	if agentmcp.Default.Status(row.ID).State == "running" {
+	previous := agentmcp.Default.Status(row.ID)
+	if previous.State == "running" {
 		if !policy.PersistFail {
 			_ = DefaultMCPRecovery.RecordSuccess(ctx, row.ID)
 		}
@@ -261,8 +262,14 @@ func (s *SystemSvc) connectAutomatic(ctx context.Context, row *ent.KaguyaMCPServ
 		if _, err := s.publishMCP(ctx, row.ID, policy.Cycle, connection); err != nil {
 			return
 		}
-		if policy.Failures > 0 {
-			global.Logger.Info("MCP connection recovered", zap.String("service_id", row.ID), zap.String("transport", string(row.Transport)), zap.Int("failures", policy.Failures))
+		if policy.Failures > 0 || !previous.DisconnectedAt.IsZero() {
+			fields := []zap.Field{zap.String("service_id", row.ID), zap.String("transport", string(row.Transport)),
+				zap.Int("failures", policy.Failures), zap.Int64("generation", connection.Generation())}
+			if !previous.DisconnectedAt.IsZero() {
+				fields = append(fields, zap.Int64("previous_generation", previous.Generation),
+					zap.Int64("downtime_ms", time.Since(previous.DisconnectedAt).Milliseconds()))
+			}
+			global.Logger.Info("MCP connection recovered", fields...)
 		}
 		return
 	}

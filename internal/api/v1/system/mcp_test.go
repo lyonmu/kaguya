@@ -112,6 +112,9 @@ func TestMCPAPIFailureDoesNotLogRawCause(t *testing.T) {
 			t.Fatal("raw failure leaked to response")
 		}
 	}
+	if logs.FilterMessage("MCP connect failed").Len() != 0 {
+		t.Fatal("API duplicated service connection error")
+	}
 	if strings.Contains(fmt.Sprint(logs.All()), "fake-secret") {
 		t.Fatal("raw cause leaked to API logs")
 	}

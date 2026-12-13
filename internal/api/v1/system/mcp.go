@@ -2,10 +2,9 @@ package system
 
 import (
 	"errors"
-	agentmcp "github.com/lyonmu/kaguya/internal/agent/mcp"
-	"go.uber.org/zap"
 
 	"github.com/gin-gonic/gin"
+	agentmcp "github.com/lyonmu/kaguya/internal/agent/mcp"
 	dtocode "github.com/lyonmu/kaguya/internal/dto/code"
 	dtosystem "github.com/lyonmu/kaguya/internal/dto/system"
 	"github.com/lyonmu/kaguya/internal/global"
@@ -19,11 +18,7 @@ func mcpFailure(c *gin.Context, err error) {
 	case errors.Is(err, servicesystem.ErrMCPDuplicate):
 		dtocode.MCPDuplicate.Failure(c)
 	case errors.Is(err, servicesystem.ErrMCPConnect):
-		// 错误链可能含端点、命令或远端内容；日志和响应都不输出原文。
-		if global.Logger != nil {
-			stage, reason := agentmcp.Diagnostic(err)
-			global.Logger.Warn("MCP connect failed", zap.String("stage", stage), zap.String("reason", reason))
-		}
+		// 服务层已按服务 ID 记录脱敏原因，避免同一失败重复计数。
 		dtocode.MCPConnectFailure.Failure(c)
 	case errors.Is(err, servicesystem.ErrMCPDisabled):
 		dtocode.MCPDisabled.Failure(c)
@@ -99,6 +94,7 @@ func (b *SystemApiV1Group) SystemMCPToolDetails(c *gin.Context) {
 	if !ok {
 		return
 	}
+	var tools []agentmcp.ToolDetail
 	tools, err := systemsvc.MCPToolDetails(c.Request.Context(), id)
 	if err != nil {
 		mcpFailure(c, err)
