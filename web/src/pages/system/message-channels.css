@@ -39,6 +39,7 @@
 .dark .mc-state.connected, .dark .mc-event i { color: #79e7c2; background: #20594d; }
 .mc-state.reconnecting, .mc-state.connecting { color: var(--gold); }
 .mc-state.session_expired, .mc-state.blocked, .mc-event i.mc-danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); }
+.mc-event i.mc-uncertain { color: var(--muted); background: var(--soft); }
 .mc-event { display: grid; align-items: center; gap: 12px; grid-template-columns: auto minmax(0,1fr) auto 28px; padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .mc-event:first-child { border-top: none; padding-top: 0; }
 .mc-event:last-child { padding-bottom: 0; }

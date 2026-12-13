@@ -1,7 +1,20 @@
+import type { Turn } from '../chat/types'
+
+// Keep local history intact. The channel preview only shows a finished public answer.
+export function finalChannelText(turn?: Pick<Turn, 'status' | 'finish_reason' | 'blocks'>) {
+  if (!turn || (turn.status !== 'completed' && turn.status !== 'done') || turn.finish_reason !== 'stop') return ''
+  for (let i = turn.blocks.length - 1; i >= 0; i--) {
+    const block = turn.blocks[i]
+    if (block.type === 'tool_call' || block.type === 'tool_result') break
+    if (block.type === 'text' && block.text?.trim()) return block.text
+  }
+  return ''
+}
+
 export const deliveryLabels: Record<string, string> = {
   accepted: '等待处理', generating: '正在执行', ready: '等待回发', sending: '正在回发',
-  sent: '回复已发送', failed: '生成失败', send_failed: '已执行，回发失败',
-  expired: '消息已过期', canceled: '已取消', interrupted: '执行中断', unknown: '回发结果未知，请在微信核对',
+  submitted: '已提交 · 无回执', confirmed: '已确认收到', sent: '已发送', failed: '生成失败', send_failed: '已执行，回发失败',
+  expired: '消息已过期', canceled: '已取消', interrupted: '执行中断', unknown: '发送结果待确认',
 }
 
 export const connectionLabels: Record<string, string> = {

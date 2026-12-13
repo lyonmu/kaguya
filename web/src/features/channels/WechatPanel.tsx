@@ -8,7 +8,7 @@ import { SkillPicker } from '../skills/SkillPicker'
 import { fetchTurns } from '../chat/api'
 import { kaguyaAvatar, userAvatar } from '../../assets/avatars'
 import * as api from './api'
-import { connectionLabels, deliveryLabels, reasons } from './status'
+import { connectionLabels, deliveryLabels, finalChannelText, reasons } from './status'
 import { usePolling } from './usePolling'
 
 const permission = '微信消息可直接调用 Kaguya 的工具，包括执行 Bash 命令、读写文件和使用已启用的 MCP 与 Skill。执行前不会逐次询问。'
@@ -26,7 +26,7 @@ function Preview({ id, onHistory }: { id: string; onHistory: (id: string) => voi
   const read = useCallback((signal: AbortSignal) => fetchTurns(id, 0, signal), [id])
   const { data, error } = usePolling(read, id)
   const turn = data?.items.at(-1)
-  const text = turn?.blocks.filter(block => block.type === 'text').map(block => block.text).join('\n')
+  const text = finalChannelText(turn)
   return <section className="mc-box">
     <header><h3><ChatsCircleIcon />微信会话</h3>
       {id && <Button type="link" onClick={() => onHistory(id)}>查看对话 <ArrowUpRightIcon /></Button>}

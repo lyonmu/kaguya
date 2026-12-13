@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Empty, Segmented, Spin, Tabs } from 'antd'
-import { ArrowUpRightIcon, CaretRightIcon, ClockCounterClockwiseIcon, PaperPlaneTiltIcon, PlugsConnectedIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { Alert, App, Button, Empty, Popconfirm, Segmented, Spin, Tabs } from 'antd'
+import { ArrowUpRightIcon, CaretRightIcon, CheckCircleIcon, ClockIcon, ClockCounterClockwiseIcon, PaperPlaneTiltIcon, PlugsConnectedIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { WechatPanel, WechatIcon, Status } from '../../features/channels/WechatPanel'
 import { connectionLabels, deliveryLabels, reasons } from '../../features/channels/status'
-import { readChannels, type Event } from '../../features/channels/api'
+import { markReceived, readChannels, type Event } from '../../features/channels/api'
 import { usePolling } from '../../features/channels/usePolling'
 import './message-channels.css'
 
@@ -17,19 +17,33 @@ interface Props {
   onHistory: (id: string) => void
 }
 
-function Activities({ events, more, onHistory }: Pick<Props, 'onHistory'> & { events: Event[]; more?: () => void }) {
+function Activities({ events, more, onHistory, onRefresh }: Pick<Props, 'onHistory'> & { events: Event[]; more?: () => void; onRefresh: () => void }) {
+  const { message } = App.useApp()
+  const confirm = async (event: Event) => {
+    try {
+      await markReceived(event)
+      void message.success('已标记为收到')
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : '更新状态失败')
+    } finally { onRefresh() }
+  }
   return <section className="mc-box">
     {more && <header><h3><ClockCounterClockwiseIcon />最近活动</h3><Button type="link" onClick={more}>查看全部 <CaretRightIcon /></Button></header>}
     {!events.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无活动记录" />}
     {events.map(event => {
-      const message = event.category === 'message'
-      const Icon = event.failed ? WarningCircleIcon : message ? PaperPlaneTiltIcon : PlugsConnectedIcon
+      const uncertain = event.status === 'unknown' || event.status === 'submitted'
+      const Icon = event.failed ? WarningCircleIcon : uncertain ? ClockIcon : event.status === 'confirmed' ? CheckCircleIcon
+        : event.category === 'message' ? PaperPlaneTiltIcon : PlugsConnectedIcon
       const detail = [event.model_name, event.duration_ms ? `${(event.duration_ms / 1000).toFixed(1)} 秒` : '',
         event.tool_calls ? `${event.tool_calls} 次工具调用` : '', reasons[event.reason_code ?? '']].filter(Boolean).join(' · ')
       return <div className="mc-event" key={event.id}>
-        <i className={event.failed ? 'mc-danger' : ''}><Icon /></i>
+        <i className={event.failed ? 'mc-danger' : uncertain ? 'mc-uncertain' : ''}><Icon /></i>
         <div><b>{deliveryLabels[event.status] ?? connectionLabels[event.status] ?? event.status}</b>
-          {detail && <small>{detail}</small>}</div>
+          {detail && <small>{detail}</small>}
+          {uncertain && <Popconfirm title="已在微信中收到这条回复？" description="仅更新本机记录，不会重新发送。" okText="已收到" cancelText="取消" onConfirm={() => confirm(event)}>
+            <Button size="small" type="link">标记已收到</Button>
+          </Popconfirm>}
+        </div>
         <small>{event.kind === 'wechat' ? '微信' : event.kind}　{new Date(event.at).toLocaleString()}</small>
         {event.conversation_id && <Button type="text" aria-label="查看关联对话" icon={<ArrowUpRightIcon />} onClick={() => onHistory(event.conversation_id!)} />}
       </div>
@@ -46,7 +60,7 @@ export function MessageChannelsPage({ onConfigure, onHistory }: Props) {
   const { catalog = [], bindings = [], events = [] } = data ?? {}
   const connected = new Set(bindings.filter(item => item.state === 'connected').map(item => item.kind)).size
   const openActivity = (next: string) => { setFilter(next); setTab('activities') }
-  const recent = (items: Event[]) => <Activities more={() => openActivity('all')} events={items.slice(0, 3)} onHistory={onHistory} />
+  const recent = (items: Event[]) => <Activities onRefresh={refresh} more={() => openActivity('all')} events={items.slice(0, 3)} onHistory={onHistory} />
   const overview = <>
     <section className="mc-banner mc-count">
       <div>已连接渠道<strong>{connected} <small>/ {catalog.length}</small></strong></div>
@@ -82,7 +96,7 @@ export function MessageChannelsPage({ onConfigure, onHistory }: Props) {
       }),
       { key: 'activities', label: '活动记录', children: <>
         <Segmented value={filter} options={filters} onChange={setFilter} />
-        <Activities events={events.filter(item => filter === 'all' || (filter === 'failed' ? item.failed : item.category === filter))} onHistory={onHistory} />
+        <Activities onRefresh={refresh} events={events.filter(item => filter === 'all' || (filter === 'failed' ? item.failed : item.category === filter))} onHistory={onHistory} />
       </> },
     ].map(({children, ...tab}) => ({ ...tab, children: <div className="mc-stack">{children}</div> }))} />}
   </div>

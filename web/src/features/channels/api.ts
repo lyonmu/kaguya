@@ -65,3 +65,5 @@ export const connect = (item: Binding, enabled: boolean) =>
 export const changeSession = (item: Binding, mode: 'reset' | 'reload') =>
   post<Binding>(`${url(item)}/conversation/${mode}`, { revision: item.revision })
 export const unbind = (item: Binding) => del(url(item), { revision: item.revision })
+export const markReceived = (event: Event) =>
+  put<void>(`${path}/bindings/${encodeURIComponent(event.binding_id)}/activities/${encodeURIComponent(event.id)}/received`)
