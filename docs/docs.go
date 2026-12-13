@@ -4033,7 +4033,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/code.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/code.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/system.ProviderDeleteResult"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
@@ -7436,6 +7448,14 @@ const docTemplate = `{
                 },
                 "version": {
                     "type": "integer"
+                }
+            }
+        },
+        "system.ProviderDeleteResult": {
+            "type": "object",
+            "properties": {
+                "revocation_confirmed": {
+                    "type": "boolean"
                 }
             }
         },

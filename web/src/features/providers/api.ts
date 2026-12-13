@@ -53,7 +53,7 @@ export function fetchProviderAPIKey(id: string, signal?: AbortSignal) {
 }
 
 export function deleteProvider(id: string) {
-  return del(`${PROVIDER_PATH}/${id}`)
+  return del<{ revocation_confirmed: boolean } | null>(`${PROVIDER_PATH}/${id}`)
 }
 
 export function fetchModelLabels(signal?: AbortSignal) {

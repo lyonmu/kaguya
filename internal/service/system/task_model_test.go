@@ -81,7 +81,7 @@ func TestTaskModelUniqueAndIndependent(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("", m2.ID)
-	if err := svc.ProviderDelete(ctx, p2.ID); err != nil {
+	if _, err := svc.ProviderDelete(ctx, p2.ID); err != nil {
 		t.Fatal(err)
 	}
 	check("", "")

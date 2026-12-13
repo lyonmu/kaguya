@@ -2,7 +2,6 @@ package system
 
 import (
 	"errors"
-	"net"
 	"net/http"
 	"strings"
 
@@ -32,15 +31,7 @@ type ChatGPTLogoutResponse struct {
 }
 
 func localChatGPTRequest(r *http.Request) bool {
-	if !global.Cfg.Web {
-		return true
-	}
-	host, _, err := net.SplitHostPort(r.Host)
-	if err != nil {
-		host = strings.Trim(r.Host, "[]")
-	}
-	peer, _, err := net.SplitHostPort(r.RemoteAddr)
-	return err == nil && net.ParseIP(peer).IsLoopback() && (net.ParseIP(host).IsLoopback() || strings.EqualFold(host, "localhost")) && r.Header.Get("X-Forwarded-For") == "" && r.Header.Get("Forwarded") == ""
+	return !global.Cfg.Web || chatgpt.LocalRequest(r)
 }
 
 func withChatGPT(c *gin.Context, action func(*chatgpt.Manager) (any, error)) {
@@ -57,6 +48,10 @@ func withChatGPT(c *gin.Context, action func(*chatgpt.Manager) (any, error)) {
 	}
 	if resp, ok := dtocode.ChatGPTFailure(err); ok {
 		resp.Failure(c)
+		return
+	}
+	if errors.Is(err, servicesystem.ErrProviderDuplicate) {
+		dtocode.ProviderNameAlreadyExist.Failure(c)
 		return
 	}
 	if errors.Is(err, servicesystem.ErrProviderNotFound) {
@@ -84,6 +79,11 @@ func (b *SystemApiV1Group) ChatGPTLogin(c *gin.Context) {
 		name, id := strings.TrimSpace(req.ProviderName), strings.TrimSpace(req.ProviderID)
 		if (name == "") == (id == "") {
 			return nil, dtocode.RequestParameterError
+		}
+		if name != "" {
+			if err := systemsvc.CheckChatGPTName(c.Request.Context(), name); err != nil {
+				return nil, err
+			}
 		}
 		return m.Start(c.Request.Context(), name, id)
 	})

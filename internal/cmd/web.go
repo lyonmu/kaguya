@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
 	"github.com/lyonmu/kaguya/internal/global"
 	serviceagent "github.com/lyonmu/kaguya/internal/service/agent"
 	"github.com/lyonmu/kaguya/pkg"
@@ -48,7 +49,10 @@ func runWeb() error {
 	address := global.Cfg.ListenAddress()
 	global.Logger.Sugar().Infof("kaguya is listening on http://%s", address)
 	server := &http.Server{
-		Addr: address, Handler: handler,
+		Addr: address,
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler.ServeHTTP(w, chatgpt.RestrictWebRequest(r))
+		}),
 		BaseContext:       func(net.Listener) context.Context { return rt.ctx },
 		ErrorLog:          zap.NewStdLog(global.Logger),
 		ReadHeaderTimeout: 10 * time.Second,

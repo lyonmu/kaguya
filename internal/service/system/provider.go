@@ -122,7 +122,7 @@ func (s *SystemSvc) ProviderUpdate(ctx context.Context, id string, req *dtosyste
 		return nil, err
 	}
 	if old.ProviderType == consts.ProviderTypeChatGPT || kind == consts.ProviderTypeChatGPT {
-		if old.ProviderType != kind || req.BaseURL != chatgpt.BaseURL || req.APIKey != "" || s.chatgpt == nil {
+		if old.ProviderType != kind || req.BaseURL != chatgpt.BaseURL || req.APIKey != "" || s.chatgpt == nil || chatgpt.IsRemote(ctx) {
 			return nil, chatgpt.ErrAccess
 		}
 	}
@@ -183,23 +183,25 @@ func (s *SystemSvc) ProviderAPIKey(ctx context.Context, id string) (*dtosystem.S
 }
 
 // ProviderDelete 软删除提供商，并同步软删除其下所有模型。
-func (s *SystemSvc) ProviderDelete(ctx context.Context, id string) error {
+func (s *SystemSvc) ProviderDelete(ctx context.Context, id string) (*dtosystem.ProviderDeleteResult, error) {
+	var result *dtosystem.ProviderDeleteResult
 	isChatGPT, err := providerQuery(db.EntClient).Where(kaguyaproviderinfo.IDEQ(id), kaguyaproviderinfo.ProviderTypeEQ(consts.ProviderTypeChatGPT)).Exist(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if isChatGPT {
 		if s.chatgpt == nil {
-			return chatgpt.ErrUnavailable
+			return nil, chatgpt.ErrUnavailable
 		}
-		if _, err = s.chatgpt.Session(id).Logout(ctx); err != nil {
-			return err
+		result = &dtosystem.ProviderDeleteResult{}
+		if result.RevocationConfirmed, err = s.chatgpt.Session(id).Logout(ctx); err != nil {
+			return nil, err
 		}
 	}
 	tx, err := db.EntClient.Tx(ctx)
 	if err != nil {
 		global.Logger.Sugar().Errorf("start provider delete transaction failed: id=%s, err=%v", id, err)
-		return err
+		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	client := tx.Client()
@@ -207,23 +209,23 @@ func (s *SystemSvc) ProviderDelete(ctx context.Context, id string) error {
 	exists, err := providerQuery(client).Where(kaguyaproviderinfo.IDEQ(id)).Exist(ctx)
 	if err != nil {
 		global.Logger.Sugar().Errorf("query provider before delete failed: id=%s, err=%v", id, err)
-		return err
+		return nil, err
 	}
 	if !exists {
 		global.Logger.Sugar().Warnf("provider not found for delete: id=%s", id)
-		return ErrProviderNotFound
+		return nil, ErrProviderNotFound
 	}
 
 	ids, err := client.KaguyaModelsInfo.Query().Where(kaguyamodelsinfo.ProviderIDEQ(id)).IDs(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := clearModelSelections(ctx, client, ids...); err != nil {
-		return err
+		return nil, err
 	}
 	if isChatGPT {
 		if err = client.KaguyaChatGPTAccount.DeleteOneID(id).Exec(ctx); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	now := time.Now()
@@ -232,21 +234,21 @@ func (s *SystemSvc) ProviderDelete(ctx context.Context, id string) error {
 		SetDeletedAt(now).
 		Save(ctx); err != nil {
 		global.Logger.Sugar().Errorf("delete provider models failed: id=%s, err=%v", id, err)
-		return err
+		return nil, err
 	}
 	if _, err = client.KaguyaProviderInfo.UpdateOneID(id).
 		Where(kaguyaproviderinfo.DeletedAtIsNil()).
 		SetDeletedAt(now).
 		Save(ctx); err != nil {
 		global.Logger.Sugar().Errorf("delete provider failed: id=%s, err=%v", id, err)
-		return err
+		return nil, err
 	}
 	if err = tx.Commit(); err != nil {
 		global.Logger.Sugar().Errorf("commit provider delete failed: id=%s, err=%v", id, err)
-		return err
+		return nil, err
 	}
 	global.Logger.Sugar().Infof("provider deleted: id=%s", id)
-	return nil
+	return result, nil
 }
 
 // ProviderLabels 查询提供商下拉选项。

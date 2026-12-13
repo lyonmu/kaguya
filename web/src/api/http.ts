@@ -56,10 +56,10 @@ export function patch<T>(
   return requestJson<T>('PATCH', path, { body, signal }, guard)
 }
 
-export function del(
+export function del<T = void>(
   path: string,
   query?: Record<string, QueryValue>,
   signal?: AbortSignal,
-): Promise<void> {
-  return requestJson<void>('DELETE', path, { query, signal })
+): Promise<T> {
+  return requestJson<T>('DELETE', path, { query, signal })
 }

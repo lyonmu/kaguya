@@ -249,7 +249,10 @@ export function ProviderManagementPage() {
 
   const removeProvider = async (provider: AIProvider) => {
     try {
-      await deleteProvider(provider.id)
+      const result = await deleteProvider(provider.id)
+      if (result?.revocation_confirmed === false) {
+        message.warning('远端撤销未确认，请到 ChatGPT 设置中断开连接')
+      }
       if (selectedProviderID === provider.id) setSelectedProviderID(undefined)
       invalidateModelLabels()
       message.success('提供商及其模型已删除')

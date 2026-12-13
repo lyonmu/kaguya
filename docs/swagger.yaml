@@ -2105,6 +2105,11 @@ definitions:
       version:
         type: integer
     type: object
+  system.ProviderDeleteResult:
+    properties:
+      revocation_confirmed:
+        type: boolean
+    type: object
   system.SystemInfoResp:
     properties:
       agent_max_steps:
@@ -5055,7 +5060,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/code.Response'
+            allOf:
+            - $ref: '#/definitions/code.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/system.ProviderDeleteResult'
+              type: object
       summary: 删除提供商及其模型
       tags:
       - System Provider

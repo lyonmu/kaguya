@@ -1,13 +1,13 @@
 package system
 
 import (
-	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
-	"github.com/lyonmu/kaguya/internal/db"
-
-	"github.com/lyonmu/kaguya/internal/secret"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
+	"github.com/lyonmu/kaguya/internal/db"
+	"github.com/lyonmu/kaguya/internal/secret"
 )
 
 func TestChatGPTStorage(t *testing.T) {
@@ -45,5 +45,31 @@ func TestChatGPTStorage(t *testing.T) {
 	}
 	if _, err = store.Save(ctx, "", a); err == nil {
 		t.Fatal("stale revision accepted")
+	}
+	if err = svc.CheckChatGPTName(ctx, "account"); err != ErrProviderDuplicate {
+		t.Fatal(err)
+	}
+	// An identity-only grant may have no refresh token. Deletion still
+	// clears its local record and reports unconfirmed remote revocation.
+	a, err = store.Load(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Tokens.Refresh = ""
+	a.Status = chatgpt.Disabled
+	if _, err = store.Save(ctx, "", a); err != nil {
+		t.Fatal(err)
+	}
+	svc.chatgpt = chatgpt.New(ctx, store, "")
+	defer svc.CloseChatGPT()
+	result, err := svc.ProviderDelete(ctx, id)
+	if err != nil || result == nil || result.RevocationConfirmed {
+		t.Fatal(result, err)
+	}
+	if _, err = store.Load(ctx, id); err != ErrProviderNotFound {
+		t.Fatal("account retained", err)
+	}
+	if err = svc.CheckChatGPTName(ctx, "account"); err != nil {
+		t.Fatal(err)
 	}
 }

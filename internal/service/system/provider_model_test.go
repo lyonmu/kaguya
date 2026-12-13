@@ -172,7 +172,7 @@ func TestProviderAndModelCRUD(t *testing.T) {
 		t.Fatalf("deleted model should not be queryable: %v", err)
 	}
 
-	if err = svc.ProviderDelete(ctx, provider.ID); err != nil {
+	if _, err = svc.ProviderDelete(ctx, provider.ID); err != nil {
 		t.Fatalf("delete provider: %v", err)
 	}
 	if _, err = svc.ProviderDetail(ctx, provider.ID); !errors.Is(err, ErrProviderNotFound) {
@@ -269,7 +269,7 @@ func TestDeletedProviderDoesNotBlockRecreate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create provider: %v", err)
 	}
-	if err = svc.ProviderDelete(ctx, provider.ID); err != nil {
+	if _, err = svc.ProviderDelete(ctx, provider.ID); err != nil {
 		t.Fatalf("delete provider: %v", err)
 	}
 	recreated, err := svc.ProviderCreate(ctx, req)

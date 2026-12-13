@@ -151,7 +151,11 @@ func (s *Session) access(ctx context.Context) (string, context.Context, error) {
 		}
 		return "", nil, ErrLogin
 	}
-	if time.Until(a.Expires) > 2*time.Minute || time.Now().Unix() < a.Tokens.Earliest && time.Now().Before(a.Expires) {
+	if time.Now().Unix() < a.Tokens.Earliest && !time.Now().Before(a.Expires) {
+		s.mu.Unlock()
+		return "", nil, ErrLogin
+	}
+	if time.Until(a.Expires) > 2*time.Minute || time.Now().Unix() < a.Tokens.Earliest {
 		root := s.ctx
 		s.mu.Unlock()
 		return a.Tokens.Access, root, nil
@@ -230,6 +234,9 @@ func (a *Account) clear(status string) {
 }
 
 func (s *Session) Logout(ctx context.Context) (bool, error) {
+	if IsRemote(ctx) {
+		return false, ErrUnavailable
+	}
 	s.mu.Lock()
 	s.blocked = true
 	s.cancel()
@@ -239,7 +246,7 @@ func (s *Session) Logout(ctx context.Context) (bool, error) {
 		s.mu.Lock()
 	}
 	defer s.mu.Unlock()
-	a, err := s.Account(ctx)
+	a, err := s.Account(context.WithoutCancel(ctx))
 	if err != nil {
 		return false, err
 	}

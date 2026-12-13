@@ -21,6 +21,10 @@ type SystemProviderResp struct {
 	UpdatedAt    time.Time           `json:"updated_at"`
 }
 
+type ProviderDeleteResult struct {
+	RevocationConfirmed bool `json:"revocation_confirmed"`
+}
+
 // SystemProviderAPIKeyResp 单个提供商的 API Key 明文，只在显式查看时返回。
 type SystemProviderAPIKeyResp struct {
 	ID     string `json:"id"`

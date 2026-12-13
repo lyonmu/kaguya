@@ -22,6 +22,9 @@ type Model struct {
 }
 
 func (s *Session) Models(ctx context.Context, force bool) ([]Model, error) {
+	if IsRemote(ctx) {
+		return nil, ErrUnavailable
+	}
 	s.mu.Lock()
 	if !force && s.models != nil && !s.blocked && time.Since(s.fetched) < 5*time.Minute {
 		models := s.models
@@ -67,6 +70,9 @@ func (b *responseBody) Close() error { b.stop(); return b.ReadCloser.Close() }
 // Do only accepts inference and account catalog requests. Recreate headers
 // after the SDK so environment credentials cannot affect routing or billing.
 func (s *Session) Do(r *http.Request) (*http.Response, error) {
+	if IsRemote(r.Context()) {
+		return nil, ErrUnavailable
+	}
 	target := r.URL.String()
 	if r.Host != "" && r.Host != "api.openai.com" || !(r.Method == "GET" && target == BaseURL+"/models" || r.Method == "POST" && target == BaseURL+"/responses") {
 		return nil, ErrAccess

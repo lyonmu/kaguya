@@ -65,14 +65,25 @@ func TestBrowserLogin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"bad-nonce", "ok", "cancel"} {
-		l, e := m.Start(ctx, "ChatGPT", "")
+	var installation string
+	for _, mode := range []string{"bad-nonce", "bad-issuer", "expired", "bad-audience", "bad-signature", "ok", "wrong-account", "reauth", "cancel"} {
+		name, id, client := "ChatGPT", "", "dynamic_agent_client"
+		if mode == "wrong-account" || mode == "reauth" || mode == "cancel" {
+			name, id, client = "", "1", "issued"
+		}
+		l, e := m.Start(ctx, name, id)
 		if e != nil {
 			t.Fatal(e)
 		}
 		u, _ := url.Parse(l.URL)
 		q := u.Query()
-		if q.Get("client_id") != "dynamic_agent_client" || q.Get("code_challenge_method") != "S256" || !hasPlan(q.Get("scope")) {
+		if installation == "" {
+			installation = q.Get("ext_agent_host_id")
+		}
+		if installation == "" || installation != q.Get("ext_agent_host_id") || (id != "" && q.Has("agent_name_hint")) {
+			t.Fatal("incorrect host or reauthorization")
+		}
+		if q.Get("client_id") != client || q.Get("code_challenge_method") != "S256" || !hasPlan(q.Get("scope")) {
 			t.Fatal("missing oauth arguments")
 		}
 		if _, e = m.Start(ctx, "second", ""); e != ErrBusy {
@@ -85,11 +96,23 @@ func TestBrowserLogin(t *testing.T) {
 			}
 			break
 		}
-		nonce := q.Get("nonce")
-		if mode == "bad-nonce" {
-			nonce = "invalid"
+		claims := map[string]any{"iss": issuer, "aud": "issued", "sub": "verified", "exp": time.Now().Add(time.Hour).Unix(), "nonce": q.Get("nonce"), "email": "user@example.org"}
+		switch mode {
+		case "bad-nonce":
+			claims["nonce"] = "invalid"
+		case "bad-issuer":
+			claims["iss"] = "https://example.com"
+		case "bad-audience":
+			claims["aud"] = "other"
+		case "expired":
+			claims["exp"] = time.Now().Add(-time.Hour).Unix()
+		case "wrong-account":
+			claims["sub"] = "other"
 		}
-		signed, e := jwt.Signed(signer).Claims(map[string]any{"iss": issuer, "aud": "issued", "sub": "verified", "exp": time.Now().Add(time.Hour).Unix(), "nonce": nonce, "email": "user@example.org"}).Serialize()
+		signed, e := jwt.Signed(signer).Claims(claims).Serialize()
+		if mode == "bad-signature" {
+			signed += "bad"
+		}
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -101,7 +124,11 @@ func TestBrowserLogin(t *testing.T) {
 			return reply(string(b))
 		})
 		for _, state := range []string{"invalid", q.Get("state")} {
-			resp, e := http.Get(q.Get("redirect_uri") + "?client_id=issued&code=test&state=" + state)
+			args := url.Values{"code": {"test"}, "state": {state}}
+			if id == "" {
+				args.Set("client_id", "issued")
+			}
+			resp, e := http.Get(q.Get("redirect_uri") + "?" + args.Encode())
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -111,11 +138,11 @@ func TestBrowserLogin(t *testing.T) {
 			}
 		}
 		st, e := m.Status(l.ID, false)
-		if e != nil || (st.Status == "succeeded") != (mode == "ok") {
+		if e != nil || (st.Status == "succeeded") != (mode == "ok" || mode == "reauth") {
 			t.Fatal(mode, st, e)
 		}
 	}
-	if a, _ := store.Load(ctx, "1"); a.Revision != 1 || a.Subject != "verified" || a.Status != Ready {
+	if a, _ := store.Load(ctx, "1"); a.Revision != 2 || a.Subject != "verified" || a.Status != Ready {
 		t.Fatal("unexpected saved registration")
 	}
 }
@@ -167,5 +194,59 @@ func TestConcurrentRefreshAndLogout(t *testing.T) {
 	r, _ := http.NewRequest("GET", "https://example.com/models", nil)
 	if _, e := s.Do(r); e != ErrAccess {
 		t.Fatal(e)
+	}
+}
+
+func TestWebRequestBoundary(t *testing.T) {
+	m := New(t.Context(), new(memoryStore), "")
+	defer m.Close()
+	s := m.Session("1")
+	for _, tc := range []struct{ host, peer, forwarded string }{
+		{"127.0.0.1:9024", "203.0.113.7:80", ""},
+		{"localhost", "[::1]:80", "127.0.0.1"},
+		{"203.0.113.7", "127.0.0.1:80", ""},
+	} {
+		req, _ := http.NewRequest("GET", "http://"+tc.host, nil)
+		req.RemoteAddr = tc.peer
+		req.Header.Set("X-Forwarded-For", tc.forwarded)
+		ctx := RestrictWebRequest(req).Context()
+		if _, err := s.Models(ctx, false); err != ErrUnavailable {
+			t.Fatal(tc, err)
+		}
+		r, _ := http.NewRequestWithContext(ctx, "POST", BaseURL+"/responses", nil)
+		if _, err := s.Do(r); err != ErrUnavailable {
+			t.Fatal(tc, err)
+		}
+		if _, err := s.Logout(ctx); err != ErrUnavailable {
+			t.Fatal(tc, err)
+		}
+	}
+}
+
+func TestTerminalRefreshAndMissingGrant(t *testing.T) {
+	store := &memoryStore{a: Account{ID: "1", Status: Ready, Scope: direct, Tokens: Tokens{Refresh: "old"}}}
+	m := New(t.Context(), store, "")
+	defer m.Close()
+	var n atomic.Int32
+	m.http.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		n.Add(1)
+		return reply(`{"error":"invalid_grant"}`)
+	})
+	s := m.Session("1")
+	for range 2 {
+		if _, err := s.Models(t.Context(), true); err != ErrLogin {
+			t.Fatal(err)
+		}
+	}
+	a, _ := store.Load(t.Context(), "1")
+	if n.Load() != 1 || a.Status != Expired || a.Tokens.Refresh != "" {
+		t.Fatal("terminal token was not invalidated")
+	}
+	tokenReply{Tokens: Tokens{Access: "identity"}, Scope: "openid email", Expires: 3600}.apply(&a)
+	if _, err := store.Save(t.Context(), "", a); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Models(t.Context(), true); err != ErrPlan || n.Load() != 1 {
+		t.Fatal("attempted inference without a plan", err)
 	}
 }

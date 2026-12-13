@@ -154,7 +154,7 @@ func (b *SystemApiV1Group) SystemProviderUpdate(c *gin.Context) {
 // @Tags System Provider
 // @Summary 删除提供商及其模型
 // @Param id path string true "提供商 ID"
-// @Success 200 {object} dtocode.Response
+// @Success 200 {object} dtocode.Response{data=dtosystem.ProviderDeleteResult}
 // @Router /v1/system/provider/{id} [delete]
 func (b *SystemApiV1Group) SystemProviderDelete(c *gin.Context) {
 	var req dtosystem.SystemIDReq
@@ -162,7 +162,12 @@ func (b *SystemApiV1Group) SystemProviderDelete(c *gin.Context) {
 		dtocode.RequestParameterError.Failure(c)
 		return
 	}
-	if err := systemsvc.ProviderDelete(c.Request.Context(), req.ID); err != nil {
+	result, err := systemsvc.ProviderDelete(c.Request.Context(), req.ID)
+	if err != nil {
+		if resp, ok := dtocode.ChatGPTFailure(err); ok {
+			resp.Failure(c)
+			return
+		}
 		if errors.Is(err, servicesystem.ErrProviderNotFound) {
 			dtocode.ProviderNotFound.Failure(c)
 		} else {
@@ -170,7 +175,7 @@ func (b *SystemApiV1Group) SystemProviderDelete(c *gin.Context) {
 		}
 		return
 	}
-	dtocode.SystemSuccess.Success(nil, c)
+	dtocode.SystemSuccess.Success(result, c)
 }
 
 // SystemProviderCatalog

@@ -12,6 +12,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/db"
 	"github.com/lyonmu/kaguya/internal/ent"
 	account "github.com/lyonmu/kaguya/internal/ent/kaguyachatgptaccount"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyaproviderinfo"
 	"github.com/lyonmu/kaguya/internal/global"
 	"github.com/lyonmu/kaguya/internal/secret"
 )
@@ -34,6 +35,16 @@ func (s *SystemSvc) CloseChatGPT() {
 	}
 }
 func (s *SystemSvc) ChatGPT() *chatgpt.Manager { return s.chatgpt }
+
+// CheckChatGPTName avoids opening a browser for an existing provider. The
+// unique index still protects concurrent registration at commit time.
+func (s *SystemSvc) CheckChatGPTName(ctx context.Context, name string) error {
+	exists, err := providerQuery(db.EntClient).Where(kaguyaproviderinfo.ProviderNameEQ(name)).Exist(ctx)
+	if exists {
+		return ErrProviderDuplicate
+	}
+	return err
+}
 
 type chatGPTStore struct{ client *ent.Client }
 
