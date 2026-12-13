@@ -28,8 +28,8 @@ export function fetchTitleSnapshots(ids: string[], signal: AbortSignal) {
   if (!ids.length || ids.length > 200) throw new Error('标题快照请求数量不正确')
   return post(`${PATH}/title-snapshots`, { ids }, signal, titleSnapshotsGuard(ids))
 }
-export function fetchTurns(id: string, before = 0, signal?: AbortSignal) {
-  return get<TurnPage>(`${PATH}/${encodeURIComponent(id)}/turns`, { before, limit: HISTORY_PAGE_SIZE, compact: true }, signal, turnPageGuard)
+export function fetchTurns(id: string, before = 0, signal?: AbortSignal, limit = HISTORY_PAGE_SIZE) {
+  return get<TurnPage>(`${PATH}/${encodeURIComponent(id)}/turns`, { before, limit, compact: true }, signal, turnPageGuard)
 }
 export function fetchTurnPage(id: string, page: number, signal?: AbortSignal) {
   return get<TurnPage>(`${PATH}/${encodeURIComponent(id)}/turns`, { page, limit: HISTORY_PAGE_SIZE, compact: true }, signal, turnPageGuard)

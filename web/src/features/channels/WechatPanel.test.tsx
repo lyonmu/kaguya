@@ -100,3 +100,32 @@ it('keeps an unfinished first turn, unknown usage and unavailable context distin
   view.rerender(panel('bad'))
   await view.findByText(/加载失败，将自动重试/)
 })
+
+it('polls only the latest turn for the visible WeChat preview and stops when hidden', async () => {
+  const requests: URL[] = []
+  const turn = { turn_index: 1, user_content: '天气', started_at: new Date().toISOString() }
+  globalThis.fetch = (async url => {
+    const path = new URL(String(url), 'http://localhost')
+    if (path.pathname.endsWith('/turns')) {
+      requests.push(path)
+      const done = requests.length > 1
+      return response({ items: [{ ...turn, status: done ? 'completed' : 'running', finish_reason: done ? 'stop' : '',
+        blocks: [{ type: 'text', text: done ? '今天晴天' : '准备查询' }] }], page: 0, total_pages: 1 })
+    }
+    if (path.pathname.endsWith('/context')) return response({ conversation_id: 'one', percent: null })
+    return response([])
+  }) as typeof fetch
+  const view = render(panel('one'))
+  await view.findByText('正在处理…')
+  assert.equal(view.queryByText('准备查询'), null)
+  await view.findByText('今天晴天', {}, { timeout: 3000 })
+  assert.equal(requests.length, 2)
+  assert.ok(requests.every(url => url.searchParams.get('limit') === '1' && url.searchParams.get('compact') === 'true'))
+  Object.defineProperty(dom.document, 'hidden', { configurable: true, value: true })
+  try {
+    await act(async () => { dom.document.dispatchEvent(new dom.Event('visibilitychange')) })
+    assert.equal(requests.length, 2)
+  } finally { Reflect.deleteProperty(dom.document, 'hidden') }
+  await act(async () => { dom.document.dispatchEvent(new dom.Event('visibilitychange')) })
+  assert.equal(requests.length, 3)
+})

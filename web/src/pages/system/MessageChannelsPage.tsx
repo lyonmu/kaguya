@@ -56,7 +56,7 @@ export function MessageChannelsPage({ onConfigure, onHistory }: Props) {
   const [filter, setFilter] = useState('all')
   const [revision, setRevision] = useState(1)
   const refresh = () => setRevision(n => n + 1)
-  const { data, error } = usePolling(readChannels, String(revision))
+  const { data, error } = usePolling(readChannels, String(revision), 3000)
   const { catalog = [], bindings = [], events = [] } = data ?? {}
   const connected = new Set(bindings.filter(item => item.state === 'connected').map(item => item.kind)).size
   const openActivity = (next: string) => { setFilter(next); setTab('activities') }

@@ -57,8 +57,8 @@ function WechatContext({ id }: { id: string }) {
 }
 
 function Preview({ id, onHistory }: { id: string; onHistory: (id: string) => void }) {
-  const read = useCallback((signal: AbortSignal) => fetchTurns(id, 0, signal), [id])
-  const { data, error } = usePolling(read, id)
+  const read = useCallback((signal: AbortSignal) => fetchTurns(id, 0, signal, 1), [id])
+  const { data, error } = usePolling(read, id, 2000)
   const turn = data?.items.at(-1)
   const text = finalChannelText(turn)
   return <section className="mc-box">
