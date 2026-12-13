@@ -46,6 +46,16 @@ When upgrading, quit Kaguya before replacing the app. On the next launch it open
 
 An installed application needs neither Go, Bun, nor a separate database service. Model requests use your configured providers and credentials; project commands and local MCP services use tools installed on the host. Web search and page retrieval use the DeepSeek API key saved under **联网搜索管理**.
 
+### Keeping your Mac awake (Desktop)
+
+Choose a mode and power source under **系统配置 → 电源管理**. Changes take effect when you save. The default is **Off**. Once enabled, the feature applies only while plugged in unless you select **使用电池时也开启**, which can drain the battery faster.
+
+- **Off (关闭)** follows the system sleep settings.
+- **Auto (自动)** prevents idle sleep during ordinary, project, and message channel turns, including time spent waiting for tool approval. Kaguya releases the request 30 seconds after the last turn ends unless another turn starts.
+- **Always (始终开启)** keeps your Mac awake while Kaguya is running, including when waiting for incoming WeChat messages.
+
+The screen can still lock or turn off. Closing the lid, choosing Sleep, or running low on battery can still put the Mac to sleep. In plugged-in-only mode, Kaguya releases the request immediately when unplugged. Web mode (`--web`) leaves host power management unchanged.
+
 ## Documentation
 
 The wiki describes the limits and runtime behavior of v0.1.0. Its screenshots show the earlier workspace layout.
