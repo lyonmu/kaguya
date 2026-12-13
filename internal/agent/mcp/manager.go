@@ -30,9 +30,12 @@ import (
 var Default = NewManager()
 
 type Status struct {
-	State   string   `json:"state"`
-	Message string   `json:"message,omitempty"`
-	Tools   []string `json:"tools"`
+	// 仅用于关联进程内的断开与恢复，不写入接口响应。
+	Generation     int64     `json:"-"`
+	DisconnectedAt time.Time `json:"-"`
+	State          string    `json:"state"`
+	Message        string    `json:"message,omitempty"`
+	Tools          []string  `json:"tools"`
 }
 
 type ToolDetail struct {
@@ -64,6 +67,12 @@ type Connection struct {
 	preparedTools   []preparedTool
 	timeout         time.Duration
 	generation      int64
+	pool            *http.Transport
+	transport       string
+	logger          *zap.Logger
+	publishedAt     time.Time
+	disconnectedAt  time.Time
+	lastHTTPStatus  atomic.Int32
 }
 
 // connectionSeq 在进程内为每条已发布连接分配单调 generation，供审批身份绑定；
@@ -98,7 +107,11 @@ func PrepareWithLifetime(ctx, lifetimeCtx context.Context, config Config) (*Conn
 	// 直接让 transport 继承 root 会抢先切断 notifications/cancelled。
 	life, cancel := context.WithCancel(context.WithoutCancel(lifetimeCtx))
 	runCtx, cancelRun := context.WithCancel(lifetimeCtx)
-	connection := &Connection{ctx: runCtx, cancel: cancelRun, transportCancel: cancel, timeout: config.Timeout(), generation: connectionSeq.Add(1)}
+	connection := &Connection{
+		ctx: runCtx, cancel: cancelRun, transportCancel: cancel,
+		timeout: config.Timeout(), generation: connectionSeq.Add(1), transport: config.Transport,
+	}
+	options := &sdk.ClientOptions{Logger: slog.New(slog.DiscardHandler), KeepAlive: 30 * time.Second}
 	var transport sdk.Transport
 	switch config.Transport {
 	case "stdio":
@@ -118,11 +131,26 @@ func PrepareWithLifetime(ctx, lifetimeCtx context.Context, config Config) (*Conn
 		transport = &sdk.CommandTransport{Command: cmd, TerminateDuration: time.Second}
 	default:
 		endpoint, _ := url.Parse(config.URL) // Config.Validate has checked the URL.
-		client := &http.Client{Transport: headerTransport{headers: config.Headers, origin: endpoint, lifetime: life}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		client := &http.Client{
+			Transport:     headerTransport{headers: config.Headers, origin: endpoint, lifetime: life, connection: connection},
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		}
 		if config.Transport == "sse" {
 			transport = &sdk.SSEClientTransport{Endpoint: config.URL, HTTPClient: client}
 		} else {
-			transport = &sdk.StreamableClientTransport{Endpoint: config.URL, HTTPClient: client, MaxRetries: -1}
+			base, ok := http.DefaultTransport.(*http.Transport)
+			if !ok {
+				connection.Close()
+				return nil, newError("无法创建 MCP HTTP 连接池", "connect", errors.New("unexpected default HTTP transport"))
+			}
+			// 每代独占空闲池。提前回收闲置的 POST 连接，不限制活跃 SSE 的响应时长。
+			connection.pool = base.Clone()
+			connection.pool.IdleConnTimeout = 20 * time.Second
+			options.KeepAlive = 10 * time.Second
+			options.KeepAliveFailureThreshold = 2
+			options.Logger = slog.New(pingLogHandler{Handler: slog.DiscardHandler, connection: connection})
+			// SDK 只尝试续接 SSE，不能重放可能已产生副作用的工具调用。
+			transport = &sdk.StreamableClientTransport{Endpoint: config.URL, HTTPClient: client, MaxRetries: 2}
 		}
 	}
 	connectCtx, stop := context.WithTimeout(ctx, min(config.Timeout(), 15*time.Second))
@@ -135,24 +163,23 @@ func PrepareWithLifetime(ctx, lifetimeCtx context.Context, config Config) (*Conn
 	// SSE 的底层 GET 必须绑定连接生命周期，初始化超时只负责失败时取消它。
 	stopConnect := context.AfterFunc(connectCtx, cancel)
 	defer stopConnect()
-	// SDK 日志可能包含远端内容，禁止将其写入应用日志。
-	client := sdk.NewClient(&sdk.Implementation{Name: "kaguya", Version: "0.0.1"}, &sdk.ClientOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), KeepAlive: 30 * time.Second})
+	client := sdk.NewClient(&sdk.Implementation{Name: "kaguya", Version: "0.0.1"}, options)
 	var err error
 	connection.session, err = client.Connect(connectCtx, persistentTransport{Transport: transport, ctx: life}, nil)
 	if err != nil {
 		cause := errors.Join(err, connectCtx.Err(), ctx.Err(), lifetimeCtx.Err())
-		cancel()
+		connection.Close()
 		// 可执行文件缺失是最常见的 GUI 启动问题；给出可操作提示，其余错误保持通用。
 		if errors.Is(err, exec.ErrNotFound) {
 			return nil, newError(fmt.Sprintf("找不到 MCP 可执行文件 %q，请检查 PATH 或改用绝对路径", config.Command), "connect", cause)
 		}
-		return nil, newError("MCP 连接失败，请检查服务地址、命令及认证配置", "connect", cause)
+		return nil, connection.prepareError("MCP 连接失败，请检查服务地址、命令及认证配置", "connect", cause)
 	}
 	for tool, err := range connection.session.Tools(connectCtx, nil) {
 		if err != nil {
 			cause := errors.Join(err, connectCtx.Err(), ctx.Err(), lifetimeCtx.Err())
 			connection.Close()
-			return nil, newError("MCP 工具发现失败", "discover", cause)
+			return nil, connection.prepareError("MCP 工具发现失败", "discover", cause)
 		}
 		if len(connection.tools) >= 256 {
 			connection.Close()
@@ -182,17 +209,28 @@ func PrepareWithLifetime(ctx, lifetimeCtx context.Context, config Config) (*Conn
 	connection.mu.Lock()
 	connection.stopRoot = context.AfterFunc(lifetimeCtx, connection.Close)
 	connection.mu.Unlock()
-	go func() { _ = connection.session.Wait(); connection.Close() }()
+	go func() { connection.close(true, connection.session.Wait()) }()
 	return connection, nil
 }
 
 // Err 返回连接生命周期的取消状态，供发布前重新验证。
 func (c *Connection) Err() error { return c.ctx.Err() }
 
-func (c *Connection) Close() {
+func (c *Connection) Generation() int64 { return c.generation }
+
+func (c *Connection) Close() { c.close(false, nil) }
+
+func (c *Connection) close(ended bool, cause error) {
 	c.closeOnce.Do(func() {
 		c.mu.Lock()
 		c.closing = true
+		if ended && c.ctx.Err() == nil && !c.publishedAt.IsZero() {
+			c.disconnectedAt = time.Now()
+			if c.logger != nil {
+				c.logger.Warn("MCP connection disconnected", zap.String("reason", classifyReason(cause)),
+					zap.Int64("uptime_ms", c.disconnectedAt.Sub(c.publishedAt).Milliseconds()))
+			}
+		}
 		if c.stopRoot != nil {
 			c.stopRoot()
 		}
@@ -213,6 +251,9 @@ func (c *Connection) Close() {
 			forceClose.Stop()
 		}
 		c.transportCancel()
+		if c.pool != nil {
+			c.pool.CloseIdleConnections()
+		}
 	})
 }
 
@@ -223,6 +264,12 @@ func (m *Manager) Replace(id string, next *Connection) {
 	if next == nil {
 		delete(m.connections, id)
 	} else {
+		next.mu.Lock()
+		next.publishedAt = time.Now()
+		if global.Logger != nil {
+			next.logger = global.Logger.With(zap.String("service_id", id), zap.String("transport", next.transport), zap.Int64("generation", next.generation))
+		}
+		next.mu.Unlock()
 		m.connections[id] = next
 	}
 	m.mu.Unlock()
@@ -244,6 +291,9 @@ func (m *Manager) Status(id string) Status {
 		if c.ctx.Err() != nil {
 			status.State = "error"
 			status.Message = "MCP 连接已断开，正在自动重连"
+			c.mu.Lock()
+			status.Generation, status.DisconnectedAt = c.generation, c.disconnectedAt
+			c.mu.Unlock()
 			return status
 		}
 		for _, tool := range c.tools {
@@ -325,9 +375,10 @@ func (t persistentTransport) Connect(context.Context) (sdk.Connection, error) {
 }
 
 type headerTransport struct {
-	headers  map[string]string
-	origin   *url.URL
-	lifetime context.Context
+	connection *Connection
+	headers    map[string]string
+	origin     *url.URL
+	lifetime   context.Context
 }
 
 func (t headerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -362,7 +413,13 @@ func (t headerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	for k, v := range t.headers {
 		copy.Header.Set(k, v)
 	}
-	resp, err := http.DefaultTransport.RoundTrip(copy)
+	var resp *http.Response
+	var err error
+	if t.connection.pool != nil {
+		resp, err = t.connection.roundTrip(copy)
+	} else {
+		resp, err = http.DefaultTransport.RoundTrip(copy)
+	}
 	if err != nil {
 		cleanup()
 		return nil, err

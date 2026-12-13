@@ -6,11 +6,15 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"os/exec"
+	"strconv"
+	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // Error 保留底层 cause 供内部诊断，同时只向界面暴露固定的安全文案。
@@ -33,7 +37,7 @@ func Diagnostic(err error) (stage, reason string) {
 	return "connect", classifyReason(err)
 }
 
-func newError(message, stage string, cause error) error {
+func newError(message, stage string, cause error) *Error {
 	return &Error{message: message, stage: stage, reason: classifyReason(cause), cause: cause}
 }
 
@@ -41,8 +45,26 @@ func newProtocolError(message, stage string, cause error) error {
 	return &Error{message: message, stage: stage, reason: "protocol", cause: cause}
 }
 
+func (c *Connection) prepareError(message, stage string, cause error) *Error {
+	err := newError(message, stage, cause)
+	if status := c.lastHTTPStatus.Load(); status >= 300 && err.reason == "unknown" {
+		err.reason = "http_" + strconv.Itoa(int(status))
+	}
+	return err
+}
+
 func classifyReason(err error) string {
 	switch {
+	case err == nil:
+		return "closed"
+	case errors.Is(err, sdk.ErrSessionMissing):
+		return "session_missing"
+	case errors.Is(err, syscall.ECONNRESET):
+		return "reset"
+	case errors.Is(err, syscall.EPIPE):
+		return "broken_pipe"
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		return "eof"
 	case errors.Is(err, exec.ErrNotFound):
 		return "not_found"
 	case errors.Is(err, context.Canceled):
