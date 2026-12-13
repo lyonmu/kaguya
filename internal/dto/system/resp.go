@@ -33,12 +33,14 @@ func (r *SystemProviderResp) LoadDb(e *ent.KaguyaProviderInfo) {
 	r.ProviderType = e.ProviderType
 	// 掩码只保留首尾各四位便于人工辨识，无法反推明文；密钥材料不匹配或
 	// 密文损坏时退回统一占位，不阻断列表。
-	if plain, err := secret.Decrypt(e.APIKey); err == nil {
+	if e.ProviderType == consts.ProviderTypeChatGPT {
+		r.APIKey = ""
+	} else if plain, err := secret.Decrypt(e.APIKey); err == nil {
 		r.APIKey = secret.Mask(plain)
 	} else {
 		r.APIKey = secret.MaskUnavailable
 	}
-	r.APIKeySet = e.APIKey != ""
+	r.APIKeySet = e.ProviderType != consts.ProviderTypeChatGPT && e.APIKey != ""
 	r.BaseURL = e.BaseURL
 	r.CreatedAt = e.CreatedAt
 	r.UpdatedAt = e.UpdatedAt

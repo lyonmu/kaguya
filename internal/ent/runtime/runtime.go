@@ -10,6 +10,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachatgptaccount"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamcpserver"
@@ -447,6 +448,44 @@ func init() {
 			return nil
 		}
 	}()
+	kaguyachatgptaccountMixin := schema.KaguyaChatGPTAccount{}.Mixin()
+	kaguyachatgptaccountMixinHooks0 := kaguyachatgptaccountMixin[0].Hooks()
+	kaguyachatgptaccount.Hooks[0] = kaguyachatgptaccountMixinHooks0[0]
+	kaguyachatgptaccount.Hooks[1] = kaguyachatgptaccountMixinHooks0[1]
+	kaguyachatgptaccountMixinFields0 := kaguyachatgptaccountMixin[0].Fields()
+	_ = kaguyachatgptaccountMixinFields0
+	kaguyachatgptaccountFields := schema.KaguyaChatGPTAccount{}.Fields()
+	_ = kaguyachatgptaccountFields
+	// kaguyachatgptaccountDescCreatedAt is the schema descriptor for created_at field.
+	kaguyachatgptaccountDescCreatedAt := kaguyachatgptaccountMixinFields0[0].Descriptor()
+	// kaguyachatgptaccount.DefaultCreatedAt holds the default value on creation for the created_at field.
+	kaguyachatgptaccount.DefaultCreatedAt = kaguyachatgptaccountDescCreatedAt.Default.(func() time.Time)
+	// kaguyachatgptaccountDescUpdatedAt is the schema descriptor for updated_at field.
+	kaguyachatgptaccountDescUpdatedAt := kaguyachatgptaccountMixinFields0[1].Descriptor()
+	// kaguyachatgptaccount.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	kaguyachatgptaccount.DefaultUpdatedAt = kaguyachatgptaccountDescUpdatedAt.Default.(func() time.Time)
+	// kaguyachatgptaccount.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	kaguyachatgptaccount.UpdateDefaultUpdatedAt = kaguyachatgptaccountDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kaguyachatgptaccountDescClientID is the schema descriptor for client_id field.
+	kaguyachatgptaccountDescClientID := kaguyachatgptaccountFields[1].Descriptor()
+	// kaguyachatgptaccount.ClientIDValidator is a validator for the "client_id" field. It is called by the builders before save.
+	kaguyachatgptaccount.ClientIDValidator = kaguyachatgptaccountDescClientID.Validators[0].(func(string) error)
+	// kaguyachatgptaccountDescSubject is the schema descriptor for subject field.
+	kaguyachatgptaccountDescSubject := kaguyachatgptaccountFields[2].Descriptor()
+	// kaguyachatgptaccount.SubjectValidator is a validator for the "subject" field. It is called by the builders before save.
+	kaguyachatgptaccount.SubjectValidator = kaguyachatgptaccountDescSubject.Validators[0].(func(string) error)
+	// kaguyachatgptaccountDescStatus is the schema descriptor for status field.
+	kaguyachatgptaccountDescStatus := kaguyachatgptaccountFields[4].Descriptor()
+	// kaguyachatgptaccount.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	kaguyachatgptaccount.StatusValidator = kaguyachatgptaccountDescStatus.Validators[0].(func(string) error)
+	// kaguyachatgptaccountDescRevision is the schema descriptor for revision field.
+	kaguyachatgptaccountDescRevision := kaguyachatgptaccountFields[8].Descriptor()
+	// kaguyachatgptaccount.DefaultRevision holds the default value on creation for the revision field.
+	kaguyachatgptaccount.DefaultRevision = kaguyachatgptaccountDescRevision.Default.(int64)
+	// kaguyachatgptaccountDescID is the schema descriptor for id field.
+	kaguyachatgptaccountDescID := kaguyachatgptaccountFields[0].Descriptor()
+	// kaguyachatgptaccount.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	kaguyachatgptaccount.IDValidator = kaguyachatgptaccountDescID.Validators[0].(func(string) error)
 	kaguyachatturnMixin := schema.KaguyaChatTurn{}.Mixin()
 	kaguyachatturnMixinHooks1 := kaguyachatturnMixin[1].Hooks()
 	kaguyachatturn.Hooks[0] = kaguyachatturnMixinHooks1[0]

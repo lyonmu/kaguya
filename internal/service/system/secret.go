@@ -21,6 +21,17 @@ func (s *SystemSvc) InitSecret(ctx context.Context, explicitKey string, sqlciphe
 	if err := s.validateProviderSecrets(ctx, cipher); err != nil {
 		return err
 	}
+	accounts, err := db.EntClient.KaguyaChatGPTAccount.Query().All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, a := range accounts {
+		if a.CredentialsEnc != "" {
+			if _, err := decodeTokens(a.CredentialsEnc, cipher.Decrypt); err != nil {
+				return err
+			}
+		}
+	}
 	return secret.Activate(cipher)
 }
 

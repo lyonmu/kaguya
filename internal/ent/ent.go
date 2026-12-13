@@ -16,6 +16,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachatgptaccount"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamcpserver"
@@ -100,6 +101,7 @@ func checkColumn(t, c string) error {
 			kaguyachannelbinding.Table:  kaguyachannelbinding.ValidColumn,
 			kaguyachannelexchange.Table: kaguyachannelexchange.ValidColumn,
 			kaguyachatblock.Table:       kaguyachatblock.ValidColumn,
+			kaguyachatgptaccount.Table:  kaguyachatgptaccount.ValidColumn,
 			kaguyachatturn.Table:        kaguyachatturn.ValidColumn,
 			kaguyaconversation.Table:    kaguyaconversation.ValidColumn,
 			kaguyamcpserver.Table:       kaguyamcpserver.ValidColumn,

@@ -20,6 +20,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelbinding"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachannelexchange"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatblock"
+	"github.com/lyonmu/kaguya/internal/ent/kaguyachatgptaccount"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyachatturn"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyaconversation"
 	"github.com/lyonmu/kaguya/internal/ent/kaguyamcpserver"
@@ -56,6 +57,7 @@ const (
 	TypeKaguyaChannelBinding  = "KaguyaChannelBinding"
 	TypeKaguyaChannelExchange = "KaguyaChannelExchange"
 	TypeKaguyaChatBlock       = "KaguyaChatBlock"
+	TypeKaguyaChatGPTAccount  = "KaguyaChatGPTAccount"
 	TypeKaguyaChatTurn        = "KaguyaChatTurn"
 	TypeKaguyaConversation    = "KaguyaConversation"
 	TypeKaguyaMCPServer       = "KaguyaMCPServer"
@@ -6095,6 +6097,1012 @@ func (m *KaguyaChatBlockMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown KaguyaChatBlock edge %s", name)
+}
+
+// KaguyaChatGPTAccountMutation represents an operation that mutates the KaguyaChatGPTAccount nodes in the graph.
+type KaguyaChatGPTAccountMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *string
+	created_at      *time.Time
+	updated_at      *time.Time
+	deleted_at      *time.Time
+	client_id       *string
+	subject         *string
+	email           *string
+	status          *string
+	scope           *string
+	credentials_enc *string
+	expires_at      *time.Time
+	revision        *int64
+	addrevision     *int64
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*KaguyaChatGPTAccount, error)
+	predicates      []predicate.KaguyaChatGPTAccount
+}
+
+var _ ent.Mutation = (*KaguyaChatGPTAccountMutation)(nil)
+
+// kaguyachatgptaccountOption allows management of the mutation configuration using functional options.
+type kaguyachatgptaccountOption func(*KaguyaChatGPTAccountMutation)
+
+// newKaguyaChatGPTAccountMutation creates new mutation for the KaguyaChatGPTAccount entity.
+func newKaguyaChatGPTAccountMutation(c config, op Op, opts ...kaguyachatgptaccountOption) *KaguyaChatGPTAccountMutation {
+	m := &KaguyaChatGPTAccountMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKaguyaChatGPTAccount,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKaguyaChatGPTAccountID sets the ID field of the mutation.
+func withKaguyaChatGPTAccountID(id string) kaguyachatgptaccountOption {
+	return func(m *KaguyaChatGPTAccountMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KaguyaChatGPTAccount
+		)
+		m.oldValue = func(ctx context.Context) (*KaguyaChatGPTAccount, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KaguyaChatGPTAccount.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKaguyaChatGPTAccount sets the old KaguyaChatGPTAccount of the mutation.
+func withKaguyaChatGPTAccount(node *KaguyaChatGPTAccount) kaguyachatgptaccountOption {
+	return func(m *KaguyaChatGPTAccountMutation) {
+		m.oldValue = func(context.Context) (*KaguyaChatGPTAccount, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KaguyaChatGPTAccountMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KaguyaChatGPTAccountMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KaguyaChatGPTAccount entities.
+func (m *KaguyaChatGPTAccountMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KaguyaChatGPTAccountMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KaguyaChatGPTAccountMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KaguyaChatGPTAccount.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KaguyaChatGPTAccountMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KaguyaChatGPTAccountMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KaguyaChatGPTAccountMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KaguyaChatGPTAccountMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *KaguyaChatGPTAccountMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *KaguyaChatGPTAccountMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[kaguyachatgptaccount.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[kaguyachatgptaccount.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *KaguyaChatGPTAccountMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, kaguyachatgptaccount.FieldDeletedAt)
+}
+
+// SetClientID sets the "client_id" field.
+func (m *KaguyaChatGPTAccountMutation) SetClientID(s string) {
+	m.client_id = &s
+}
+
+// ClientID returns the value of the "client_id" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) ClientID() (r string, exists bool) {
+	v := m.client_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClientID returns the old "client_id" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldClientID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClientID: %w", err)
+	}
+	return oldValue.ClientID, nil
+}
+
+// ResetClientID resets all changes to the "client_id" field.
+func (m *KaguyaChatGPTAccountMutation) ResetClientID() {
+	m.client_id = nil
+}
+
+// SetSubject sets the "subject" field.
+func (m *KaguyaChatGPTAccountMutation) SetSubject(s string) {
+	m.subject = &s
+}
+
+// Subject returns the value of the "subject" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) Subject() (r string, exists bool) {
+	v := m.subject
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubject returns the old "subject" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldSubject(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubject is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubject requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubject: %w", err)
+	}
+	return oldValue.Subject, nil
+}
+
+// ResetSubject resets all changes to the "subject" field.
+func (m *KaguyaChatGPTAccountMutation) ResetSubject() {
+	m.subject = nil
+}
+
+// SetEmail sets the "email" field.
+func (m *KaguyaChatGPTAccountMutation) SetEmail(s string) {
+	m.email = &s
+}
+
+// Email returns the value of the "email" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) Email() (r string, exists bool) {
+	v := m.email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmail returns the old "email" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldEmail(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmail: %w", err)
+	}
+	return oldValue.Email, nil
+}
+
+// ClearEmail clears the value of the "email" field.
+func (m *KaguyaChatGPTAccountMutation) ClearEmail() {
+	m.email = nil
+	m.clearedFields[kaguyachatgptaccount.FieldEmail] = struct{}{}
+}
+
+// EmailCleared returns if the "email" field was cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) EmailCleared() bool {
+	_, ok := m.clearedFields[kaguyachatgptaccount.FieldEmail]
+	return ok
+}
+
+// ResetEmail resets all changes to the "email" field.
+func (m *KaguyaChatGPTAccountMutation) ResetEmail() {
+	m.email = nil
+	delete(m.clearedFields, kaguyachatgptaccount.FieldEmail)
+}
+
+// SetStatus sets the "status" field.
+func (m *KaguyaChatGPTAccountMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *KaguyaChatGPTAccountMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetScope sets the "scope" field.
+func (m *KaguyaChatGPTAccountMutation) SetScope(s string) {
+	m.scope = &s
+}
+
+// Scope returns the value of the "scope" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) Scope() (r string, exists bool) {
+	v := m.scope
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScope returns the old "scope" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldScope(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScope is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScope requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScope: %w", err)
+	}
+	return oldValue.Scope, nil
+}
+
+// ClearScope clears the value of the "scope" field.
+func (m *KaguyaChatGPTAccountMutation) ClearScope() {
+	m.scope = nil
+	m.clearedFields[kaguyachatgptaccount.FieldScope] = struct{}{}
+}
+
+// ScopeCleared returns if the "scope" field was cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) ScopeCleared() bool {
+	_, ok := m.clearedFields[kaguyachatgptaccount.FieldScope]
+	return ok
+}
+
+// ResetScope resets all changes to the "scope" field.
+func (m *KaguyaChatGPTAccountMutation) ResetScope() {
+	m.scope = nil
+	delete(m.clearedFields, kaguyachatgptaccount.FieldScope)
+}
+
+// SetCredentialsEnc sets the "credentials_enc" field.
+func (m *KaguyaChatGPTAccountMutation) SetCredentialsEnc(s string) {
+	m.credentials_enc = &s
+}
+
+// CredentialsEnc returns the value of the "credentials_enc" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) CredentialsEnc() (r string, exists bool) {
+	v := m.credentials_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCredentialsEnc returns the old "credentials_enc" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldCredentialsEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCredentialsEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCredentialsEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCredentialsEnc: %w", err)
+	}
+	return oldValue.CredentialsEnc, nil
+}
+
+// ClearCredentialsEnc clears the value of the "credentials_enc" field.
+func (m *KaguyaChatGPTAccountMutation) ClearCredentialsEnc() {
+	m.credentials_enc = nil
+	m.clearedFields[kaguyachatgptaccount.FieldCredentialsEnc] = struct{}{}
+}
+
+// CredentialsEncCleared returns if the "credentials_enc" field was cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) CredentialsEncCleared() bool {
+	_, ok := m.clearedFields[kaguyachatgptaccount.FieldCredentialsEnc]
+	return ok
+}
+
+// ResetCredentialsEnc resets all changes to the "credentials_enc" field.
+func (m *KaguyaChatGPTAccountMutation) ResetCredentialsEnc() {
+	m.credentials_enc = nil
+	delete(m.clearedFields, kaguyachatgptaccount.FieldCredentialsEnc)
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *KaguyaChatGPTAccountMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ClearExpiresAt clears the value of the "expires_at" field.
+func (m *KaguyaChatGPTAccountMutation) ClearExpiresAt() {
+	m.expires_at = nil
+	m.clearedFields[kaguyachatgptaccount.FieldExpiresAt] = struct{}{}
+}
+
+// ExpiresAtCleared returns if the "expires_at" field was cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) ExpiresAtCleared() bool {
+	_, ok := m.clearedFields[kaguyachatgptaccount.FieldExpiresAt]
+	return ok
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *KaguyaChatGPTAccountMutation) ResetExpiresAt() {
+	m.expires_at = nil
+	delete(m.clearedFields, kaguyachatgptaccount.FieldExpiresAt)
+}
+
+// SetRevision sets the "revision" field.
+func (m *KaguyaChatGPTAccountMutation) SetRevision(i int64) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *KaguyaChatGPTAccountMutation) Revision() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the KaguyaChatGPTAccount entity.
+// If the KaguyaChatGPTAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KaguyaChatGPTAccountMutation) OldRevision(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *KaguyaChatGPTAccountMutation) AddRevision(i int64) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *KaguyaChatGPTAccountMutation) AddedRevision() (r int64, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *KaguyaChatGPTAccountMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// Where appends a list predicates to the KaguyaChatGPTAccountMutation builder.
+func (m *KaguyaChatGPTAccountMutation) Where(ps ...predicate.KaguyaChatGPTAccount) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KaguyaChatGPTAccountMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KaguyaChatGPTAccountMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KaguyaChatGPTAccount, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KaguyaChatGPTAccountMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KaguyaChatGPTAccountMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KaguyaChatGPTAccount).
+func (m *KaguyaChatGPTAccountMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KaguyaChatGPTAccountMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldDeletedAt)
+	}
+	if m.client_id != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldClientID)
+	}
+	if m.subject != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldSubject)
+	}
+	if m.email != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldEmail)
+	}
+	if m.status != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldStatus)
+	}
+	if m.scope != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldScope)
+	}
+	if m.credentials_enc != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldCredentialsEnc)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldExpiresAt)
+	}
+	if m.revision != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldRevision)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KaguyaChatGPTAccountMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyachatgptaccount.FieldCreatedAt:
+		return m.CreatedAt()
+	case kaguyachatgptaccount.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case kaguyachatgptaccount.FieldDeletedAt:
+		return m.DeletedAt()
+	case kaguyachatgptaccount.FieldClientID:
+		return m.ClientID()
+	case kaguyachatgptaccount.FieldSubject:
+		return m.Subject()
+	case kaguyachatgptaccount.FieldEmail:
+		return m.Email()
+	case kaguyachatgptaccount.FieldStatus:
+		return m.Status()
+	case kaguyachatgptaccount.FieldScope:
+		return m.Scope()
+	case kaguyachatgptaccount.FieldCredentialsEnc:
+		return m.CredentialsEnc()
+	case kaguyachatgptaccount.FieldExpiresAt:
+		return m.ExpiresAt()
+	case kaguyachatgptaccount.FieldRevision:
+		return m.Revision()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KaguyaChatGPTAccountMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case kaguyachatgptaccount.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case kaguyachatgptaccount.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case kaguyachatgptaccount.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case kaguyachatgptaccount.FieldClientID:
+		return m.OldClientID(ctx)
+	case kaguyachatgptaccount.FieldSubject:
+		return m.OldSubject(ctx)
+	case kaguyachatgptaccount.FieldEmail:
+		return m.OldEmail(ctx)
+	case kaguyachatgptaccount.FieldStatus:
+		return m.OldStatus(ctx)
+	case kaguyachatgptaccount.FieldScope:
+		return m.OldScope(ctx)
+	case kaguyachatgptaccount.FieldCredentialsEnc:
+		return m.OldCredentialsEnc(ctx)
+	case kaguyachatgptaccount.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case kaguyachatgptaccount.FieldRevision:
+		return m.OldRevision(ctx)
+	}
+	return nil, fmt.Errorf("unknown KaguyaChatGPTAccount field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaChatGPTAccountMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case kaguyachatgptaccount.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case kaguyachatgptaccount.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case kaguyachatgptaccount.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case kaguyachatgptaccount.FieldClientID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClientID(v)
+		return nil
+	case kaguyachatgptaccount.FieldSubject:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubject(v)
+		return nil
+	case kaguyachatgptaccount.FieldEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmail(v)
+		return nil
+	case kaguyachatgptaccount.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case kaguyachatgptaccount.FieldScope:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScope(v)
+		return nil
+	case kaguyachatgptaccount.FieldCredentialsEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCredentialsEnc(v)
+		return nil
+	case kaguyachatgptaccount.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case kaguyachatgptaccount.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChatGPTAccount field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KaguyaChatGPTAccountMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, kaguyachatgptaccount.FieldRevision)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KaguyaChatGPTAccountMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kaguyachatgptaccount.FieldRevision:
+		return m.AddedRevision()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KaguyaChatGPTAccountMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case kaguyachatgptaccount.FieldRevision:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChatGPTAccount numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KaguyaChatGPTAccountMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(kaguyachatgptaccount.FieldDeletedAt) {
+		fields = append(fields, kaguyachatgptaccount.FieldDeletedAt)
+	}
+	if m.FieldCleared(kaguyachatgptaccount.FieldEmail) {
+		fields = append(fields, kaguyachatgptaccount.FieldEmail)
+	}
+	if m.FieldCleared(kaguyachatgptaccount.FieldScope) {
+		fields = append(fields, kaguyachatgptaccount.FieldScope)
+	}
+	if m.FieldCleared(kaguyachatgptaccount.FieldCredentialsEnc) {
+		fields = append(fields, kaguyachatgptaccount.FieldCredentialsEnc)
+	}
+	if m.FieldCleared(kaguyachatgptaccount.FieldExpiresAt) {
+		fields = append(fields, kaguyachatgptaccount.FieldExpiresAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KaguyaChatGPTAccountMutation) ClearField(name string) error {
+	switch name {
+	case kaguyachatgptaccount.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case kaguyachatgptaccount.FieldEmail:
+		m.ClearEmail()
+		return nil
+	case kaguyachatgptaccount.FieldScope:
+		m.ClearScope()
+		return nil
+	case kaguyachatgptaccount.FieldCredentialsEnc:
+		m.ClearCredentialsEnc()
+		return nil
+	case kaguyachatgptaccount.FieldExpiresAt:
+		m.ClearExpiresAt()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChatGPTAccount nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KaguyaChatGPTAccountMutation) ResetField(name string) error {
+	switch name {
+	case kaguyachatgptaccount.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case kaguyachatgptaccount.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case kaguyachatgptaccount.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case kaguyachatgptaccount.FieldClientID:
+		m.ResetClientID()
+		return nil
+	case kaguyachatgptaccount.FieldSubject:
+		m.ResetSubject()
+		return nil
+	case kaguyachatgptaccount.FieldEmail:
+		m.ResetEmail()
+		return nil
+	case kaguyachatgptaccount.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case kaguyachatgptaccount.FieldScope:
+		m.ResetScope()
+		return nil
+	case kaguyachatgptaccount.FieldCredentialsEnc:
+		m.ResetCredentialsEnc()
+		return nil
+	case kaguyachatgptaccount.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case kaguyachatgptaccount.FieldRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown KaguyaChatGPTAccount field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KaguyaChatGPTAccountMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KaguyaChatGPTAccountMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KaguyaChatGPTAccountMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KaguyaChatGPTAccountMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KaguyaChatGPTAccountMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KaguyaChatGPTAccountMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaChatGPTAccount unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KaguyaChatGPTAccountMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown KaguyaChatGPTAccount edge %s", name)
 }
 
 // KaguyaChatTurnMutation represents an operation that mutates the KaguyaChatTurn nodes in the graph.

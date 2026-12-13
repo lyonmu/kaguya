@@ -271,6 +271,49 @@ var (
 			},
 		},
 	}
+	// KaguyaChatgptAccountColumns holds the columns for the "kaguya_chatgpt_account" table.
+	KaguyaChatgptAccountColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "client_id", Type: field.TypeString, Unique: true},
+		{Name: "subject", Type: field.TypeString},
+		{Name: "email", Type: field.TypeString, Nullable: true},
+		{Name: "status", Type: field.TypeString},
+		{Name: "scope", Type: field.TypeString, Nullable: true},
+		{Name: "credentials_enc", Type: field.TypeString, Nullable: true},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "revision", Type: field.TypeInt64, Default: 1},
+	}
+	// KaguyaChatgptAccountTable holds the schema information for the "kaguya_chatgpt_account" table.
+	KaguyaChatgptAccountTable = &schema.Table{
+		Name:       "kaguya_chatgpt_account",
+		Columns:    KaguyaChatgptAccountColumns,
+		PrimaryKey: []*schema.Column{KaguyaChatgptAccountColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "kaguyachatgptaccount_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChatgptAccountColumns[1]},
+			},
+			{
+				Name:    "kaguyachatgptaccount_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChatgptAccountColumns[2]},
+			},
+			{
+				Name:    "kaguyachatgptaccount_deleted_at",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChatgptAccountColumns[3]},
+			},
+			{
+				Name:    "kaguyachatgptaccount_id",
+				Unique:  false,
+				Columns: []*schema.Column{KaguyaChatgptAccountColumns[0]},
+			},
+		},
+	}
 	// KaguyaChatTurnColumns holds the columns for the "kaguya_chat_turn" table.
 	KaguyaChatTurnColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true, Size: 64, Comment: "主键ID"},
@@ -1077,7 +1120,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
 		{Name: "provider_name", Type: field.TypeString, Comment: "提供商名称"},
-		{Name: "provider_type", Type: field.TypeString, Comment: "提供商类型：normal 或 opencode-go", Default: "normal"},
+		{Name: "provider_type", Type: field.TypeString, Comment: "提供商类型：normal、opencode-go 或 chatgpt", Default: "normal"},
 		{Name: "api_key", Type: field.TypeString, Nullable: true, Comment: "API Key"},
 		{Name: "base_url", Type: field.TypeString, Nullable: true, Comment: "API 版本根地址，请求路径由所属模型的协议追加"},
 	}
@@ -1413,6 +1456,7 @@ var (
 		KaguyaChannelBindingTable,
 		KaguyaChannelExchangeTable,
 		KaguyaChatBlockTable,
+		KaguyaChatgptAccountTable,
 		KaguyaChatTurnTable,
 		KaguyaConversationTable,
 		KaguyaMcpServerTable,
@@ -1449,6 +1493,9 @@ func init() {
 	KaguyaChatBlockTable.ForeignKeys[0].RefTable = KaguyaChatTurnTable
 	KaguyaChatBlockTable.Annotation = &entsql.Annotation{
 		Table: "kaguya_chat_block",
+	}
+	KaguyaChatgptAccountTable.Annotation = &entsql.Annotation{
+		Table: "kaguya_chatgpt_account",
 	}
 	KaguyaChatTurnTable.ForeignKeys[0].RefTable = KaguyaConversationTable
 	KaguyaChatTurnTable.Annotation = &entsql.Annotation{

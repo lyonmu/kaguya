@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
+
 	"entgo.io/ent/dialect/sql"
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/db"
@@ -74,6 +76,9 @@ func (s *SystemSvc) ProviderDetail(ctx context.Context, id string) (*dtosystem.S
 
 // ProviderCreate 创建提供商。API Key 加密后入库，响应只返回掩码。
 func (s *SystemSvc) ProviderCreate(ctx context.Context, req *dtosystem.SystemProviderSaveReq) (*dtosystem.SystemProviderResp, error) {
+	if req.ProviderType == consts.ProviderTypeChatGPT {
+		return nil, chatgpt.ErrAccess
+	}
 	kind := req.ProviderType
 	if kind == "" {
 		kind = consts.ProviderTypeNormal
@@ -108,6 +113,18 @@ func (s *SystemSvc) ProviderUpdate(ctx context.Context, id string, req *dtosyste
 	kind := req.ProviderType
 	if kind == "" {
 		kind = consts.ProviderTypeNormal
+	}
+	old, err := providerQuery(db.EntClient).Where(kaguyaproviderinfo.IDEQ(id)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, ErrProviderNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if old.ProviderType == consts.ProviderTypeChatGPT || kind == consts.ProviderTypeChatGPT {
+		if old.ProviderType != kind || req.BaseURL != chatgpt.BaseURL || req.APIKey != "" || s.chatgpt == nil {
+			return nil, chatgpt.ErrAccess
+		}
 	}
 	update := db.EntClient.KaguyaProviderInfo.UpdateOneID(id).
 		Where(kaguyaproviderinfo.DeletedAtIsNil()).
@@ -154,6 +171,9 @@ func (s *SystemSvc) ProviderAPIKey(ctx context.Context, id string) (*dtosystem.S
 		global.Logger.Sugar().Errorf("query provider api key failed: id=%s, err=%v", id, err)
 		return nil, err
 	}
+	if row.ProviderType == consts.ProviderTypeChatGPT {
+		return nil, chatgpt.ErrAccess
+	}
 	plain, err := secret.Decrypt(row.APIKey)
 	if err != nil {
 		global.Logger.Sugar().Errorf("decrypt provider api key failed: id=%s, err=%v", id, err)
@@ -164,6 +184,18 @@ func (s *SystemSvc) ProviderAPIKey(ctx context.Context, id string) (*dtosystem.S
 
 // ProviderDelete 软删除提供商，并同步软删除其下所有模型。
 func (s *SystemSvc) ProviderDelete(ctx context.Context, id string) error {
+	isChatGPT, err := providerQuery(db.EntClient).Where(kaguyaproviderinfo.IDEQ(id), kaguyaproviderinfo.ProviderTypeEQ(consts.ProviderTypeChatGPT)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if isChatGPT {
+		if s.chatgpt == nil {
+			return chatgpt.ErrUnavailable
+		}
+		if _, err = s.chatgpt.Session(id).Logout(ctx); err != nil {
+			return err
+		}
+	}
 	tx, err := db.EntClient.Tx(ctx)
 	if err != nil {
 		global.Logger.Sugar().Errorf("start provider delete transaction failed: id=%s, err=%v", id, err)
@@ -188,6 +220,11 @@ func (s *SystemSvc) ProviderDelete(ctx context.Context, id string) error {
 	}
 	if err := clearModelSelections(ctx, client, ids...); err != nil {
 		return err
+	}
+	if isChatGPT {
+		if err = client.KaguyaChatGPTAccount.DeleteOneID(id).Exec(ctx); err != nil {
+			return err
+		}
 	}
 	now := time.Now()
 	if _, err = client.KaguyaModelsInfo.Update().

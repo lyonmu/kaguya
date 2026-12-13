@@ -10,7 +10,7 @@ type SystemIDReq struct {
 // SystemProviderSaveReq 提供商新增/修改请求。
 // 协议不在这里：同一提供商可提供多个协议，由每个模型自己声明。
 type SystemProviderSaveReq struct {
-	ProviderType consts.ProviderType `json:"provider_type" binding:"omitempty,oneof=normal opencode-go"`
+	ProviderType consts.ProviderType `json:"provider_type" binding:"omitempty,oneof=normal opencode-go chatgpt"`
 	ProviderName string              `json:"provider_name" binding:"required"` // 提供商名称
 	APIKey       string              `json:"api_key"`                          // API Key
 	BaseURL      string              `json:"base_url" binding:"required"`      // 提供商 BaseURL，请求时与模型的 request_path 拼接

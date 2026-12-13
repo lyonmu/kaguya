@@ -70,6 +70,7 @@ type ProviderType string
 
 const (
 	ProviderTypeNormal     ProviderType = "normal"
+	ProviderTypeChatGPT    ProviderType = "chatgpt"
 	ProviderTypeOpenCodeGo ProviderType = "opencode-go"
 )
 

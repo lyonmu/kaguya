@@ -57,6 +57,18 @@ func (f KaguyaChatBlockFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaChatBlockMutation", m)
 }
 
+// The KaguyaChatGPTAccountFunc type is an adapter to allow the use of ordinary
+// function as KaguyaChatGPTAccount mutator.
+type KaguyaChatGPTAccountFunc func(context.Context, *ent.KaguyaChatGPTAccountMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KaguyaChatGPTAccountFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KaguyaChatGPTAccountMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KaguyaChatGPTAccountMutation", m)
+}
+
 // The KaguyaChatTurnFunc type is an adapter to allow the use of ordinary
 // function as KaguyaChatTurn mutator.
 type KaguyaChatTurnFunc func(context.Context, *ent.KaguyaChatTurnMutation) (ent.Value, error)

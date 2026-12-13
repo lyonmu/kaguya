@@ -3,9 +3,14 @@ package system
 import (
 	"context"
 	"errors"
+
+	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
 )
 
-type SystemSvc struct{ mcpRoot context.Context }
+type SystemSvc struct {
+	mcpRoot context.Context
+	chatgpt *chatgpt.Manager
+}
 
 // NewSystemSvc 在启动时绑定本实例 root；MCP 不从可替换的 Default 查找生命周期。
 func NewSystemSvc(root context.Context) *SystemSvc { return &SystemSvc{mcpRoot: root} }

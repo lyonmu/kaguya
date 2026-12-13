@@ -23,7 +23,7 @@ type KaguyaProviderInfo struct {
 func (KaguyaProviderInfo) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("provider_name").NotEmpty().Comment("提供商名称"),
-		field.String("provider_type").GoType(consts.ProviderType("")).Default(string(consts.ProviderTypeNormal)).Comment("提供商类型：normal 或 opencode-go"),
+		field.String("provider_type").GoType(consts.ProviderType("")).Default(string(consts.ProviderTypeNormal)).Comment("提供商类型：normal、opencode-go 或 chatgpt"),
 		field.String("api_key").Optional().Comment("API Key"),
 		field.String("base_url").Optional().Comment("API 版本根地址，请求路径由所属模型的协议追加"),
 	}

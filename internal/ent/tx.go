@@ -22,6 +22,8 @@ type Tx struct {
 	KaguyaChannelExchange *KaguyaChannelExchangeClient
 	// KaguyaChatBlock is the client for interacting with the KaguyaChatBlock builders.
 	KaguyaChatBlock *KaguyaChatBlockClient
+	// KaguyaChatGPTAccount is the client for interacting with the KaguyaChatGPTAccount builders.
+	KaguyaChatGPTAccount *KaguyaChatGPTAccountClient
 	// KaguyaChatTurn is the client for interacting with the KaguyaChatTurn builders.
 	KaguyaChatTurn *KaguyaChatTurnClient
 	// KaguyaConversation is the client for interacting with the KaguyaConversation builders.
@@ -197,6 +199,7 @@ func (tx *Tx) init() {
 	tx.KaguyaChannelBinding = NewKaguyaChannelBindingClient(tx.config)
 	tx.KaguyaChannelExchange = NewKaguyaChannelExchangeClient(tx.config)
 	tx.KaguyaChatBlock = NewKaguyaChatBlockClient(tx.config)
+	tx.KaguyaChatGPTAccount = NewKaguyaChatGPTAccountClient(tx.config)
 	tx.KaguyaChatTurn = NewKaguyaChatTurnClient(tx.config)
 	tx.KaguyaConversation = NewKaguyaConversationClient(tx.config)
 	tx.KaguyaMCPServer = NewKaguyaMCPServerClient(tx.config)

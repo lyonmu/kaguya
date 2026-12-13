@@ -163,6 +163,7 @@ func (rt *appRuntime) init() error {
 		return rt.fail(fmt.Errorf("initialize provider API key encryption: %w", secretErr))
 	}
 
+	rt.systemSvc.StartChatGPT(rt.ctx)
 	// 全局指令 Manager：启动时同步加载，缺失文件允许为空；非法内容等严重错误中止启动。
 	systemInfo, err := rt.systemSvc.Info(rt.ctx)
 	if err != nil {
@@ -330,6 +331,9 @@ func (rt *appRuntime) close() {
 		// 再等待 Memory worker 退出，最后关闭数据库与日志。
 		if rt.memoryUp {
 			<-rt.memoryDone
+		}
+		if rt.systemSvc != nil {
+			rt.systemSvc.CloseChatGPT()
 		}
 		agentmcp.Default.Close()
 		if rt.dbReady && db.EntClient != nil {

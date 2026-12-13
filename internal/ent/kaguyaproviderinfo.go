@@ -27,7 +27,7 @@ type KaguyaProviderInfo struct {
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// 提供商名称
 	ProviderName string `json:"provider_name,omitempty"`
-	// 提供商类型：normal 或 opencode-go
+	// 提供商类型：normal、opencode-go 或 chatgpt
 	ProviderType consts.ProviderType `json:"provider_type,omitempty"`
 	// API Key
 	APIKey string `json:"api_key,omitempty"`

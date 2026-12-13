@@ -18,6 +18,9 @@ type KaguyaChannelExchange func(*sql.Selector)
 // KaguyaChatBlock is the predicate function for kaguyachatblock builders.
 type KaguyaChatBlock func(*sql.Selector)
 
+// KaguyaChatGPTAccount is the predicate function for kaguyachatgptaccount builders.
+type KaguyaChatGPTAccount func(*sql.Selector)
+
 // KaguyaChatTurn is the predicate function for kaguyachatturn builders.
 type KaguyaChatTurn func(*sql.Selector)
 
