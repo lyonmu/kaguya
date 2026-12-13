@@ -12,7 +12,11 @@ import (
 	dtosystem "github.com/lyonmu/kaguya/internal/dto/system"
 )
 
-const modelTestReply = `{"id":"chat_test","object":"chat.completion","model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":"Hi there"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}`
+const modelTestReply = `data: {"id":"chat_test","object":"chat.completion.chunk","model":"test-model","choices":[{"index":0,"delta":{"role":"assistant","content":"Hi there"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}
+
+data: [DONE]
+
+`
 
 // 模型测试走真实的运行时与 HTTP 请求，因此用本地服务替代提供商，只验证发出的请求与结论。
 func TestModelTest(t *testing.T) {
@@ -25,7 +29,7 @@ func TestModelTest(t *testing.T) {
 			auth, path = r.Header.Get("Authorization"), r.URL.Path
 			raw, _ := io.ReadAll(r.Body)
 			body = string(raw)
-			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Content-Type", "text/event-stream")
 			_, _ = w.Write([]byte(modelTestReply))
 		}))
 		defer server.Close()

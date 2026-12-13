@@ -56,8 +56,12 @@ func titlePrompt(body []byte) string {
 }
 
 func okTitleResponse(w http.ResponseWriter, title string) {
-	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"id":"t","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":%q},"finish_reason":"stop"}]}`, title)
+	w.Header().Set("Content-Type", "text/event-stream")
+	fmt.Fprintf(w, `data: {"id":"t","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":%q},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`, title)
 }
 
 // 标题任务持久入队并按 enqueue_order FIFO 串行执行，不因 worker 忙而跳过。

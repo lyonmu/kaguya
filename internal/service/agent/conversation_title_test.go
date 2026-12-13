@@ -62,7 +62,7 @@ func TestConversationTitleBackgroundResult(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		if body.Stream || len(body.Messages) != 2 || body.Messages[0].Role != "system" {
+		if !body.Stream || len(body.Messages) != 2 || body.Messages[0].Role != "system" {
 			t.Errorf("title call should be independent: %+v", body)
 		}
 		if len(body.Messages) == 2 && (!strings.Contains(body.Messages[1].Content, "你好") || !strings.Contains(body.Messages[1].Content, "回答") || strings.Contains(body.Messages[1].Content, "思考") || strings.Contains(body.Messages[1].Content, "找到")) {
@@ -74,8 +74,12 @@ func TestConversationTitleBackgroundResult(t *testing.T) {
 		case <-r.Context().Done():
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"生成的会话标题"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"生成的会话标题"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	defer func() {

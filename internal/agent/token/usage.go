@@ -58,7 +58,7 @@ type StepUsage struct {
 	ToolCalls int             `json:"tool_calls"` // 该 step 发出的工具调用次数
 }
 
-// TurnUsage 一次回答（一次 Generate/Stream 调用）的运行信息。
+// TurnUsage 一次回答（一次 Stream 调用）的运行信息。
 type TurnUsage struct {
 	UsageKnown     bool   `json:"usage_known"`
 	ConversationID string `json:"conversation_id,omitempty"` // 会话 ID
@@ -67,13 +67,13 @@ type TurnUsage struct {
 	Provider string `json:"provider,omitempty"` // 提供商名称
 	Model    string `json:"model,omitempty"`    // 模型名称
 
-	Mode string `json:"mode"` // 调用模式：generate / stream
+	Mode string `json:"mode"` // 调用模式：stream
 
 	StartedAt  time.Time `json:"started_at"`  // 开始时间
 	FinishedAt time.Time `json:"finished_at"` // 结束时间
 
 	TotalDuration     time.Duration `json:"total_duration"`               // 单次回答总时长
-	ReasoningDuration time.Duration `json:"reasoning_duration,omitempty"` // 思考时长（仅 stream 模式可测，generate 为 0）
+	ReasoningDuration time.Duration `json:"reasoning_duration,omitempty"` // 思考时长
 
 	ToolCalls    int             `json:"tool_calls"`              // 本轮工具调用总次数
 	FinishReason string          `json:"finish_reason,omitempty"` // 结束原因：stop / tool-calls / length / error 等

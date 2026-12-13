@@ -175,8 +175,12 @@ func TestSkillContextExcludedFromCompaction(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.Contains(string(body), marker) {
 			t.Errorf("invalid summary call or Skill body in summary: %v", err)
 		}
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"summary","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"Prior task."},"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":3,"total_tokens":23}}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"summary","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"Prior task."},"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":3,"total_tokens":23}}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	provider, err := openai.New(openai.WithBaseURL(server.URL), openai.WithAPIKey("fixture"))

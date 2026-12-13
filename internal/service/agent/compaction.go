@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 	"unicode/utf8"
 
 	"charm.land/fantasy"
+	agentruntime "github.com/lyonmu/kaguya/internal/agent/runtime"
 	token "github.com/lyonmu/kaguya/internal/agent/token"
 	dtochat "github.com/lyonmu/kaguya/internal/dto/chat"
 )
@@ -123,10 +123,11 @@ func (c *contextCompactor) prepare(ctx context.Context, opts fantasy.PrepareStep
 	if err != nil {
 		return ctx, fantasy.PrepareStepResult{}, fmt.Errorf("compact context: %w", err)
 	}
-	if result == nil || result.Response.FinishReason != fantasy.FinishReasonStop || strings.TrimSpace(result.Response.Content.Text()) == "" {
-		return ctx, fantasy.PrepareStepResult{}, fmt.Errorf("context compaction did not produce a complete summary")
+	text, err := agentruntime.CompletedTaskText(result)
+	if err != nil {
+		return ctx, fantasy.PrepareStepResult{}, err
 	}
-	summary := fantasy.NewUserMessage("Summary of earlier conversation (context only; continue the user's task):\n" + result.Response.Content.Text())
+	summary := fantasy.NewUserMessage("Summary of earlier conversation (context only; continue the user's task):\n" + text)
 	next := append([]fantasy.Message{}, c.messages[:start]...)
 	next = append(next, summary)
 	next = append(next, c.messages[cut:]...)
@@ -160,15 +161,18 @@ func generateCompactionSummary(ctx context.Context, model fantasy.LanguageModel,
 		for n < len(raw) && !utf8.RuneStart(raw[n]) {
 			n--
 		}
-		result, err := summarizer.Generate(ctx, fantasy.AgentCall{Prompt: prefix + string(raw[:n]), MaxOutputTokens: &maxOutput, MaxRetries: &retries})
+		result, err := summarizer.Stream(ctx, fantasy.AgentStreamCall{Prompt: prefix + string(raw[:n]), MaxOutputTokens: &maxOutput, MaxRetries: &retries})
 		record(result)
 		if err != nil {
 			return nil, err
 		}
-		if result == nil || result.Response.FinishReason != fantasy.FinishReasonStop || strings.TrimSpace(result.Response.Content.Text()) == "" {
-			return nil, fmt.Errorf("context compaction did not produce a complete summary")
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		summary = result.Response.Content.Text()
+		summary, err = agentruntime.CompletedTaskText(result)
+		if err != nil {
+			return nil, fmt.Errorf("context compaction did not produce a complete summary: %w", err)
+		}
 		usage.InputTokens += result.TotalUsage.InputTokens
 		usage.OutputTokens += result.TotalUsage.OutputTokens
 		usage.TotalTokens += result.TotalUsage.TotalTokens

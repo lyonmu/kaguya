@@ -64,7 +64,7 @@ func TestProviderRequestURL(t *testing.T) {
 				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 					t.Error(err)
 				}
-				if body.Model != "test" || body.Stream != (calls == 1) {
+				if body.Model != "test" || !body.Stream {
 					t.Errorf("request body = %+v", body)
 				}
 				// 不重试的错误响应即可验证真实请求路径、请求体与请求头。
@@ -95,7 +95,7 @@ func TestProviderRequestURL(t *testing.T) {
 			} else if providerErr.URL == wantURL {
 				t.Errorf("fallback rewrite should keep SDK request URL in the error, got %q", providerErr.URL)
 			}
-			if _, err := a.Generate(context.Background(), fantasy.AgentCall{Prompt: "title", MaxRetries: &retries}); err == nil {
+			if _, err := a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "title", MaxRetries: &retries}); err == nil {
 				t.Fatal("expected HTTP error")
 			}
 			if calls != 2 {

@@ -84,5 +84,6 @@ func (c *providerHTTPClient) Do(req *http.Request) (*http.Response, error) {
 		req.Host = endpoint.Host
 	}
 	req.Header["User-Agent"] = nil
-	return c.client.Do(req)
+	resp, err := c.client.Do(req)
+	return checkStreamResponse(req, resp, err)
 }

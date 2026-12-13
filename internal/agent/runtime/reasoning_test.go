@@ -173,9 +173,24 @@ func TestNewRejectsUnknownReasoningEffort(t *testing.T) {
 // 思考选项必须真正进入请求：OpenAI 两种协议映射到对应字段，Anthropic 关闭时不发送思考参数。
 func TestReasoningProviderOptionsReachRequest(t *testing.T) {
 	const (
-		chatResponse      = `{"id":"chat_test","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`
-		responsesResponse = `{"id":"resp_test","object":"response","status":"completed","model":"test","output":[{"id":"msg_test","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"ok","annotations":[]}]}],"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}`
-		anthropicResponse = `{"id":"msg_test","type":"message","role":"assistant","model":"test","content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}`
+		chatResponse = `data: {"id":"chat_test","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`
+		responsesResponse = `data: {"type":"response.completed","response":{"id":"resp_test","object":"response","status":"completed","model":"test","output":[{"id":"msg_test","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"ok","annotations":[]}]}],"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}}
+
+`
+		anthropicResponse = `event: message_start
+data: {"type":"message_start","message":{"id":"m","role":"assistant","type":"message","content":[],"usage":{"input_tokens":1}}}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":1}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
+`
 	)
 	tests := []struct {
 		name     string
@@ -232,7 +247,7 @@ func TestReasoningProviderOptionsReachRequest(t *testing.T) {
 				} else {
 					tt.check(t, body)
 				}
-				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Content-Type", "text/event-stream")
 				fmt.Fprint(w, tt.response)
 			}))
 			defer server.Close()
@@ -245,7 +260,7 @@ func TestReasoningProviderOptionsReachRequest(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := a.Generate(context.Background(), fantasy.AgentCall{Prompt: "hello"}); err != nil {
+			if _, err := a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "hello"}); err != nil {
 				t.Fatal(err)
 			}
 		})

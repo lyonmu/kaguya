@@ -200,16 +200,21 @@ func (s *SystemSvc) ModelTest(ctx context.Context, req *dtosystem.SystemModelSav
 	// 配置错误要尽快反馈：不做重试，一次失败直接返回提供商返回的原因。
 	maxRetries := 0
 	startedAt := time.Now()
-	result, err := ag.Generate(testCtx, fantasy.AgentCall{Prompt: modelTestPrompt, MaxRetries: &maxRetries})
+	result, err := ag.Stream(testCtx, fantasy.AgentStreamCall{Prompt: modelTestPrompt, MaxRetries: &maxRetries})
 	if err != nil {
 		// 上游错误正文可能回显凭据，只记录本地配置标识。
 		global.Logger.Sugar().Warnf("model test call failed: provider_id=%s, model_id=%s", req.ProviderID, req.ModelID)
 		return nil, fmt.Errorf("%w: %s", ErrModelTest, err)
 	}
 	resp := &dtosystem.SystemModelTestResp{DurationMS: time.Since(startedAt).Milliseconds()}
-	if result != nil {
-		resp.Reply = strings.TrimSpace(result.Response.Content.Text())
+	if err := testCtx.Err(); err != nil {
+		return nil, err
 	}
+	text, err := agentruntime.CompletedTaskText(result)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", ErrModelTest, err)
+	}
+	resp.Reply = strings.TrimSpace(text)
 	global.Logger.Sugar().Infof("model test succeeded: provider_id=%s, model_id=%s", req.ProviderID, req.ModelID)
 	return resp, nil
 }

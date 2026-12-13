@@ -38,8 +38,12 @@ func TestFirstStepCompactsBeforeReferenceResolution(t *testing.T) {
 				if err := os.WriteFile(file, []byte(after), 0600); err != nil {
 					t.Error(err)
 				}
-				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"id":"summary","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"Previous task retained; inspect note."},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10,"total_tokens":60}}`)
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprint(w, `data: {"id":"summary","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"Previous task retained; inspect note."},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10,"total_tokens":60}}
+
+data: [DONE]
+
+`)
 			}))
 			defer server.Close()
 			provider, err := openai.New(openai.WithBaseURL(server.URL), openai.WithAPIKey("fake"))

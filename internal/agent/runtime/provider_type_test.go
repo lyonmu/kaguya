@@ -46,7 +46,7 @@ func TestProviderTypeHeaders(t *testing.T) {
 					if _, err := a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "hello", MaxRetries: &retries}); err == nil {
 						t.Fatal("expected HTTP failure")
 					}
-					if _, err := a.Generate(context.Background(), fantasy.AgentCall{Prompt: "title", MaxRetries: &retries}); err == nil {
+					if _, err := a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "title", MaxRetries: &retries}); err == nil {
 						t.Fatal("expected HTTP failure")
 					}
 					if calls != 2 {

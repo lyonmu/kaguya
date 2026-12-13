@@ -70,18 +70,17 @@ func TestRuntimeRestoredApprovalsDoNotReplay(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if len(request.Tools) == 0 {
-			titleCalls.Add(1)
-			// 标题使用Generate的非流JSON，聊天使用Stream的SSE。
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]any{"id": "restore-title", "object": "chat.completion", "model": "fixture", "choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "恢复验收"}, "finish_reason": "stop"}}})
-			return
-		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		emit := func(delta any, reason any) {
 			chunk := map[string]any{"id": "restore", "object": "chat.completion.chunk", "model": "fixture", "choices": []any{map[string]any{"index": 0, "delta": delta, "finish_reason": reason}}}
 			data, _ := json.Marshal(chunk)
 			fmt.Fprintf(w, "data: %s\n\n", data)
+		}
+		if len(request.Tools) == 0 {
+			titleCalls.Add(1)
+			emit(map[string]any{"content": "恢复验收"}, "stop")
+			fmt.Fprint(w, "data: [DONE]\n\n")
+			return
 		}
 		if len(request.Tools) > 0 && modelCalls.Add(1)%2 == 1 {
 			emit(map[string]any{"role": "assistant", "tool_calls": []any{map[string]any{"index": 0, "id": "reused-call", "type": "function", "function": map[string]any{"name": "bash", "arguments": restoreBashInput}}}}, nil)

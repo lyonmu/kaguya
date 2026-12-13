@@ -41,17 +41,21 @@ func TestChatUsesInstructionSnapshotAndLiveSystemConfig(t *testing.T) {
 			t.Error(err)
 		}
 		req := upstreamRequest{Agent: r.Header.Get("User-Agent"), Model: body.Model, Stream: body.Stream, Messages: body.Messages}
-		if body.Stream {
-			requests <- req
-		} else {
-			titles <- req
+		if !body.Stream {
+			t.Error("expected stream")
 		}
-		if body.Stream {
+		if len(body.Messages) == 0 || body.Messages[0].Content != conversationTitlePrompt {
+			requests <- req
 			w.Header().Set("Content-Type", "text/event-stream")
 			fmt.Fprint(w, "data: {\"id\":\"test\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"answer\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"test\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
 		} else {
-			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"id":"title","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"测试标题"},"finish_reason":"stop"}]}`)
+			titles <- req
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":"测试标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 		}
 	}))
 	defer server.Close()

@@ -39,7 +39,7 @@ func (r *flowRecorder) RecordUsage(_ context.Context, usage token.TurnUsage) err
 }
 
 // TestProviderConversationFlow 用真实提供商配置跑一段完整的对话流程：
-//   - 第一轮：Generate 发起提问；
+//   - 第一轮：Stream 发起提问；
 //   - 第二轮：携带第一轮的完整历史继续追问，验证上下文传递；
 //   - 第三轮：Stream 流式回答，验证流式链路与思考时长统计。
 func TestProviderConversationFlow(t *testing.T) {
@@ -76,23 +76,23 @@ func TestProviderConversationFlow(t *testing.T) {
 		}
 	}
 
-	// ---- 第一轮：Generate ----
-	t.Log("===== 第一轮（Generate）=====")
-	first, err := a.Generate(ctx, fantasy.AgentCall{Prompt: "你好，请介绍一下你自己。"})
+	// ---- 第一轮：Stream ----
+	t.Log("===== 第一轮（Stream）=====")
+	first, err := a.Stream(ctx, fantasy.AgentStreamCall{Prompt: "你好，请介绍一下你自己。"})
 	if err != nil {
-		t.Fatalf("第一轮 Generate: %v", err)
+		t.Fatalf("第一轮 Stream: %v", err)
 	}
 	t.Logf("回答: %s", first.Response.Content.Text())
 	appendHistory(first)
 
 	// ---- 第二轮：携带历史继续追问 ----
-	t.Log("===== 第二轮（携带历史 Generate）=====")
-	second, err := a.Generate(ctx, fantasy.AgentCall{
+	t.Log("===== 第二轮（携带历史 Stream）=====")
+	second, err := a.Stream(ctx, fantasy.AgentStreamCall{
 		Prompt:   "我刚才问了什么？请复述我的问题。",
 		Messages: history,
 	})
 	if err != nil {
-		t.Fatalf("第二轮 Generate: %v", err)
+		t.Fatalf("第二轮 Stream: %v", err)
 	}
 	t.Logf("回答: %s", second.Response.Content.Text())
 	appendHistory(second)

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -43,7 +44,7 @@ type Option func(*Agent)
 
 // Agent 是 fantasy.Agent 的运行时包装：
 // 1. 组装底层模型（WithProvider/WithModel）+ system prompt + 工具；
-// 2. 包装 Generate/Stream，统计耗时，并在每次回答后调用 UsageRecorder 记录运行信息。
+// 2. 包装 Stream，统计耗时，并在每次回答后调用 UsageRecorder 记录运行信息。
 type Agent struct {
 	inner    fantasy.Agent       // 组装好的底层 fantasy.Agent
 	recorder token.UsageRecorder // 运行信息记录器，可为空
@@ -240,30 +241,46 @@ func buildLanguageModel(ctx context.Context, cfg ProviderConfig) (fantasy.Langua
 	if err != nil {
 		return nil, fmt.Errorf("create language model %q: %w", cfg.ModelID, err)
 	}
+	if cfg.Protocol == consts.ProtocolOpenAIResponses {
+		lm = checkedResponses{lm}
+	}
 	return lm, nil
 }
 
-// Generate 执行一次完整回答并记录运行信息。
-func (a *Agent) Generate(ctx context.Context, call fantasy.AgentCall) (*fantasy.AgentResult, error) {
-	startedAt := time.Now()
-	result, err := a.inner.Generate(ctx, call)
-	a.record(ctx, "generate", startedAt, nil, result, err)
-	return result, err
+// CompletedTaskText 提取无工具任务末步的全部可见正文。Response 可能回退至早先步骤。
+func CompletedTaskText(result *fantasy.AgentResult) (string, error) {
+	if result == nil || len(result.Steps) == 0 {
+		return "", errors.New("model returned no steps")
+	}
+	last := result.Steps[len(result.Steps)-1]
+	if last.FinishReason != fantasy.FinishReasonStop || len(last.Content.ToolCalls()) != 0 {
+		return "", fmt.Errorf("unexpected task completion (finish reason: %s)", last.FinishReason)
+	}
+	var out strings.Builder
+	for _, part := range last.Content {
+		if text, ok := fantasy.AsContentType[fantasy.TextContent](part); ok {
+			out.WriteString(text.Text)
+		}
+	}
+	if strings.TrimSpace(out.String()) == "" {
+		return "", errors.New("model returned empty text")
+	}
+	return out.String(), nil
 }
 
 // Stream 流式执行一次完整回答并记录运行信息。
-// 与 Generate 不同，Stream 会包装 OnReasoningStart/OnReasoningEnd 回调统计思考时长，
+// Stream 会包装 OnReasoningStart/OnReasoningEnd 回调统计思考时长，
 // 用户传入的回调会被链式调用，不受影响。
 func (a *Agent) Stream(ctx context.Context, call fantasy.AgentStreamCall) (*fantasy.AgentResult, error) {
 	startedAt := time.Now()
 	timer := a.wrapReasoningTimer(&call)
 	result, err := a.inner.Stream(ctx, call)
-	a.record(ctx, "stream", startedAt, timer, result, err)
+	a.record(ctx, startedAt, timer, result, err)
 	return result, err
 }
 
 // reasoningTimer 统计一次调用中模型思考（reasoning）的总时长。
-// 思考时长只能通过 stream 回调精确测量；generate 模式无法获取，记为 0。
+// 思考时长只能通过 stream 回调精确测量。
 type reasoningTimer struct {
 	// fantasy v0.33.2 中 stream 处理与工具执行严格同步于调用方 goroutine，
 	// 回调在消费流的同一个 goroutine 中触发；保留锁作为防御，防止未来异步路径引入竞态
@@ -322,7 +339,7 @@ func (a *Agent) wrapReasoningTimer(call *fantasy.AgentStreamCall) *reasoningTime
 // 记录失败只记 warning 日志，不影响回答结果返回。
 func (a *Agent) record(
 	ctx context.Context,
-	mode string,
+
 	startedAt time.Time,
 	timer *reasoningTimer,
 	result *fantasy.AgentResult,
@@ -337,7 +354,7 @@ func (a *Agent) record(
 	turn := token.TurnUsage{
 		Provider:      a.provider,
 		Model:         a.model,
-		Mode:          mode,
+		Mode:          "stream",
 		StartedAt:     startedAt,
 		FinishedAt:    finishedAt,
 		TotalDuration: finishedAt.Sub(startedAt),

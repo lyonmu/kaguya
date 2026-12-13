@@ -18,7 +18,7 @@ func TestCompactionSnapshotAndContinuation(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Type", "text/event-stream")
 		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
@@ -33,7 +33,11 @@ func TestCompactionSnapshotAndContinuation(t *testing.T) {
 		if bytes+int(body["max_tokens"].(float64))+128 > 900 {
 			t.Error("summarizer request exceeded bounded context")
 		}
-		fmt.Fprint(w, `{"id":"s","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"Goal: fix main.go; tests pending."},"finish_reason":"stop"}],"usage":{"prompt_tokens":900,"completion_tokens":20,"total_tokens":920}}`)
+		fmt.Fprint(w, `data: {"id":"s","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"Goal: fix main.go; tests pending."},"finish_reason":"stop"}],"usage":{"prompt_tokens":900,"completion_tokens":20,"total_tokens":920}}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	provider, err := openai.New(openai.WithBaseURL(server.URL), openai.WithAPIKey("test"))

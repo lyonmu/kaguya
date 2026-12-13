@@ -21,15 +21,23 @@ func chatProviderServer(t *testing.T, first string, started chan<- struct{}, rel
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Stream bool `json:"stream"`
+			Stream   bool            `json:"stream"`
+			Messages json.RawMessage `json:"messages"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			w.WriteHeader(400)
 			return
 		}
 		if !body.Stream {
-			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"中途标题"},"finish_reason":"stop"}]}`)
+			t.Error("expected stream")
+		}
+		if strings.Contains(string(body.Messages), conversationTitlePrompt) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"中途标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")

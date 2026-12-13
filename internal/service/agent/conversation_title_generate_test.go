@@ -41,8 +41,12 @@ func TestConversationTitleGenerateRetriesNextTurn(t *testing.T) {
 			http.Error(w, "provider unavailable", http.StatusInternalServerError)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"重试成功的标题"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"重试成功的标题"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	provider, err := client.KaguyaProviderInfo.Create().SetProviderName("test").SetAPIKey("test").SetBaseURL(server.URL).Save(ctx)
@@ -130,8 +134,12 @@ func TestConversationTitleGenerateUsesFirstCompletedTurn(t *testing.T) {
 		if len(body.Messages) != 2 || !strings.Contains(body.Messages[1].Content, "第二轮提问") || strings.Contains(body.Messages[1].Content, "失败的提问") {
 			t.Errorf("title input must use the first completed turn: %+v", body)
 		}
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"失败后补生成的标题"},"finish_reason":"stop"}]}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"失败后补生成的标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	provider, err := client.KaguyaProviderInfo.Create().SetProviderName("test").SetAPIKey("test").SetBaseURL(server.URL).Save(ctx)
@@ -186,8 +194,12 @@ func TestConversationTitleGenerateSharesPendingTask(t *testing.T) {
 		case <-r.Context().Done():
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"共享标题"},"finish_reason":"stop"}]}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"共享标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	defer func() {

@@ -164,8 +164,12 @@ func TestTitleJobDriverCommitFailure(t *testing.T) {
 			var calls atomic.Int32
 			configureTitleModel(t, ctx, client, func(w http.ResponseWriter, _ *http.Request) {
 				calls.Add(1)
-				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"queue-model","choices":[{"index":0,"message":{"role":"assistant","content":"事务标题"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}`)
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"queue-model","choices":[{"index":0,"delta":{"role":"assistant","content":"事务标题"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}
+
+data: [DONE]
+
+`)
 			})
 			createTitleConversation(t, ctx, client, "commit-fault")
 			if err := queue.Enqueue(ctx, "commit-fault", "question", ""); err != nil {

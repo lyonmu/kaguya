@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -23,26 +24,41 @@ func TestProviderUsage(t *testing.T) {
 		name     string
 		protocol consts.ProviderProtocol
 		body     string
-		stream   bool
-		want     token.NormalizedUsage
+
+		want token.NormalizedUsage
 	}{
 		{
 			name: "responses", protocol: consts.ProtocolOpenAIResponses,
-			body: `{"id":"resp_test","object":"response","status":"completed","model":"test","output":[{"id":"msg_test","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"ok","annotations":[]}]}],"usage":{"input_tokens":117,"input_tokens_details":{"cache_write_tokens":0,"cached_tokens":117},"output_tokens":340,"output_tokens_details":{"reasoning_tokens":284},"total_tokens":457}}`,
+			body: `data: {"type":"response.completed","response":{"id":"resp_test","object":"response","status":"completed","model":"test","output":[{"id":"msg_test","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"ok","annotations":[]}]}],"usage":{"input_tokens":117,"input_tokens_details":{"cache_write_tokens":0,"cached_tokens":117},"output_tokens":340,"output_tokens_details":{"reasoning_tokens":284},"total_tokens":457}}}
+
+`,
 			want: token.NormalizedUsage{OutputTokens: 340, TotalTokens: 457, CacheHitTokens: 117, ReasoningTokens: 284},
 		},
 		{
 			name: "chat", protocol: consts.ProtocolOpenAIChat,
-			body: `{"id":"chat_test","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":91,"completion_tokens":32,"total_tokens":123,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":22},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":91}}`,
+			body: `data: {"id":"chat_test","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":91,"completion_tokens":32,"total_tokens":123,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":22},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":91}}
+
+data: [DONE]
+
+`,
 			want: token.NormalizedUsage{InputTokens: 91, OutputTokens: 32, TotalTokens: 123, ReasoningTokens: 22},
 		},
 		{
 			name: "anthropic", protocol: consts.ProtocolAnthropic,
-			body: `{"id":"msg_test","type":"message","role":"assistant","model":"test","content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":24,"output_tokens":146,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"prompt_tokens_details":{"cached_tokens":0}}}`,
+			body: `event: message_start
+data: {"type":"message_start","message":{"id":"m","role":"assistant","type":"message","content":[],"usage":{"input_tokens":24}}}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":146}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
+`,
 			want: token.NormalizedUsage{InputTokens: 24, OutputTokens: 146, TotalTokens: 170},
 		},
 		{
-			name: "anthropic stream includes both cache counts", protocol: consts.ProtocolAnthropic, stream: true,
+			name: "anthropic stream includes both cache counts", protocol: consts.ProtocolAnthropic,
 			body: `event: message_start
 data: {"type":"message_start","message":{"id":"msg_cache","type":"message","role":"assistant","model":"test","content":[],"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}
 
@@ -65,7 +81,7 @@ data: {"type":"message_stop"}
 			want: token.NormalizedUsage{InputTokens: 5, OutputTokens: 2, CacheCreationTokens: 100, CacheHitTokens: 1000, TotalTokens: 1107},
 		},
 		{
-			name: "chat stream with cache and reasoning", protocol: consts.ProtocolOpenAIChat, stream: true,
+			name: "chat stream with cache and reasoning", protocol: consts.ProtocolOpenAIChat,
 			body: "data: {\"id\":\"chat_test\",\"object\":\"chat.completion.chunk\",\"model\":\"test\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chat_test\",\"object\":\"chat.completion.chunk\",\"model\":\"test\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":117,\"completion_tokens\":340,\"total_tokens\":457,\"prompt_tokens_details\":{\"cached_tokens\":117},\"completion_tokens_details\":{\"reasoning_tokens\":284}}}\n\ndata: [DONE]\n\n",
 			want: token.NormalizedUsage{OutputTokens: 340, TotalTokens: 457, CacheHitTokens: 117, ReasoningTokens: 284},
 		},
@@ -88,11 +104,13 @@ data: {"type":"message_stop"}
 				if r.URL.Path != wantPath {
 					t.Errorf("request path = %s, want %s", r.URL.Path, wantPath)
 				}
-				if tt.stream {
-					w.Header().Set("Content-Type", "text/event-stream")
-				} else {
-					w.Header().Set("Content-Type", "application/json")
+				var payload struct {
+					Stream bool `json:"stream"`
 				}
+				if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || !payload.Stream {
+					t.Error("expected streaming request")
+				}
+				w.Header().Set("Content-Type", "text/event-stream")
 				fmt.Fprint(w, tt.body)
 			}))
 			defer server.Close()
@@ -101,12 +119,7 @@ data: {"type":"message_stop"}
 			if err != nil {
 				t.Fatal(err)
 			}
-			var result *fantasy.AgentResult
-			if tt.stream {
-				result, err = a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "hello"})
-			} else {
-				result, err = a.Generate(context.Background(), fantasy.AgentCall{Prompt: "hello"})
-			}
+			result, err := a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "hello"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -137,8 +150,12 @@ func (r failingUsageRecorder) RecordUsage(context.Context, token.TurnUsage) erro
 // 记录失败保留 warning 和固定原因，不能记录可能携带凭据的 sink error。
 func TestRecordUsageFailureIsLogged(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"chat_test","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"chat_test","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 
@@ -155,7 +172,7 @@ func TestRecordUsageFailureIsLogged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.Generate(context.Background(), fantasy.AgentCall{Prompt: "hello"}); err != nil {
+	if _, err := a.Stream(context.Background(), fantasy.AgentStreamCall{Prompt: "hello"}); err != nil {
 		t.Fatal(err)
 	}
 

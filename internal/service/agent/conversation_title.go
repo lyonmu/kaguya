@@ -123,17 +123,18 @@ func generateConversationTitle(ctx context.Context, cfg agentruntime.ProviderCon
 		return "", err
 	}
 	maxTokens, maxRetries := int64(1024), 0
-	response, err := ag.Generate(ctx, fantasy.AgentCall{Prompt: string(data), MaxOutputTokens: &maxTokens, MaxRetries: &maxRetries})
+	response, err := ag.Stream(ctx, fantasy.AgentStreamCall{Prompt: string(data), MaxOutputTokens: &maxTokens, MaxRetries: &maxRetries})
 	if err != nil {
 		return "", err
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if response == nil || response.Response.FinishReason != fantasy.FinishReasonStop {
-		return "", fmt.Errorf("title generation did not finish normally")
+	text, err := agentruntime.CompletedTaskText(response)
+	if err != nil {
+		return "", err
 	}
-	title := normalizeConversationTitle(response.Response.Content.Text())
+	title := normalizeConversationTitle(text)
 	if title == "" {
 		return "", fmt.Errorf("model returned an empty conversation title")
 	}

@@ -26,19 +26,24 @@ func TestFailedReferencePreservesPreparationUsage(t *testing.T) {
 	var calls, streamCalls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Stream bool `json:"stream"`
+			Stream   bool            `json:"stream"`
+			Messages json.RawMessage `json:"messages"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		if body.Stream {
+		if !body.Stream || !strings.Contains(string(body.Messages), "Summarize transcript fragments") {
 			streamCalls.Add(1)
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 		calls.Add(1)
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"s","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"Previous work summarized."},"finish_reason":"stop"}],"usage":{"prompt_tokens":100,"completion_tokens":12,"total_tokens":112}}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"s","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"Previous work summarized."},"finish_reason":"stop"}],"usage":{"prompt_tokens":100,"completion_tokens":12,"total_tokens":112}}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	provider, err := client.KaguyaProviderInfo.Create().SetProviderName("summary-test").SetAPIKey("fake").SetBaseURL(server.URL).Save(ctx)
@@ -116,8 +121,12 @@ func TestCompactionPartialFailureRetainsEarlierUsage(t *testing.T) {
 			http.Error(w, "fixture failure", http.StatusBadRequest)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":"s","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"Short summary."},"finish_reason":"stop"}],"usage":{"prompt_tokens":100,"completion_tokens":12,"total_tokens":112}}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, `data: {"id":"s","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"Short summary."},"finish_reason":"stop"}],"usage":{"prompt_tokens":100,"completion_tokens":12,"total_tokens":112}}
+
+data: [DONE]
+
+`)
 	}))
 	defer server.Close()
 	provider, err := openai.New(openai.WithBaseURL(server.URL), openai.WithAPIKey("fake"))

@@ -178,6 +178,9 @@ func TestChatConversationAndSingleDone(t *testing.T) {
 			return
 		}
 		if !body.Stream {
+			t.Error("expected stream")
+		}
+		if strings.Contains(string(body.Messages), conversationTitlePrompt) {
 			// 首轮标题只用用户提问，不等助手回答。
 			if strings.Contains(string(body.Messages), `"answer"`) {
 				t.Errorf("first-turn title must not wait for the answer: %s", body.Messages)
@@ -189,8 +192,12 @@ func TestChatConversationAndSingleDone(t *testing.T) {
 			case <-r.Context().Done():
 				return
 			}
-			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"会话测试标题"},"finish_reason":"stop"}]}`)
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"会话测试标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 			return
 		}
 		// 正文请求必须与标题任务并行：标题调用先发生，正文才继续。
@@ -337,7 +344,8 @@ func TestChatFailureKeepsStartedConversationAndTitle(t *testing.T) {
 	var titleOnce sync.Once
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Stream bool `json:"stream"`
+			Stream   bool            `json:"stream"`
+			Messages json.RawMessage `json:"messages"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
@@ -345,9 +353,16 @@ func TestChatFailureKeepsStartedConversationAndTitle(t *testing.T) {
 			return
 		}
 		if !body.Stream {
+			t.Error("expected stream")
+		}
+		if strings.Contains(string(body.Messages), conversationTitlePrompt) {
 			titleOnce.Do(func() { close(titleCalled) })
-			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"id":"title","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"失败会话标题"},"finish_reason":"stop"}]}`)
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, `data: {"id":"title","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"失败会话标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 			return
 		}
 		// 等标题任务已经调用模型，再让本轮失败。

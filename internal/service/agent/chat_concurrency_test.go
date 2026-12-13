@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -93,13 +94,21 @@ func TestChatHasNoGlobalConcurrencyLimit(t *testing.T) {
 	release := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Stream bool `json:"stream"`
+			Stream   bool            `json:"stream"`
+			Messages json.RawMessage `json:"messages"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		if !body.Stream {
+			t.Error("expected stream")
+		}
+		if strings.Contains(string(body.Messages), conversationTitlePrompt) {
 			// 标题辅助调用立即返回，不计入并发门。
-			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"id":"t","object":"chat.completion","model":"test","choices":[{"index":0,"message":{"role":"assistant","content":"标题"},"finish_reason":"stop"}]}`)
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, `data: {"id":"t","object":"chat.completion.chunk","model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"标题"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
