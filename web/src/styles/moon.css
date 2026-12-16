@@ -1,16 +1,17 @@
 .moon-layout {
   color-scheme:light;
-  --bg:#f5f8ff; --side:#f4f7fc; --panel:#fff; --fg:#182b47; --muted:#586c86; --text:#344962; --accent:#355cbb;
-  --action:#4166c2; --onAction:#fff; --soft:#e4eafa;
-  --hover:#1e447310; --selection:#dce7ff; --line:#34496821; --gold:#a76508; --danger:#b01f34;
-  --editor:linear-gradient(135deg,rgba(255,255,255,.86),rgba(244,249,255,.78)); --edgeborder:#fff;--shade:#517ca730;
+  --bg:var(--k-canvas); --side:var(--k-panel); --panel:var(--k-surface);
+  --fg:var(--k-text); --muted:var(--k-text-muted); --accent:var(--k-primary);
+  --selection:var(--k-selected); --editor:var(--k-surface); --onAction:var(--k-on-primary);
+  --text:#383d48; --action:var(--k-glass-action); --soft:#e9eaf0;
+  --hover:#29345b0c; --line:#36374219; --gold:#a76508; --danger:#b01f34;
+  --edgeborder:#deded8; --shade:#463e301a;
   --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
   font-family:var(--ui);font-size:14px;line-height:1.5;
 }
 .dark .moon-layout {
   color-scheme:dark;
-  --bg:#101727; --side:#101725; --panel:#1a2436; --fg:#f1f5ff; --muted:#9baac4; --text:#c8d3e7; --accent:#b4caff;
-  --action:#aec8ff; --onAction:#102445; --soft:#253146;
-  --hover:#aecbff12; --selection:#283c5d; --line:#c2d5ff20; --gold:#ffd083; --danger:#ff94a5;
-  --editor:linear-gradient(116deg,rgba(54,73,112,.84),rgba(29,44,72,.81) 60%,rgba(43,62,95,.84));--edgeborder:#bcd1ff61; --shade:#03071340;
+  --text:#d2d9e7; --action:#aabfed; --soft:#233048;
+  --hover:#b5ccff0d; --line:#b7cefa17; --gold:#ffd083; --danger:#ff94a5;
+  --edgeborder:#303d52; --shade:#04081138;
 }

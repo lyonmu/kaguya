@@ -6,12 +6,13 @@
 .greeting { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 13px; margin-bottom: clamp(21px,3.7vh,42px) }
 .greeting .kaguya-avatar { width: clamp(72px,10vh,96px); height: auto; filter: drop-shadow(0 5px 14px #24375724) }
 .greeting h2 { line-height: 1.4; font-size: clamp(26px,3.6vh,34px); font-weight: 580; letter-spacing: .045em; text-indent: .45em; text-wrap: balance }
+.dark .greeting { background: var(--bg) }
 .dark .greeting h2 { text-shadow: 0 2px 25px #08173152 }
 .writer { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 16px 15px; border: 1px solid var(--edgeborder); border-radius: 28px; background: var(--editor); box-shadow: 0 18px 50px -10px var(--shade),inset 0 1px 0 #fff1; transition: box-shadow .2s,border-color .2s }
 .writer:focus-within { border-color: var(--accent); box-shadow: 0 15px 55px -10px var(--shade),0 0 0 3px #90b7ff20 }
 .writer textarea { width: 100%; padding-inline: 7px; background: transparent; outline: none; resize: none; color: var(--fg); font-size: 16px; line-height: 1.65; min-height: 54px; max-height: 150px; caret-color: var(--accent) }
 .writer textarea::placeholder { color: var(--muted); opacity: 1 }
-.dark .writer textarea::placeholder { color: #bfcee5 }
+.dark .writer textarea::placeholder { color: #acb8cc }
 .writerTools,.suggestions,.under { display: flex; align-items: center; gap: 10px }
 .writerTools .push { flex: 1 }
 .modeltext { display: block; max-width: 162px }
@@ -61,8 +62,7 @@
   .writer textarea { min-height: 44px }
   .writer { gap: 5px; padding-block: 10px }
  }
-.dark .writer { --glass-tint: #1c2c48 }
-.dark .suggestions { --glass-tint: #17294e }
+.dark .writer, .dark .suggestions { --glass-tint: #253249 }
 .brand img { border-radius: 38% }
 @container(max-width: 565px) {
   .writerTools .permission { width: 48px }
@@ -137,7 +137,7 @@
  .welcome .launch:has(.chat-mention-popover) { padding-top: 100px }
  .welcome .chat-mention-popover [role=listbox]{ max-height: 21vh }
  }
-.desk { color: var(--fg); }
+.desk { color: var(--fg); background: var(--bg); }
 .core > .chat-message-panel { width: 100%; }
 .writer .chat-access-mode { border-radius: 999px; color: inherit; }
 .writer [aria-label="发送消息"] { color: var(--onAction); }

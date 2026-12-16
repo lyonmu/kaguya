@@ -3,9 +3,11 @@ import { after, afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Window } from 'happy-dom'
 import { useColorMode } from './colorMode'
-import { lunarPalettes } from './lunar'
 
 const dom = new Window({ url: 'http://localhost' })
+const themeColor = dom.document.createElement('meta')
+themeColor.name = 'theme-color'
+dom.document.head.append(themeColor)
 const globals = { window: dom, document: dom.document, IS_REACT_ACT_ENVIRONMENT: true }
 const previous = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
 for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
@@ -37,7 +39,9 @@ function checkAppearance(mode: 'light' | 'dark') {
   assert.equal(root.dataset.theme, mode)
   assert.equal(root.classList.contains('dark'), mode === 'dark')
   assert.equal(root.style.colorScheme, mode)
-  assert.equal(root.style.getPropertyValue('--k-canvas'), lunarPalettes[mode].canvas)
+  const canvas = mode === 'dark' ? '#0e1420' : '#faf9f3'
+  assert.equal(root.style.getPropertyValue('--k-canvas'), canvas)
+  assert.equal(themeColor.content, canvas)
 }
 
 it('follows both system transitions after upgrading from a saved two-mode theme', () => {

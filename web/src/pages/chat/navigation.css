@@ -5,10 +5,9 @@
 }
 .chat-sidebar-inner.moon-layout {
   height: 100%;
-  background: linear-gradient(160deg, var(--hover), transparent 43%), var(--side);
+  background: var(--side);
 }
-.dark .chat-sidebar-inner { --glass-tint: #27354f; }
-.dark .workspace-top { --glass-tint: #35496f; }
+.dark .chat-sidebar-inner, .dark .workspace-top { --glass-tint: #253249; }
 .chat-sidebar-inner .chat-sidebar-head {
   padding: 0 17px;
   display: grid;
@@ -25,6 +24,7 @@
 }
 .workspace-brand { height: 66px; margin: 0 -1px 0 3px; justify-content: space-between; }
 .workspace-brand img { width: 35px; height: 35px; filter: drop-shadow(0 1px 7px #8db9ff30); }
+.dark .workspace-brand button:first-child { background: var(--side); }
 .workspace-brand strong { font-size: 20px; font-weight: 670; letter-spacing: -.65px; }
 .chat-sidebar-head > button[data-glass-host] { color: var(--onAction); }
 .chat-sidebar-inner .chat-sidebar-search { padding: 12px 17px 2px; border: 0; }
