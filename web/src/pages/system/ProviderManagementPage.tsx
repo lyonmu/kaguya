@@ -46,7 +46,7 @@ import {
   updateModel,
   updateProvider,
 } from '../../features/providers/api'
-import { ChatGPTAccount, ChatGPTLogin, type SubscriptionModel } from '../../features/providers/ChatGPTConnection'
+import { ChatGPTAccount, ChatGPTLogin } from '../../features/providers/ChatGPTConnection'
 import { invalidateModelLabels } from '../../features/providers/useModelLabels'
 import type {
   AIModel,
@@ -65,9 +65,6 @@ import {
 
 const effortOptions = (['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const)
   .map(value => ({ value, label: value === 'xhigh' ? 'XHigh' : value[0].toUpperCase() + value.slice(1) }))
-const availableEfforts = (model?: SubscriptionModel) =>
-  effortOptions.filter(option => model?.supported_reasoning_levels?.some(level => level.effort === option.value))
-
 const protocolOptions = [
   { label: 'Chat · /chat/completions', value: 'openai-chat' },
   { label: 'Response · /responses', value: 'openai-response' },
@@ -121,7 +118,6 @@ export function ProviderManagementPage() {
   const [editingProvider, setEditingProvider] = useState<AIProvider>()
   const [connecting, setConnecting] = useState(false)
   const providerName = Form.useWatch<string>('provider_name', providerForm)
-  const [subscriptionModels, setSubscriptionModels] = useState<SubscriptionModel[]>([])
   const [providerSaving, setProviderSaving] = useState(false)
   const [modelModalOpen, setModelModalOpen] = useState(false)
   const [editingModel, setEditingModel] = useState<AIModel>()
@@ -150,8 +146,6 @@ export function ProviderManagementPage() {
   )
 
   const subscription = selectedProvider?.provider_type === 'chatgpt'
-  const planModel = subscriptionModels.find(m => m.slug === watchedModel?.model_id)
-  const efforts = subscription ? availableEfforts(planModel) : effortOptions
 
   useEffect(() => {
     const controller = new AbortController()
@@ -287,15 +281,15 @@ export function ProviderManagementPage() {
       catalog_model_id: undefined,
       model_name: "",
       model_id: "",
-      api_protocol: subscription ? 'openai-response' : 'openai-chat',
-      request_path: protocolDefaultPath[subscription ? 'openai-response' : 'openai-chat'],
+      api_protocol: 'openai-chat',
+      request_path: protocolDefaultPath['openai-chat'],
       reasoning_enabled: 1,
       reasoning_effort: "medium",
       token_context_window: 0,
       token_max_output_tokens: 0,
       capability_tool_use: 1,
-      capability_vision: subscription ? 2 : 1,
-      capability_structured_output: subscription ? 2 : 1,
+      capability_vision: 1,
+      capability_structured_output: 1,
     });
     setModelModalOpen(true)
   }
@@ -357,20 +351,6 @@ export function ProviderManagementPage() {
     } finally {
       setModelSaving(false)
     }
-  }
-
-  const selectPlanModel = (slug: string) => {
-    const model = subscriptionModels.find(m => m.slug === slug)
-    if (!model) return
-    const choices = availableEfforts(model)
-    setTestedModelKey(undefined)
-    modelForm.setFieldsValue({
-      model_name: model.display_name || slug,
-      reasoning_enabled: choices.length ? 1 : 2,
-      reasoning_effort: choices.find(c => c.value === 'medium')?.value ?? choices[0]?.value ?? 'medium',
-      token_context_window: model.context_window ?? 0,
-      capability_vision: model.input_modalities?.includes('image') ? 1 : 2,
-    })
   }
 
   const selectCatalogModel = (id: string) => {
@@ -545,11 +525,7 @@ export function ProviderManagementPage() {
       dataIndex: 'model_id',
       key: 'model_id',
       width: 180,
-      render: (value: string) => <>
-        <Typography.Text copyable>{value}</Typography.Text>
-        {subscription && subscriptionModels.length > 0 && !subscriptionModels.some(m => m.slug === value) &&
-          <Tag color="warning">当前不可用，请更换</Tag>}
-      </>,
+      render: (value: string) => <Typography.Text copyable>{value}</Typography.Text>,
     },
     {
       title: '协议',
@@ -710,7 +686,7 @@ export function ProviderManagementPage() {
             <Input maxLength={100} placeholder="例如 OpenAI" prefix={<ApiOutlined />} />
           </Form.Item>
           {connecting ? <>
-            <p>在浏览器中登录并授权使用 ChatGPT 套餐。模型测试、聊天、标题、压缩和自动任务均可能消耗额度。</p>
+            <p>在浏览器中登录并授权使用 ChatGPT 套餐。登录后自动获取可用模型。聊天、标题、压缩和自动任务均可能消耗额度。</p>
             {providerModalOpen && <ChatGPTLogin name={providerName} onSuccess={id => {
               setProviderModalOpen(false)
               filterForm.resetFields()
@@ -752,24 +728,27 @@ export function ProviderManagementPage() {
 
       <Drawer
         destroyOnHidden
-        extra={<Tooltip title="此处管理模型信息；默认对话模型和后台任务模型请在系统配置中选择。"><Button disabled={subscription && !subscriptionModels.length} icon={<PlusOutlined />} onClick={showCreateModel} type="primary">新增模型</Button></Tooltip>}
-        onClose={() => { setSelectedProviderID(undefined); setSubscriptionModels([]) }}
+        extra={!subscription && <Tooltip title="此处管理模型信息；默认对话模型和后台任务模型请在系统配置中选择。"><Button icon={<PlusOutlined />} onClick={showCreateModel} type="primary">新增模型</Button></Tooltip>}
+        onClose={() => setSelectedProviderID(undefined)}
         open={Boolean(selectedProvider)}
         size="large"
         title={<span className="inline-flex items-center gap-2"><RobotOutlined />{selectedProvider?.provider_name} · 模型管理</span>}
       >
-        {subscription && selectedProviderID && (data.chatgpt_available
-          ? <ChatGPTAccount key={selectedProviderID} id={selectedProviderID} onModels={setSubscriptionModels} />
-          : <Alert type="warning" title="ChatGPT 套餐仅限桌面端或本机直连 Web 使用" />)}
-        <SettingsTable<AIModel>
-          columns={modelColumns}
-          dataSource={selectedProvider?.models ?? []}
-          locale={{ emptyText: <Empty description="暂无模型，请先新增" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-          pagination={false}
-          rowKey="id"
-          scroll={{ x: 1090 }}
-          size="small"
-        />
+        {subscription && selectedProviderID ? (
+          data.chatgpt_available
+            ? <ChatGPTAccount key={selectedProviderID} id={selectedProviderID} onSync={reload} cached={selectedProvider.models} />
+            : <Alert type="warning" title="ChatGPT 套餐仅限桌面端或本机直连 Web 使用" />
+        ) : (
+          <SettingsTable<AIModel>
+            columns={modelColumns}
+            dataSource={selectedProvider?.models ?? []}
+            locale={{ emptyText: <Empty description="暂无模型，请先新增" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+            pagination={false}
+            rowKey="id"
+            scroll={{ x: 1090 }}
+            size="small"
+          />
+        )}
       </Drawer>
 
       <Modal
@@ -778,14 +757,14 @@ export function ProviderManagementPage() {
           <Space>
             <Button onClick={() => setModelModalOpen(false)}>取消</Button>
             <Tooltip title="向该模型发送 Hi! 验证提供商配置；测试通过后才能保存。">
-              <Button icon={<ExperimentOutlined />} disabled={subscription && !planModel} loading={modelTesting} onClick={checkModel}>
+              <Button icon={<ExperimentOutlined />} loading={modelTesting} onClick={checkModel}>
                 测试
               </Button>
             </Tooltip>
             {/* 禁用态按钮不触发鼠标事件，用 span 包裹才能显示提示。 */}
             <Tooltip title={modelTested ? undefined : '请先测试通过'}>
               <span>
-                <Button disabled={!modelTested || (subscription && !planModel)} loading={modelSaving} onClick={saveModel} type="primary">
+                <Button disabled={!modelTested} loading={modelSaving} onClick={saveModel} type="primary">
                   {editingModel ? '保存' : '创建'}
                 </Button>
               </span>
@@ -799,7 +778,7 @@ export function ProviderManagementPage() {
       >
         <Form className="pt-3" form={modelForm} layout="vertical" requiredMark={false}>
           <div className="grid grid-cols-2 gap-x-4 max-[620px]:grid-cols-1">
-            {!editingModel && !subscription ? <Form.Item className="col-span-2 max-[620px]:col-span-1" label="从已同步目录选择" name="catalog_model_id" tooltip="来自 models.dev；选择后自动填充下方信息。目录不保证当前提供商一定开放该模型。">
+            {!editingModel ? <Form.Item className="col-span-2 max-[620px]:col-span-1" label="从已同步目录选择" name="catalog_model_id" tooltip="来自 models.dev；选择后自动填充下方信息。目录不保证当前提供商一定开放该模型。">
               <Select
                 allowClear
                 filterOption={false}
@@ -812,21 +791,15 @@ export function ProviderManagementPage() {
               />
             </Form.Item> : null}
             <Form.Item label="所属提供商" name="provider_id" rules={[{ required: true, message: '请选择提供商' }]}>
-              <Select disabled={!editingModel || subscription} options={providerLabels} />
+              <Select disabled={!editingModel} options={providerLabels} />
             </Form.Item>
             <Form.Item label="模型显示名称" name="model_name" rules={[{ required: true, message: '请输入模型名称' }]}>
               <Input placeholder="例如 GPT-5" />
             </Form.Item>
             <Form.Item label="API 模型标识" name="model_id" rules={[{ required: true, message: '请输入模型标识' }]}>
-              {subscription ? <Select
-                options={subscriptionModels.map(m => ({ value: m.slug, label: m.display_name && m.display_name !== m.slug ? `${m.display_name} · ${m.slug}` : m.slug }))}
-                onChange={selectPlanModel}
-                placeholder="选择套餐可用模型"
-                showSearch
-              /> : <Input className="font-mono" placeholder="例如 gpt-5" />}
+              <Input className="font-mono" placeholder="例如 gpt-5" />
             </Form.Item>
             <Form.Item
-              hidden={subscription}
               label="请求协议"
               name="api_protocol"
               rules={[{ required: true, message: '请选择请求协议' }]}
@@ -836,7 +809,6 @@ export function ProviderManagementPage() {
             </Form.Item>
             <Form.Item
               className="col-span-2 max-[620px]:col-span-1"
-              hidden={subscription}
               label="请求路径"
               name="request_path"
               rules={[{ required: true, message: '请输入请求路径' }, { pattern: /^\//, message: '请求路径需以 / 开头' }]}
@@ -848,24 +820,24 @@ export function ProviderManagementPage() {
               <Input className="font-mono" placeholder={protocolDefaultPath[watchedProtocol ?? 'openai-chat']} />
             </Form.Item>
             <Form.Item label="推理模式" name="reasoning_enabled" rules={[{ required: true }]}>
-              <Select disabled={!efforts.length} options={statusOptions} />
+              <Select options={statusOptions} />
             </Form.Item>
             <Form.Item label="推理强度" name="reasoning_effort" rules={[{ required: true }]}>
-              <Select disabled={!efforts.length} options={efforts} />
+              <Select options={effortOptions} />
             </Form.Item>
             <Form.Item label="上下文窗口（Token）" name="token_context_window" rules={[{ required: true }]}>
               <InputNumber className="w-full" min={0} />
             </Form.Item>
-            <Form.Item hidden={subscription} label="最大输出（Token）" name="token_max_output_tokens" rules={[{ required: true }]}>
+            <Form.Item label="最大输出（Token）" name="token_max_output_tokens" rules={[{ required: true }]}>
               <InputNumber className="w-full" min={0} />
             </Form.Item>
             <Form.Item label="工具调用" name="capability_tool_use" rules={[{ required: true }]}>
               <Select options={statusOptions} />
             </Form.Item>
             <Form.Item label="视觉能力" name="capability_vision" rules={[{ required: true }]}>
-              <Select disabled={subscription && !planModel?.input_modalities?.includes('image')} options={statusOptions} />
+              <Select options={statusOptions} />
             </Form.Item>
-            <Form.Item hidden={subscription} label="结构化输出" name="capability_structured_output" rules={[{ required: true }]}>
+            <Form.Item label="结构化输出" name="capability_structured_output" rules={[{ required: true }]}>
               <Select options={statusOptions} />
             </Form.Item>
           </div>

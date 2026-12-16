@@ -1,3 +1,5 @@
+import { SettingsTable } from '../../components/SettingsTable'
+import type { AIModel } from './types'
 import { ManageUsage } from './ManageUsage'
 import { Alert, App, Button, Popconfirm, Space, Tag } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -9,7 +11,7 @@ const loginPath = '/v1/system/chatgpt/login'
 const accountPath = (id: string) => `/v1/system/provider/${encodeURIComponent(id)}/chatgpt`
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'ChatGPT 连接失败'
 
-export type SubscriptionModel = {
+type SubscriptionModel = {
   slug: string
   display_name: string
   context_window?: number
@@ -90,7 +92,7 @@ export function ChatGPTLogin({ name, id, onSuccess }: {
               window.localStorage.setItem('kaguya.chatgpt.welcome', '1')
             } catch { /* 浏览器禁用存储时仍显示额度提醒。 */ }
             if (!welcomed) {
-              modal.info({ title: '已启用 ChatGPT 套餐', content: <>选择该提供商的模型后，聊天、测试、标题、压缩和自动任务可能使用你的套餐额度或已允许的积分。<ManageUsage /></>, okText: '知道了' })
+              modal.info({ title: '已启用 ChatGPT 套餐', content: <>选择该提供商的模型后，聊天、标题、压缩和自动任务可能使用你的套餐额度或已允许的积分。<ManageUsage /></>, okText: '知道了' })
             } else message.success('已连接 ChatGPT')
           } else message.warning('已登录，请授权使用 ChatGPT 套餐')
           onSuccess(state.provider_id)
@@ -109,10 +111,12 @@ export function ChatGPTLogin({ name, id, onSuccess }: {
   </Space>
 }
 
-export function ChatGPTAccount({ id, onModels }: {
+export function ChatGPTAccount({ id, onSync, cached }: {
   id: string
-  onModels: (models: SubscriptionModel[]) => void
+  onSync: () => void
+  cached: AIModel[]
 }) {
+  const [models, setModels] = useState<SubscriptionModel[]>()
   const [account, setAccount] = useState<Account>()
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
@@ -121,7 +125,6 @@ export function ChatGPTAccount({ id, onModels }: {
   const refresh = () => {
     setBusy(true)
     setError('')
-    onModels([])
     setRevision(v => v + 1)
   }
   useEffect(() => {
@@ -134,14 +137,17 @@ export function ChatGPTAccount({ id, onModels }: {
       if (next.status === 'ready') {
         const data = await get<{ items: SubscriptionModel[] }>(accountPath(id) + '/models', undefined, signal)
         if (signal.aborted) return
-        onModels(data.items)
-        if (!data.items.length) setError('此账户目前没有可用模型')
+        setModels(data.items)
+        invalidateModelLabels()
+        onSync()
+      } else {
+        setModels(undefined)
       }
     }
     void load().catch(err => { if (!signal.aborted) setError(errorText(err)) })
       .finally(() => { if (!signal.aborted) setBusy(false) })
     return () => controller.abort()
-  }, [id, revision, onModels])
+  }, [id, revision, onSync])
   const logout = async () => {
     try {
       const result = await post<{ revocation_confirmed: boolean }>(accountPath(id) + '/logout')
@@ -150,6 +156,13 @@ export function ChatGPTAccount({ id, onModels }: {
       refresh()
     } catch (err) { setError(errorText(err)) }
   }
+  const rows: SubscriptionModel[] = models ?? cached.map(model => ({
+    slug: model.model_id,
+    supported_reasoning_levels: model.reasoning_enabled === 1 ? [{ effort: model.reasoning_effort }] : [],
+    display_name: model.model_name,
+    context_window: model.token_context_window,
+    input_modalities: model.capability_vision === 1 ? ['image'] : [],
+  }))
   const label = { ready: '已连接', signed_out: '已退出', plan_disabled: '未授权套餐', reauth_required: '授权已失效' }
   return <div className="mb-4">
     <Space orientation="vertical">
@@ -158,13 +171,40 @@ export function ChatGPTAccount({ id, onModels }: {
         <strong>{account?.email || 'ChatGPT'}</strong>
         <ManageUsage />
       </Space>
-      <span className="text-k-text-muted">模型测试、聊天与后台任务使用此账户的 ChatGPT 套餐。退出会停止在途请求，已保存的对话和模型会保留。</span>
+      {account?.status === 'ready' &&
+        <span className="text-k-text-muted">可直接在对话和系统配置中选择模型。刷新列表不会发起模型推理。</span>}
       <Space wrap>
-        <Button loading={busy} onClick={refresh}>刷新模型</Button>
+        <Button loading={busy} onClick={refresh}>{account?.status === 'ready' ? '刷新模型' : '刷新状态'}</Button>
         <ChatGPTLogin id={id} onSuccess={refresh} />
         {account && account.status !== 'signed_out' && <Popconfirm title="退出此 ChatGPT 账户？" onConfirm={logout}><Button type="text" danger>退出登录</Button></Popconfirm>}
       </Space>
       {error && <Alert title={error} type="warning" showIcon />}
     </Space>
+    {account?.status === 'ready' && <>
+      <div className="mt-5 mb-2 flex items-center gap-2">
+        <strong>可用模型</strong>
+        <span className="text-[12px] text-k-text-muted">
+          {busy ? '正在获取…' : error ? (rows.length ? '上次同步的列表' : '获取失败') : `共 ${rows.length} 个`}
+        </span>
+      </div>
+      <SettingsTable<SubscriptionModel>
+        dataSource={rows}
+        loading={busy}
+        columns={[
+          { title: '模型名称', key: 'name', render: (_, m) => <strong>{m.display_name || m.slug}</strong> },
+          { title: '模型标识', dataIndex: 'slug', render: slug => <span className="font-mono text-[12px]">{slug}</span> },
+          { title: '上下文', dataIndex: 'context_window', render: value => value?.toLocaleString() || '—' },
+          { title: '能力', key: 'features', render: (_, m) => <Space size={[2, 4]} wrap>
+            {m.supported_reasoning_levels?.length ? <Tag>推理</Tag> : null}
+            {m.input_modalities?.includes('image') && <Tag>视觉</Tag>}
+            <Tag>工具</Tag>
+          </Space> },
+        ]}
+        locale={{ emptyText: busy ? '正在获取可用模型…' : error ? '请重试刷新模型' : '此账户目前没有可用模型' }}
+        rowKey="slug"
+        pagination={false}
+        size="small"
+      />
+    </>}
   </div>
 }

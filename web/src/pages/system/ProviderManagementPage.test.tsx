@@ -243,43 +243,44 @@ it('opens a local ChatGPT login without requesting an API key and cancels pollin
   assert.ok(view.getByText('使用 ChatGPT 继续'))
 })
 
-it('limits a subscription model to the connected account catalog and fixed route', async () => {
+it('shows all subscription models immediately, refreshes the list and never sends a test request', async () => {
   const calls: string[] = []
   const plan = { ...provider, provider_type: 'chatgpt', api_key: '', api_key_set: false, base_url: 'https://api.openai.com/v1' }
-  let tested: Record<string, unknown> | undefined
+  let refreshes = 0
   globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(url), 'http://localhost').pathname
-    calls.push(path)
+    calls.push(`${init?.method} ${path}`)
     if (path.endsWith('/page')) return response({ chatgpt_available: true, items: [plan], total: 1 })
     if (path.endsWith('/chatgpt')) return response({ email: 'user@example.org', status: 'ready' })
-    if (path.endsWith('/chatgpt/models')) return response({ items: [{ slug: 'test-model', display_name: 'Test', context_window: 12345, supported_reasoning_levels: [{ effort: 'low' }] }] })
-    if (path.endsWith('/model/test')) {
-      tested = JSON.parse(String(init?.body))
-      return response({ reply: 'OK', duration_ms: 1 })
+    if (path.endsWith('/chatgpt/models')) {
+      refreshes++
+      if (refreshes === 2) return Response.json({ code: 106013, message: '服务暂不可用' })
+      return response({ items: refreshes === 1 ? [
+        { slug: 'test-model', display_name: 'Test', context_window: 12345, supported_reasoning_levels: [{ effort: 'low' }] },
+        { slug: 'second-model', display_name: 'Second', input_modalities: ['image'] },
+      ] : [] })
     }
     return response([])
   }) as typeof fetch
   const view = render(<App><ProviderManagementPage /></App>)
   fireEvent.click(await view.findByText('套餐账户'))
   await view.findByText('user@example.org')
-  const add = await view.findByText('新增模型')
-  await waitFor(() => assert.ok(!add.closest('button')?.disabled))
-  fireEvent.click(add)
-  await view.findByText('API 模型标识')
-  fireEvent.mouseDown(view.baseElement.querySelector('input#model_id')!)
-  fireEvent.click(await view.findByText('Test · test-model'))
-  assert.equal(view.baseElement.querySelector<HTMLInputElement>('#model_name')?.value, 'Test')
-  const testButton = view.getByRole('button', { name: /测\s*试/ }) as HTMLButtonElement
-  await waitFor(() => assert.equal(testButton.disabled, false))
-  await act(async () => { fireEvent.click(testButton) })
-  await waitFor(() => assert.ok(tested))
-  assert.equal(tested?.request_path, '/responses')
-  assert.equal(tested?.api_protocol, 'openai-response')
-  assert.equal(tested?.model_id, 'test-model')
-  assert.equal(tested?.reasoning_effort, 'low')
-  assert.equal(tested?.token_context_window, 12345)
-  assert.equal(tested?.capability_vision, 2)
-  assert.ok(!calls.some(path => /catalog|api-key/.test(path)))
+  await view.findByText('共 2 个')
+  assert.ok(view.getByText('test-model'))
+  assert.ok(view.getByText('Second'))
+  assert.ok(view.getByText((12345).toLocaleString()))
+  assert.ok(view.getByText('推理'))
+  assert.ok(view.getByText('视觉'))
+  assert.equal(view.queryByText('新增模型'), null)
+  assert.equal(view.queryByText('暂无模型，请先新增'), null)
+  assert.equal(refreshes, 1)
+  fireEvent.click(view.getByText('刷新模型'))
+  await view.findByText('上次同步的列表')
+  assert.ok(view.getByText('test-model'))
+  fireEvent.click(view.getByText('刷新模型'))
+  await view.findByText('此账户目前没有可用模型')
+  assert.equal(view.queryByText('test-model'), null)
+  assert.ok(calls.every(call => call.startsWith('GET ') && !/catalog|api-key|model\/test/.test(call)))
 })
 
 it('does not offer login or model creation on remote Web', async () => {
@@ -291,5 +292,5 @@ it('does not offer login or model creation on remote Web', async () => {
   await view.findByText(/仅限桌面端/)
   assert.equal(view.queryByText('连接 ChatGPT'), null)
   assert.equal(view.queryByText('重新登录'), null)
-  assert.ok(view.getByText('新增模型').closest('button')?.disabled)
+  assert.equal(view.queryByText('新增模型'), null)
 })
