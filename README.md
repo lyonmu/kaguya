@@ -46,7 +46,9 @@ When upgrading, quit Kaguya before replacing the app. On the next launch it open
 
 An installed application needs neither Go, Bun, nor a separate database service. Model requests use your configured providers and credentials; project commands and local MCP services use tools installed on the host. Web search and page retrieval use the DeepSeek API key saved under **联网搜索管理**.
 
-On macOS, clicking the red close button (×) hides the window and keeps Kaguya running in the background. Click the Kaguya icon in the Dock to restore the same window. To quit, press `⌘Q` or choose Quit from the application menu.
+On macOS, clicking the red close button (×) hides the window and keeps Kaguya running in the background. Click the Dock icon or choose **显示主窗口** from the Kaguya menu bar icon to restore the same window. Press `⌘Q` or choose **退出 Kaguya** to quit.
+
+The number beside the menu bar icon counts active conversations, including those waiting for tool approval. It disappears when idle. Click the icon to see whether Kaguya is currently keeping the Mac awake. The menu shows no conversation titles or message content.
 
 ### Using a ChatGPT plan
 

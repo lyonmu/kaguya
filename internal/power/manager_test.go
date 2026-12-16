@@ -93,6 +93,72 @@ func TestConcurrentTasksAndGracePeriod(t *testing.T) {
 	})
 }
 
+func TestWatchStatus(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		d := &fakeDriver{ac: true}
+		m := &Manager{driver: d, log: zap.NewNop()}
+		m.Configure(Off, false)
+		state, changed := m.WatchStatus()
+		if state != (Status{}) {
+			t.Fatalf("initial status: %+v", state)
+		}
+		_, other := m.WatchStatus()
+		check := func(want Status) {
+			t.Helper()
+			select {
+			case <-changed:
+			default:
+				t.Fatalf("missing change to %+v", want)
+			}
+			state, changed = m.WatchStatus()
+			if state != want {
+				t.Fatalf("got %+v, want %+v", state, want)
+			}
+		}
+		unchanged := func() {
+			t.Helper()
+			select {
+			case <-changed:
+				t.Fatalf("unexpected change from %+v", state)
+			default:
+			}
+		}
+
+		first := m.BeginTask()
+		check(Status{Tasks: 1})
+		select {
+		case <-other:
+		default:
+			t.Fatal("second watcher missed task start")
+		}
+		m.Configure(Auto, false)
+		check(Status{Tasks: 1, KeepAwake: true})
+		second := m.BeginTask()
+		check(Status{Tasks: 2, KeepAwake: true})
+		first()
+		check(Status{Tasks: 1, KeepAwake: true})
+		first()
+		m.Refresh(true)
+		unchanged()
+		second()
+		check(Status{KeepAwake: true})
+		time.Sleep(29 * time.Second)
+		unchanged()
+		time.Sleep(time.Second)
+		synctest.Wait()
+		check(Status{})
+
+		d.acquireErr = errors.New("unavailable")
+		m.Configure(Always, false)
+		unchanged()
+		d.acquireErr = nil
+		m.Refresh(false)
+		check(Status{KeepAwake: true})
+		m.Close()
+		check(Status{})
+	})
+}
+
 func TestChangesAndShutdown(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		d := &fakeDriver{ac: true}

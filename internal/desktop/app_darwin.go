@@ -85,11 +85,12 @@ func (h *Host) Run() error {
 	h.assets.setExternalOpener(h.openExternal)
 
 	window.RegisterHook(events.Common.WindowClosing, h.handleWindowClosing)
+	bar := h.newMenuBar()
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidWake, func(*application.ApplicationEvent) {
 		power.Desktop.Refresh(true)
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		go h.start()
+		go h.start(bar)
 	})
 
 	return app.Run()
@@ -104,7 +105,7 @@ func (h *Host) ShowStartupError(err error) {
 }
 
 // start 只运行一次业务初始化，成功后发布 Handler 并加载嵌入前端。
-func (h *Host) start() {
+func (h *Host) start(bar *menuBar) {
 	defer h.markStartDone()
 	if h.shutdownStarted.Load() {
 		return
@@ -113,6 +114,7 @@ func (h *Host) start() {
 		handler, err := h.opts.Start()
 		if err != nil {
 			h.ShowStartupError(err)
+			application.InvokeAsync(func() { bar.activity.SetLabel("Kaguya 启动失败") })
 			return
 		}
 		// 退出已经开始时不再发布，避免把已关闭数据库的 Handler 暴露给窗口。
@@ -121,6 +123,7 @@ func (h *Host) start() {
 		}
 		h.assets.publish(handler)
 		h.window.SetURL("wails://localhost/#" + apiPrefixFragment(h.opts.APIPrefix))
+		go h.watchMenuBar(bar)
 	})
 }
 

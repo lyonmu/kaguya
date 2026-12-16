@@ -27,6 +27,12 @@ type driver interface {
 	close()
 }
 
+// Status 是桌面端正在执行的对话数和实际持有的空闲睡眠断言状态。
+type Status struct {
+	Tasks     int
+	KeepAwake bool
+}
+
 type Manager struct {
 	mu        sync.Mutex
 	driver    driver
@@ -36,6 +42,30 @@ type Manager struct {
 	tasks     int
 	held      bool
 	timer     *time.Timer
+	watched   Status
+	changed   chan struct{}
+}
+
+// WatchStatus 原子地返回当前状态和下次状态变化时关闭的通道。收到通知后重新调用。
+func (m *Manager) WatchStatus() (Status, <-chan struct{}) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.changed == nil {
+		m.watched = m.statusLocked()
+		m.changed = make(chan struct{})
+	}
+	return m.watched, m.changed
+}
+
+func (m *Manager) statusLocked() Status {
+	return Status{Tasks: m.tasks, KeepAwake: m.held}
+}
+
+func (m *Manager) notifyStatusLocked() {
+	if m.changed != nil && m.watched != m.statusLocked() {
+		close(m.changed)
+		m.changed = nil
+	}
 }
 
 func (m *Manager) Configure(mode string, onBattery bool) {
@@ -64,6 +94,7 @@ func (m *Manager) BeginTask() func() {
 func (m *Manager) finishTask() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	defer m.notifyStatusLocked()
 	m.tasks--
 	if m.driver == nil || m.tasks != 0 || m.mode != Auto || !m.held {
 		return
@@ -103,6 +134,7 @@ func (m *Manager) Refresh(woke bool) {
 
 // reconcile 在锁内串行执行，断言失败只记日志，不影响轮次执行。
 func (m *Manager) reconcile() {
+	defer m.notifyStatusLocked()
 	want := m.mode == Always || m.mode == Auto && (m.tasks > 0 || m.timer != nil)
 	if want && !m.onBattery {
 		ac, err := m.driver.externalPower()
