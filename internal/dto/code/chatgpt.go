@@ -13,6 +13,7 @@ var (
 	ChatGPTLoginRequired = Response{Code: 106010, Message: "请重新登录 ChatGPT"}
 	ChatGPTPlanDisabled  = Response{Code: 106011, Message: "尚未授权使用 ChatGPT 套餐"}
 	ChatGPTLimit         = Response{Code: 106012, Message: "已达到应用或套餐用量上限，请前往 ChatGPT 设置管理用量"}
+	ChatGPTRefresh       = Response{Code: 106016, Message: "ChatGPT 登录续期失败，请检查网络后重试。如果持续失败，请重新登录。"}
 	ChatGPTTemporary     = Response{Code: 106013, Message: "ChatGPT 服务暂不可用，请稍后重试"}
 	ChatGPTModel         = Response{Code: 106014, Message: "ChatGPT 模型或参数不可用，请刷新模型列表"}
 	ChatGPTAccess        = Response{Code: 106015, Message: "当前 ChatGPT 账户或工作区未允许此操作"}
@@ -33,6 +34,8 @@ func ChatGPTFailure(err error) (Response, bool) {
 		return ChatGPTPlanDisabled, true
 	case errors.Is(err, chatgpt.ErrLimit):
 		return ChatGPTLimit, true
+	case errors.Is(err, chatgpt.ErrRefresh):
+		return ChatGPTRefresh, true
 	case errors.Is(err, chatgpt.ErrService):
 		return ChatGPTTemporary, true
 	case errors.Is(err, chatgpt.ErrModel):

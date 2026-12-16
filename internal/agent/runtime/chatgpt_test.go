@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/fantasy"
 	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
@@ -112,5 +113,24 @@ func TestSubscriptionLimitStopsRetries(t *testing.T) {
 		if !errors.Is(err, chatgpt.ErrLimit) || strings.Contains(err.Error(), "secret") || n != 1 {
 			t.Errorf("http %d calls %d error %v", status, n, err)
 		}
+	}
+}
+
+func TestSubscriptionRefreshFailureDoesNotReplayChat(t *testing.T) {
+	calls := 0
+	c := fakeSubscription(func(*http.Request) (*http.Response, error) {
+		calls++
+		return nil, chatgpt.ErrRefresh
+	})
+	lm, err := subscriptionModel(t.Context(), "test", subscriptionClient{c})
+	if err != nil {
+		t.Fatal(err)
+	}
+	retries := 5
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	_, err = fantasy.NewAgent(withRetryableStreamErrors(lm)).Stream(ctx, fantasy.AgentStreamCall{Prompt: "test", MaxRetries: &retries})
+	if !errors.Is(err, chatgpt.ErrRefresh) || calls != 1 {
+		t.Fatalf("renewal failure triggered a chat retry or lost its cause: calls=%d err=%v", calls, err)
 	}
 }

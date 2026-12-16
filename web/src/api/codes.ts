@@ -61,6 +61,7 @@ export const CODES = {
   ChatGPTTemporary: 106013,
   ChatGPTModel: 106014,
   ChatGPTAccess: 106015,
+  ChatGPTRefresh: 106016,
   ProjectOperationFailure: 107000,
   ProjectNotFound: 107001,
   ProjectParameterError: 107002,

@@ -32,6 +32,7 @@ var (
 	ErrBusy        = errors.New("已有 ChatGPT 登录正在进行")
 	ErrMissing     = errors.New("登录请求不存在或已过期")
 	ErrModel       = errors.New("当前 ChatGPT 账户不支持此模型或参数，请刷新模型列表")
+	ErrRefresh     = errors.New("ChatGPT 登录续期失败，请稍后重试")
 	ErrService     = errors.New("ChatGPT 服务暂不可用，请稍后重试")
 	ErrLimit       = errors.New("已达到应用或 ChatGPT 套餐用量上限，请在 ChatGPT 设置中管理用量")
 	ErrAccess      = errors.New("当前 ChatGPT 账户或工作区未允许此操作")
@@ -196,7 +197,21 @@ func (s *Session) rotate(a Account, f *refreshCall) {
 	defer m.wg.Done()
 	ctx, cancel := context.WithTimeout(m.root, 30*time.Second)
 	defer cancel()
-	t, err := m.exchange(ctx, url.Values{"grant_type": {"refresh_token"}, "client_id": {a.ClientID}, "refresh_token": {a.Tokens.Refresh}, "resource": {BaseURL}})
+	params := url.Values{"grant_type": {"refresh_token"}, "client_id": {a.ClientID}, "refresh_token": {a.Tokens.Refresh}, "resource": {BaseURL}}
+	t, err := m.exchange(ctx, params)
+	// Retry only a request that was not sent or was explicitly declined as
+	// temporarily unavailable. Never replay a possibly consumed refresh token.
+	if err == errRefreshRetry {
+		m.http.CloseIdleConnections()
+		select {
+		case <-ctx.Done():
+		case <-time.After(500 * time.Millisecond):
+			t, err = m.exchange(ctx, params)
+		}
+		if err == errRefreshRetry {
+			err = ErrRefresh
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	defer close(f.done)
@@ -211,6 +226,11 @@ func (s *Session) rotate(a Account, f *refreshCall) {
 	} else if errors.Is(err, ErrLogin) {
 		a.clear(Expired)
 	} else {
+		// A failed proactive refresh need not interrupt an unexpired session.
+		// access rechecks the stored expiry and revision before returning.
+		if err == ErrRefresh && time.Until(a.Expires) > 10*time.Second && a.Tokens.Access != "" {
+			f.err = nil
+		}
 		return
 	}
 	s.models = nil

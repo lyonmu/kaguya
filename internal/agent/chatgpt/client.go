@@ -7,7 +7,18 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/lyonmu/kaguya/internal/global"
+	"go.uber.org/zap"
 )
+
+// Only local categories and numeric statuses belong here. The provider body,
+// URL, transport error and credentials must never reach the log.
+func logFailure(stage string, status int, category string) {
+	if global.Logger != nil {
+		global.Logger.Warn("ChatGPT request failed", zap.String("stage", stage), zap.Int("http_status", status), zap.String("category", category))
+	}
+}
 
 type Model struct {
 	Slug            string   `json:"slug"`
@@ -54,6 +65,7 @@ func (s *Session) Models(ctx context.Context, force bool) ([]Model, error) {
 		Models []Model `json:"models"`
 	}
 	if json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&list) != nil || list.Models == nil {
+		logFailure("models", resp.StatusCode, "invalid_catalog")
 		return nil, ErrService
 	}
 	models := make([]Model, 0, len(list.Models))
@@ -115,6 +127,10 @@ func (s *Session) Do(r *http.Request) (*http.Response, error) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "text/event-stream")
 	}
+	stage := "models"
+	if req.Method == http.MethodPost {
+		stage = "responses"
+	}
 	resp, err := s.manager.http.Do(req)
 	if err != nil {
 		cleanup()
@@ -124,7 +140,11 @@ func (s *Session) Do(r *http.Request) (*http.Response, error) {
 		if root.Err() != nil {
 			return nil, ErrLogin
 		}
+		logFailure(stage, 0, exchangeNetworkError(err).Error())
 		return nil, ErrService
+	}
+	if resp.StatusCode != http.StatusOK {
+		logFailure(stage, resp.StatusCode, "http_error")
 	}
 	resp.Body = &responseBody{resp.Body, cleanup}
 	return resp, nil

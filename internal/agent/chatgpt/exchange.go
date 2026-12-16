@@ -54,12 +54,29 @@ func (v *refreshTime) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// OAuth errors may be strings or structured API errors. Never use the message
+// as a machine-readable code or expose it to callers.
+type oauthCode string
+
+func (c *oauthCode) UnmarshalJSON(data []byte) error {
+	var code string
+	if json.Unmarshal(data, &code) != nil {
+		var obj struct{ Code string }
+		if err := json.Unmarshal(data, &obj); err != nil {
+			return err
+		}
+		code = obj.Code
+	}
+	*c = oauthCode(code)
+	return nil
+}
+
 type tokenReply struct {
 	Tokens
-	ID      string `json:"id_token"`
-	Scope   string `json:"scope"`
-	Expires int64  `json:"expires_in"`
-	Error   string `json:"error"`
+	ID      string    `json:"id_token"`
+	Scope   string    `json:"scope"`
+	Expires int64     `json:"expires_in"`
+	Error   oauthCode `json:"error"`
 }
 
 func (t tokenReply) apply(a *Account) {
@@ -76,6 +93,8 @@ func (t tokenReply) apply(a *Account) {
 		a.Status = Disabled
 	}
 }
+
+var errRefreshRetry = errors.New("retryable refresh failure")
 
 func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, error) {
 	var t tokenReply
@@ -95,10 +114,11 @@ func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, 
 		if !rotating {
 			return t, exchangeNetworkError(err)
 		}
+		logFailure("refresh", 0, exchangeNetworkError(err).Error())
 		if sent.Load() {
 			return t, ErrLogin
 		}
-		return t, ErrService
+		return t, errRefreshRetry
 	}
 	defer resp.Body.Close()
 	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&t)
@@ -107,20 +127,28 @@ func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, 
 	}
 	// A failed decode after rotation may mean the server consumed the old
 	// refresh token. Never replay it or overwrite a valid grant on HTTP 5xx.
-	if resp.StatusCode == http.StatusOK && (decodeErr != nil || t.Access == "" || t.Refresh == "" || t.Expires <= 0) {
+	if resp.StatusCode == http.StatusOK {
+		if decodeErr == nil && t.Error == "" && t.Access != "" && t.Refresh != "" && t.Expires > 0 {
+			return t, nil
+		}
+		logFailure("refresh", resp.StatusCode, "invalid_token_response")
 		return t, ErrLogin
 	}
-	if decodeErr != nil {
-		return t, ErrService
+	if decodeErr == nil {
+		switch t.Error {
+		case "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused":
+			logFailure("refresh", resp.StatusCode, string(t.Error))
+			return t, ErrLogin
+		case "temporarily_unavailable":
+			logFailure("refresh", resp.StatusCode, "temporarily_unavailable")
+			if resp.Header.Get("Retry-After") == "" && resp.StatusCode != http.StatusTooManyRequests {
+				return t, errRefreshRetry
+			}
+			return t, ErrRefresh
+		}
 	}
-	switch t.Error {
-	case "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused":
-		return t, ErrLogin
-	}
-	if resp.StatusCode != http.StatusOK || t.Error != "" {
-		return t, ErrService
-	}
-	return t, nil
+	logFailure("refresh", resp.StatusCode, "refresh_rejected")
+	return t, ErrRefresh
 }
 
 // Only local, allow-listed diagnostics reach the browser and polling API.
