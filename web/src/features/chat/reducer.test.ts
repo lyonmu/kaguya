@@ -47,3 +47,13 @@ describe('chat frame reducer', () => {
     assert.deepEqual(result.blocks, turn.blocks)
   })
 })
+
+it('keeps progress separate from content and clears it on new output', () => {
+  const progress = { stage: 'summary' as const, fragment: 2, retry: 1, max_retries: 3 }
+  const waiting = applyFrame(initial, { ...event({ type: 'text' }), chat: { id: '1', flag: 'delta' }, progress })
+  assert.deepEqual(waiting.progress, progress)
+  assert.deepEqual(waiting.blocks, [])
+  const resumed = applyFrame(waiting, event({ type: 'text', phase: 'delta', text: 'answer' }))
+  assert.equal(resumed.progress, undefined)
+  assert.equal(resumed.blocks[0].text, 'answer')
+})

@@ -195,3 +195,84 @@ func TestCompactionUsageCountsCacheCreation(t *testing.T) {
 		t.Fatalf("running cache write missing: %v", err)
 	}
 }
+
+func TestChatResumesAfterFailedSummaryAndReusesSnapshot(t *testing.T) {
+	ctx, client := setupChatTest(t)
+	var summaries, answers atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Messages json.RawMessage `json:"messages"`
+			Tools    json.RawMessage `json:"tools"`
+			Stream   bool            `json:"stream"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !body.Stream {
+			t.Error("expected streamed request")
+			return
+		}
+		messages := string(body.Messages)
+		text, finish := "completed work", "stop"
+		if strings.Contains(messages, "Summarize transcript fragments") {
+			if len(body.Tools) > 0 || strings.Contains(messages, "BASE64MARKER") || strings.Contains(messages, "partial summary") {
+				t.Error("invalid summary input")
+			}
+			text = "previous goal"
+			if summaries.Add(1) == 1 {
+				text, finish = "partial summary", "length"
+			}
+		} else {
+			turn := answers.Add(1)
+			if strings.Contains(messages, "partial summary") || !strings.Contains(messages, "previous goal") || strings.Count(messages, "first followup") != 1 || strings.Count(messages, "second followup") != 1 || (turn == 2 && (!strings.Contains(messages, "completed work") || !strings.Contains(messages, "third followup"))) {
+				t.Error("lost or duplicated context")
+			}
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "data: {\"id\":\"s\",\"object\":\"chat.completion.chunk\",\"model\":\"test\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":%q},\"finish_reason\":%q}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n", text, finish)
+	}))
+	defer server.Close()
+	provider, err := client.KaguyaProviderInfo.Create().SetProviderName("resume").SetAPIKey("fake").SetBaseURL(server.URL).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := client.KaguyaModelsInfo.Create().SetProviderID(provider.ID).SetModelName("test").SetModelID("test").SetRequestPath("/v1/chat/completions").SetTokenContextWindow(32000).SetTokenMaxOutputTokens(4000).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := testCompletedTurn("resume", 0)
+	saved.ProviderID = provider.ID
+	saved.Messages = []fantasy.Message{fantasy.NewUserMessage("goal"),
+		{Role: fantasy.MessageRoleAssistant, Content: []fantasy.MessagePart{fantasy.ToolCallPart{ToolCallID: "id", ToolName: "read", Input: "{}"}}},
+		{Role: fantasy.MessageRoleTool, Content: []fantasy.MessagePart{fantasy.ToolResultPart{ToolCallID: "id", Output: fantasy.ToolResultOutputContentMedia{Data: "BASE64MARKER", MediaType: "image/png"}}}},
+		testAssistantMessage(strings.Repeat("old output ", 12000))}
+	if err := saveCompletedTurn(ctx, saved); err != nil {
+		t.Fatal(err)
+	}
+	for i, question := range []string{"first followup", "second followup", "third followup"} {
+		frames := make(chan *dtochat.ChatResp)
+		go (&AgentSvc{}).Chat(ctx, frames, &dtochat.ChatReq{ID: saved.ConversationID, ModelID: model.ID, Messages: question})
+		var done, progress int
+		var failure string
+		for f := range frames {
+			if f.Err != nil {
+				failure = f.FinishReason
+			}
+			if f.Progress != nil {
+				if f.Chat.Content != "" || f.Chat.Block != nil || f.Chat.Flag != dtochat.ChatFlagDelta {
+					t.Error("progress became assistant content")
+				}
+				if f.Progress.Stage == "summary" {
+					progress++
+				}
+			}
+			if f.Chat.Flag == dtochat.ChatFlagDone {
+				done++
+			}
+		}
+		if i == 0 && (failure != "summary_incomplete" || done != 0) || i > 0 && (failure != "" || done != 1) || (progress > 0) != (i < 2) {
+			t.Fatalf("turn=%d done=%d failure=%q progress=%d", i, done, failure, progress)
+		}
+	}
+	page, err := (&AgentSvc{}).ConversationTurns(ctx, saved.ConversationID, &dtochat.TurnPageReq{Limit: 5})
+	if err != nil || len(page.Items) != 4 || page.Items[1].FinishReason != "summary_incomplete" || page.Items[2].CompactionCount != 1 || page.Items[3].CompactionCount != 0 || answers.Load() != 2 {
+		t.Fatalf("invalid terminal history: %v", err)
+	}
+}

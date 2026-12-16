@@ -274,6 +274,22 @@ definitions:
     - ChatFlagDone
     - ChatFlagError
     - ChatFlagApproval
+  chat.ChatProgress:
+    properties:
+      fragment:
+        description: 摘要分片序号，从 1 开始；正文阶段为 0
+        type: integer
+      max_retries:
+        type: integer
+      retry:
+        description: 0 表示首次调用
+        type: integer
+      stage:
+        enum:
+        - summary
+        - model
+        type: string
+    type: object
   chat.ChatReq:
     properties:
       files:
@@ -338,7 +354,7 @@ definitions:
         description: 创建时间时间戳
         type: integer
       finish_reason:
-        description: stop 或 step_limit（已保存，可继续）
+        description: 成功为 stop 或 step_limit，失败为本地原因分类
         type: string
       memory_unavailable:
         description: 长期记忆检索暂不可用的非致命状态，不改变无记忆语义
@@ -349,6 +365,10 @@ definitions:
       model_name:
         description: 模型名称
         type: string
+      progress:
+        allOf:
+        - $ref: '#/definitions/chat.ChatProgress'
+        description: delta 的进度帧，不携带正文或内容块
       reference_summary:
         allOf:
         - $ref: '#/definitions/chat.TurnReferenceSummary'
@@ -3221,8 +3241,8 @@ paths:
       - Chat History
   /v1/chat/sse:
     post:
-      description: SSE 对话：chat.id 为会话雪花 ID，后续请求沿用该 ID；chat.flag=start/delta/done/error。delta
-        携带 block（text/reasoning/tool_call/tool_result），phase=start/delta/block_end。正文与思考的
+      description: SSE 对话：chat.id 为会话雪花 ID，后续请求沿用该 ID；chat.flag=start/delta/approval/done/error。delta
+        携带 progress（压缩或重试进度）或 block（text/reasoning/tool_call/tool_result），phase=start/delta/block_end。正文与思考的
         block_end 不重复内容；唯一的整轮 done 仅携带 Token 用量
       parameters:
       - description: 用户发起的对话（conversation_id 为空时开启新对话）

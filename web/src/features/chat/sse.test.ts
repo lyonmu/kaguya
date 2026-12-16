@@ -146,3 +146,12 @@ it('uses safe summary failure messages and preserves more specific API errors', 
   await assert.rejects(failed(106010, 'summary_failed'), /请重新登录/)
   await assert.rejects(failed(102000, 'unknown'), /请重新登录/)
 })
+
+it('validates progress deltas and never treats progress as completion', async () => {
+  const progress = { stage: 'summary', fragment: 1, retry: 0, max_retries: 5 }
+  const encode = (value: unknown) => `data: ${JSON.stringify({ code: 100000, data: { chat: { id: '123', flag: 'delta' }, progress: value } })}\n\n`
+  for (const invalid of [{ ...progress, fragment: 0 }, { ...progress, retry: 6 }, { ...progress, stage: 'other' }]) {
+    await assert.rejects(consumeSSE(stream(encode(invalid)), () => {}), /进度格式/)
+  }
+  await assert.rejects(consumeSSE(stream(encode(progress)), value => assert.deepEqual(value.progress, progress)), /连接意外中断/)
+})

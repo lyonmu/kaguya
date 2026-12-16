@@ -134,6 +134,8 @@ function RuntimeMessage() {
   const onContinue = isLast ? context.onContinue : undefined
   const streaming = context.streaming
   const running = isRunningStatus(turn.status)
+  const progress = turn.progress
+  const activity = progress?.stage === 'summary' ? `正在压缩上下文 · 第 ${progress.fragment} 段` : progress?.retry ? '正在重新连接模型' : '正在生成'
   const interrupted = isInterruptedStatus(turn.status)
   const canceled = isCanceledStatus(turn.status)
   const failed = isFailedStatus(turn.status)
@@ -176,7 +178,7 @@ function RuntimeMessage() {
                 ))}
                 {running && (
                   <div className="chat-muted" role="status">
-                    <Spin size="small" /> 正在生成…
+                    <Spin size="small" /> {activity}{!!progress?.retry && ` · 重试 ${progress.retry}/${progress.max_retries}`}…
                   </div>
                 )}
                 {incompleteMessage && (

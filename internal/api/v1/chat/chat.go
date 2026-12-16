@@ -21,7 +21,7 @@ const sseWriteTimeout = 60 * time.Second
 // ChatSSE
 // @Tags      Chat
 // @Summary   ChatSSE
-// @Description SSE 对话：chat.id 为会话雪花 ID，后续请求沿用该 ID；chat.flag=start/delta/done/error。delta 携带 block（text/reasoning/tool_call/tool_result），phase=start/delta/block_end。正文与思考的 block_end 不重复内容；唯一的整轮 done 仅携带 Token 用量
+// @Description SSE 对话：chat.id 为会话雪花 ID，后续请求沿用该 ID；chat.flag=start/delta/approval/done/error。delta 携带 progress（压缩或重试进度）或 block（text/reasoning/tool_call/tool_result），phase=start/delta/block_end。正文与思考的 block_end 不重复内容；唯一的整轮 done 仅携带 Token 用量
 // @Param     data  body      dtochat.ChatReq      true  "用户发起的对话（conversation_id 为空时开启新对话）"
 // @Produce   json
 // @Success   200  {object}  dtocode.Response{code=number,data=dtochat.ChatResp,message=string}  "SSE 流式响应，每帧为一个 ChatResp"

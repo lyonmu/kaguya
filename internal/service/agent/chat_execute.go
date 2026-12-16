@@ -148,6 +148,13 @@ func (s *AgentSvc) streamChat(ctx context.Context, agent *agentruntime.Agent, ex
 	})
 	call := stream.callbacks()
 
+	// 进度帧不写入正文、不影响当前模型步骤是否允许安全重试。
+	progress := func(p dtochat.ChatProgress) {
+		exec.emitter.Emit(&dtochat.ChatResp{
+			Chat:     dtochat.Chat{ID: exec.conversationID, Flag: dtochat.ChatFlagDelta},
+			Progress: &p, Created: time.Now().Unix(),
+		})
+	}
 	var retryPreventedError atomic.Pointer[fantasy.ProviderError]
 	retryCount := 0
 	call.OnStepStart = func(_ int) error {
@@ -166,6 +173,7 @@ func (s *AgentSvc) streamChat(ctx context.Context, agent *agentruntime.Agent, ex
 			return
 		}
 		retryCount++
+		progress(dtochat.ChatProgress{Stage: "model", Retry: retryCount, MaxRetries: *info.ChatMaxRetries})
 		// 上游错误正文可能回显凭据或提示词，重试日志只记录本地元数据。
 		global.Logger.Sugar().Warnf("retry chat stream: conversation_id=%s retry=%d/%d delay=%s", exec.conversationID, retryCount, *info.ChatMaxRetries, delay)
 	}
@@ -185,6 +193,7 @@ func (s *AgentSvc) streamChat(ctx context.Context, agent *agentruntime.Agent, ex
 	// 自动召回 sidecar 在压缩器处理之后、模型调用之前注入；每 step 重新校验
 	// 冻结选择的可用性，运行中被删除/禁用的页面不再附加。
 	compactor.maxRetries = maxRetries
+	compactor.progress = progress
 	call.PrepareStep = prepareChatStep(compactor, exec.prompt, preparation)
 
 	trace := exec.trace

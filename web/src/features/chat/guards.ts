@@ -156,6 +156,14 @@ export const sseFrameGuard: PayloadGuard<ChatFrame> = value => {
   if (chat.block !== undefined && !isBlock(chat.block)) return guardFailure('SSE 事件格式不正确')
   if (!isOptional(value.skill_selections, isSkillSelections)) return guardFailure('本轮 Skill 格式不正确')
   if (!isOptional(value.compaction_count, isAuditCount)) return guardFailure('上下文压缩次数格式不正确')
+  if (value.progress !== undefined) {
+    const p = value.progress
+    if (chat.flag !== 'delta' || !chat.id || chat.content !== undefined || chat.block !== undefined || !isRecord(p) ||
+      !isAuditCount(p.retry) || !isAuditCount(p.max_retries) || p.retry > p.max_retries || !isAuditCount(p.fragment) ||
+      !((p.stage === 'summary' && p.fragment > 0) || (p.stage === 'model' && p.fragment === 0))) {
+      return guardFailure('对话进度格式不正确')
+    }
+  }
   let frame = value as unknown as ChatFrame
   if (value.reference_summary != null) {
     const summary = referenceSummaryGuard(value.reference_summary)

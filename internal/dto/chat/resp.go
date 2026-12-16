@@ -12,10 +12,19 @@ const (
 	ChatFlagApproval ChatFlag = "approval" // 下行：权限审批状态帧，不结束本轮
 )
 
+// ChatProgress 仅用于实时状态显示，不属于模型内容或历史块。
+type ChatProgress struct {
+	Stage      string `json:"stage" enums:"summary,model"`
+	Fragment   int    `json:"fragment"` // 摘要分片序号，从 1 开始；正文阶段为 0
+	Retry      int    `json:"retry"`    // 0 表示首次调用
+	MaxRetries int    `json:"max_retries"`
+}
+
 type ChatResp struct {
+	Progress          *ChatProgress           `json:"progress,omitempty"`           // delta 的进度帧，不携带正文或内容块
 	CompactionCount   int                     `json:"compaction_count,omitempty"`   // 仅成功结束帧携带本轮自动压缩次数
 	Seq               int64                   `json:"seq,omitempty"`                // 轮内发帧序号，由 TurnEmitter 串行分配
-	FinishReason      string                  `json:"finish_reason,omitempty"`      // stop 或 step_limit（已保存，可继续）
+	FinishReason      string                  `json:"finish_reason,omitempty"`      // 成功为 stop 或 step_limit，失败为本地原因分类
 	MemoryUnavailable bool                    `json:"memory_unavailable,omitempty"` // 长期记忆检索暂不可用的非致命状态，不改变无记忆语义
 	Chat              Chat                    `json:"chat"`                         // 对话信息
 	Approval          *Approval               `json:"approval,omitempty"`           // 审批状态；仅 flag=approval 帧携带

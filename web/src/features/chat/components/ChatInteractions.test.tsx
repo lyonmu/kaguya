@@ -408,6 +408,9 @@ it('shows reported preparation consumption and unknown calls for a failed turn',
   assert.ok(view.getByText(/未计入已完成轮次累计用量/))
   view.rerender(<MessageList turns={[{ ...turn, status: 'completed' }]} loading={false} streaming={false} page={1} totalPages={1} initialEnd onPageChange={async () => {}} />)
   assert.equal(view.queryByText(/摘要准备已报告/), null)
+  view.rerender(<MessageList turns={[{ ...turn, status: 'streaming', progress: { stage: 'summary', fragment: 3, retry: 1, max_retries: 5 } }]} loading={false} streaming page={1} totalPages={1} initialEnd onPageChange={async () => {}} />)
+  assert.ok(view.getByText(/正在压缩上下文 · 第 3 段 · 重试 1\/5/))
+  assert.equal(view.queryByText(/等待模型生成摘要超时/), null)
 })
 
 it('shows requested reference intent safely and restores choices without replaying', async () => {

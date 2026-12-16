@@ -66,7 +66,7 @@ export function SystemInfoPage() {
         <div className="grid grid-cols-4 gap-x-3 max-[900px]:grid-cols-2 max-[620px]:grid-cols-1">
           <Form.Item className="mb-3!" label="Agent Loop 最大步数" name="agent_max_steps" rules={[{ required: true }]} tooltip="0 表示不限制（默认，与 pi 一致）。设置上限时，到达后保存进度并暂停，可继续执行。"><InputNumber className="w-full" min={0} max={1000} /></Form.Item>
           <Form.Item className="mb-3!" label="命令超时（秒）" name="command_timeout_seconds" rules={[{ required: true }]} tooltip="每个 bash 命令的默认和最大超时，默认 120 秒。模型可请求更短时间。"><InputNumber className="w-full" min={1} max={86400} /></Form.Item>
-          <Form.Item className="mb-3!" label="聊天最大重试次数" name="chat_max_retries" rules={[{ required: true }]} tooltip="模型服务临时不可用时指数退避重试；已输出内容后不会重试。"><InputNumber className="w-full" min={0} max={20} precision={0} /></Form.Item>
+          <Form.Item className="mb-3!" label="聊天最大重试次数" name="chat_max_retries" rules={[{ required: true }]} tooltip="临时故障时按指数退避重试当前摘要分片或尚未输出内容的模型步骤。设为 0 可关闭重试。"><InputNumber className="w-full" min={0} max={20} precision={0} /></Form.Item>
           <Form.Item className="mb-3!" label="会话压缩比例（%）" name="context_compaction_percent" tooltip="达到阈值后压缩早期内容，可设 10–95%。" rules={[{ required: true }]}><InputNumber className="w-full" aria-label="会话压缩比例" min={10} max={95} precision={0} /></Form.Item>
         </div>
         {isDesktop() && <PowerSettings />}

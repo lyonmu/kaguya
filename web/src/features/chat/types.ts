@@ -172,7 +172,15 @@ export interface SkillSelection {
   revision: string
 }
 
+export interface ChatProgress {
+  stage: 'summary' | 'model'
+  fragment: number
+  retry: number
+  max_retries: number
+}
+
 export interface ChatFrame {
+  progress?: ChatProgress
   skill_selections?: SkillSelection[]
   reference_summary?: ReferenceSummary
   finish_reason?: string
@@ -241,6 +249,7 @@ export interface TurnPreparationUsage {
 }
 
 export interface Turn {
+  progress?: ChatProgress
   channel_delivery?: string
   skill_selections?: SkillSelection[]
   reference_summary?: ReferenceSummary

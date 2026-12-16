@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"charm.land/fantasy"
+	dtochat "github.com/lyonmu/kaguya/internal/dto/chat"
 )
 
 type summaryTestModel struct {
@@ -46,7 +47,8 @@ func (m *summaryTestModel) Stream(ctx context.Context, call fantasy.Call) (fanta
 func TestCompactionLongToolStepRetriesOnlyFailedFragment(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		model := &summaryTestModel{failAt: 2, finish: fantasy.FinishReasonStop}
-		c := &contextCompactor{window: 10000, maxRetries: 1}
+		var progress []dtochat.ChatProgress
+		c := &contextCompactor{window: 10000, maxRetries: 1, progress: func(p dtochat.ChatProgress) { progress = append(progress, p) }}
 		messages := []fantasy.Message{fantasy.NewSystemMessage("system"), fantasy.NewUserMessage("inspect"),
 			{Role: fantasy.MessageRoleAssistant, Content: []fantasy.MessagePart{fantasy.ToolCallPart{ToolCallID: "call", ToolName: "read", Input: "{}"}}},
 			{Role: fantasy.MessageRoleTool, Content: []fantasy.MessagePart{fantasy.ToolResultPart{ToolCallID: "call", Output: fantasy.ToolResultOutputContentText{Text: strings.Repeat("长", 14000)}}}},
@@ -58,6 +60,9 @@ func TestCompactionLongToolStepRetriesOnlyFailedFragment(t *testing.T) {
 		}
 		if len(model.calls) < 4 || model.calls[1] != model.calls[2] || model.calls[0] == model.calls[1] || !strings.Contains(model.calls[1], "saved progress") {
 			t.Fatal("retried the wrong fragment")
+		}
+		if len(progress) != len(model.calls)+1 || progress[1].Fragment != 2 || progress[2].Fragment != 2 || progress[2].Retry != 1 || progress[len(progress)-1].Stage != "model" {
+			t.Fatalf("progress=%+v", progress)
 		}
 		audit := c.preparationUsage
 		if audit.SummaryCalls != len(model.calls) || audit.UnreportedCalls != 1 || audit.Usage.TotalTokens != int64(15*(len(model.calls)-1)) {

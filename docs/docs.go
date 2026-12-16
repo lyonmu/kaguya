@@ -723,7 +723,7 @@ const docTemplate = `{
         },
         "/v1/chat/sse": {
             "post": {
-                "description": "SSE 对话：chat.id 为会话雪花 ID，后续请求沿用该 ID；chat.flag=start/delta/done/error。delta 携带 block（text/reasoning/tool_call/tool_result），phase=start/delta/block_end。正文与思考的 block_end 不重复内容；唯一的整轮 done 仅携带 Token 用量",
+                "description": "SSE 对话：chat.id 为会话雪花 ID，后续请求沿用该 ID；chat.flag=start/delta/approval/done/error。delta 携带 progress（压缩或重试进度）或 block（text/reasoning/tool_call/tool_result），phase=start/delta/block_end。正文与思考的 block_end 不重复内容；唯一的整轮 done 仅携带 Token 用量",
                 "produces": [
                     "application/json"
                 ],
@@ -4717,6 +4717,29 @@ const docTemplate = `{
                 "ChatFlagApproval"
             ]
         },
+        "chat.ChatProgress": {
+            "type": "object",
+            "properties": {
+                "fragment": {
+                    "description": "摘要分片序号，从 1 开始；正文阶段为 0",
+                    "type": "integer"
+                },
+                "max_retries": {
+                    "type": "integer"
+                },
+                "retry": {
+                    "description": "0 表示首次调用",
+                    "type": "integer"
+                },
+                "stage": {
+                    "type": "string",
+                    "enum": [
+                        "summary",
+                        "model"
+                    ]
+                }
+            }
+        },
         "chat.ChatReq": {
             "type": "object",
             "required": [
@@ -4813,7 +4836,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "finish_reason": {
-                    "description": "stop 或 step_limit（已保存，可继续）",
+                    "description": "成功为 stop 或 step_limit，失败为本地原因分类",
                     "type": "string"
                 },
                 "memory_unavailable": {
@@ -4827,6 +4850,14 @@ const docTemplate = `{
                 "model_name": {
                     "description": "模型名称",
                     "type": "string"
+                },
+                "progress": {
+                    "description": "delta 的进度帧，不携带正文或内容块",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/chat.ChatProgress"
+                        }
+                    ]
                 },
                 "reference_summary": {
                     "description": "已实际准备的引用片段元信息；不含正文",

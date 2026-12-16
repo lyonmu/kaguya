@@ -21,6 +21,7 @@ type contextCompactor struct {
 	percent       int
 	maxOutput     int
 	maxRetries    int
+	progress      func(dtochat.ChatProgress)
 	toolTokens    int64
 	outputReserve int64
 	// transientTokens 是本轮自动召回 sidecar 的估算占用：阈值估算与压缩后校验
@@ -193,6 +194,9 @@ func (c *contextCompactor) prepare(ctx context.Context, opts fantasy.PrepareStep
 	}
 	c.messages = next
 	c.count++
+	if c.progress != nil {
+		c.progress(dtochat.ChatProgress{Stage: "model", MaxRetries: c.maxRetries})
+	}
 	return ctx, fantasy.PrepareStepResult{Messages: c.messages}, nil
 }
 
@@ -214,6 +218,7 @@ func (c *contextCompactor) generateCompactionSummary(ctx context.Context, model 
 	retry := fantasy.RetryWithExponentialBackoffRespectingRetryHeaders[*fantasy.AgentResult](options)
 	noInnerRetries := 0
 	var summary string
+	fragment := 0
 	for len(raw) > 0 {
 		if err := ctx.Err(); err != nil {
 			return "", err
@@ -230,10 +235,16 @@ func (c *contextCompactor) generateCompactionSummary(ctx context.Context, model 
 			n--
 		}
 		prompt := prefix + string(raw[:n])
+		fragment++
+		attemptIndex := 0
 		result, err := retry(ctx, func() (*fantasy.AgentResult, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
+			if c.progress != nil {
+				c.progress(dtochat.ChatProgress{Stage: "summary", Fragment: fragment, Retry: attemptIndex, MaxRetries: c.maxRetries})
+			}
+			attemptIndex++
 			attempt, err := summarizer.Stream(ctx, fantasy.AgentStreamCall{
 				Prompt: prompt, MaxOutputTokens: &maxOutput, MaxRetries: &noInnerRetries,
 			})

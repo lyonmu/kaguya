@@ -50,6 +50,12 @@ On macOS, clicking the red close button (×) hides the window and keeps Kaguya r
 
 The number beside the menu bar icon counts active conversations, including those waiting for tool approval. It disappears when idle. Click the icon to see whether Kaguya is currently keeping the Mac awake. The menu shows no conversation titles or message content.
 
+### Long conversations and automatic compaction
+
+Set **会话压缩比例（%）** and **聊天最大重试次数** in **系统配置**. When the model window is known, Kaguya checks the context budget before each chat step. At the threshold, the current model summarizes earlier messages in fragments. Chat shows the current fragment and retry progress. Image encodings are excluded from text estimates and summary requests. The original history retains attachments. The summary input includes attachment markers and accompanying text.
+
+On transient failures, Kaguya retries only the current summary fragment or a model step that has emitted no content. Summary usage shown on failed turns adds up across calls and can exceed the context used by a single request. You can continue in the same conversation. Later requests retain questions from unfinished turns and exclude partial answers and tool records. Check files and other affected resources before continuing because tool actions may already have taken effect.
+
 ### Using a ChatGPT plan
 
 Under **连接 ChatGPT**, enter a provider name, select **使用 ChatGPT 继续**, and sign in and authorize plan usage in your browser. Kaguya loads the account’s available models automatically. Choose one directly in chat or in **系统配置**. Refreshing the list sends no model test and keeps your existing default selection. This connection uses OpenAI Responses and requires no Codex CLI installation. Available models and limits depend on your account and workspace permissions.
