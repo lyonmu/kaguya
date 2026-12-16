@@ -57,7 +57,8 @@
 .mc-thread { background: var(--bg); padding: 18px; border-radius: 13px; }
 .mc-thread small { text-align: center; }
 .mc-thread > div { align-items: flex-start; margin: 16px 0; }
-.mc-thread img { border-radius: 10px; width: 34px; height: 34px; }
+.mc-thread img { width: 34px; height: 34px; flex-shrink: 0; }
+.mc-thread .mc-user img { border-radius: 10px; }
 .mc-thread p { padding: 10px 14px; margin: 0; background: var(--panel); border-radius: 4px 14px 14px 14px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 160px; overflow: auto; }
 .mc-thread .mc-user { flex-direction: row-reverse; }
 .mc-user p { border-radius: 14px 4px 14px 14px; background: var(--selection); }

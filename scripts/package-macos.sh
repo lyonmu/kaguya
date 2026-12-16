@@ -42,22 +42,18 @@ fi
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${version}" "$bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion ${deployment_target}" "$bundle/Contents/Info.plist"
 
-# 图标从仓库内原图生成；缺失 sips/iconutil 时保留无图标包而不是中断发布。
-if command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1 && [[ -f images/kaguya.png ]]; then
+# 与前端共用原图，仅在打包时为 Dock 添加透明留白。
+if command -v swift >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1 && [[ -f images/kaguya.png ]]; then
   iconset="target/AppIcon.iconset"
   rm -rf "$iconset"
   mkdir -p "$iconset"
-  for size in 16 32 64 128 256 512; do
-    sips -z "$size" "$size" images/kaguya.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
-    double=$((size * 2))
-    sips -z "$double" "$double" images/kaguya.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
-  done
+  swift scripts/app-icon.swift images/kaguya.png "$iconset"
   iconutil -c icns "$iconset" -o "$bundle/Contents/Resources/AppIcon.icns"
   rm -rf "$iconset"
   /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$bundle/Contents/Info.plist" 2>/dev/null || \
     /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile AppIcon" "$bundle/Contents/Info.plist"
 else
-  echo 'skipping app icon: sips/iconutil or images/kaguya.png unavailable' >&2
+  echo 'skipping app icon: swift/iconutil or images/kaguya.png unavailable' >&2
 fi
 
 # 冒烟校验：架构、C 静态依赖与最低系统版本。

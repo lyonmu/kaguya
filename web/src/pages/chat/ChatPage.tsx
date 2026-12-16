@@ -28,7 +28,6 @@ import type { Project } from '../../features/project/api'
 import { fetchProject } from '../../features/project/api'
 import type { ConversationTarget, Reference, TitleJobStatus } from '../../features/chat/types'
 import { ContextProgress } from '../../features/chat/components/ContextProgress'
-import { Moon } from './Moon'
 import { Starters } from './Starters'
 import './chat.css'
 import './workspace.css'
@@ -210,7 +209,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
     <div className="chat-sidebar-head">
       <div className="workspace-brand">
         <button aria-label="Kaguya · 返回对话" onClick={() => { navigation?.onChat(); setShowSidebar(false); composer.current?.querySelector('textarea')?.focus() }}>
-          <KaguyaAvatar /><strong>Kaguya</strong>
+          <KaguyaAvatar alt="" /><strong>Kaguya</strong>
         </button>
         <Button type="text" aria-label="收起会话列表" onClick={() => mobile ? setShowSidebar(false) : setSidebarCollapsed(true)} icon={<SidebarSimpleIcon size={20} />} />
       </div>
@@ -344,7 +343,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
         {pendingApprovals.map(approval => <ApprovalCard key={approval.approval_id} approval={approval} onDecide={chat.decideApproval} />)}
       </div>}
       {channel ? <div className="py-4 text-center text-sm text-k-text-muted">微信会话 · 只读，请在微信中继续对话</div> : <div className="launch" ref={composer}>
-        {opening && <div className="greeting"><Moon /><h2>{showConversations ? '今天想做些什么？' : '选择一个项目以开始对话'}</h2></div>}
+        {opening && <div className="greeting"><KaguyaAvatar /><h2>{showConversations ? '今天想做些什么？' : '选择一个项目以开始对话'}</h2></div>}
         <Composer projectId={activeProjectId ?? undefined} conversationId={chat.conversation?.id} modelId={modelId} onModelChange={setModelId} value={draft} onChange={setDraft} references={references} onReferencesChange={setReferences} skillSelections={chat.skillSelections} skillSelectionRejected={chat.skillSelectionRejected}
         placeholder={showConversations ? undefined : '选择一个项目以开始对话'} onSkillSelectionsChange={items => chat.setSkillSelections(items, activeProjectId ?? undefined)} permissionMode={chat.permissionMode} onPermissionChange={changePermission} streaming={chat.streaming} disabled={!showConversations || chat.loading || saving || (!!chat.id && !chat.conversation && !chat.turns.length)} />
         {opening && showConversations && <Starters project={!!activeProjectId} onChoose={prompt => {

@@ -104,7 +104,7 @@ button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:
 .ant-btn:focus:not(:focus-visible) { box-shadow: none; }
 .k-glass-primary { appearance: none; color: #fff; }
 
-.kaguya-avatar { display: inline-block; width: 24px; height: 24px; flex-shrink: 0; object-fit: cover; border-radius: 50%; vertical-align: middle; }
+.kaguya-avatar { display: inline-block; width: 24px; height: 24px; flex-shrink: 0; object-fit: contain; vertical-align: middle; }
 .lunar-page-title { margin: 0; font-size: var(--k-font-title); font-weight: 680; letter-spacing: -.03em; line-height: 1.25; }
 .lunar-tag { color: var(--k-text-muted); background: var(--k-panel); border-color: var(--k-border); }
 .lunar-tag-context { color: var(--k-context); background: var(--k-context-soft); border-color: transparent; }

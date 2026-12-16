@@ -78,7 +78,7 @@ export function MessageList({
       {!loading && !turns.length && (
         <div className="chat-welcome">
           <div className="chat-welcome-logo">
-            <KaguyaAvatar />
+            <KaguyaAvatar alt="" />
           </div>
           <h1>Kaguya</h1>
           <p>从一个问题，到一件完成的事。</p>

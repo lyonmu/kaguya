@@ -94,4 +94,4 @@ clean:
 avatars:
 	cp images/kaguya.png web/src/assets/kaguya.png
 	cd web/src/assets && cwebp -quiet -q 82 -resize 144 144 kaguya.png -o kaguya-144.webp && cwebp -quiet -q 80 -resize 288 288 kaguya.png -o kaguya-288.webp && cwebp -quiet -q 82 -resize 144 144 lyonmu.png -o lyonmu-144.webp && cwebp -quiet -q 80 -resize 288 288 lyonmu.png -o lyonmu-288.webp
-	cd web/src/assets && cwebp -quiet -q 85 -resize 64 64 kaguya.png -o ../../public/kaguya-favicon.webp
+	cwebp -quiet -q 92 -resize 64 64 images/kaguya.png -o web/public/kaguya-favicon.webp

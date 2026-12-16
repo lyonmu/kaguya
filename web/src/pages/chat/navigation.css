@@ -24,7 +24,7 @@
   cursor: pointer;
 }
 .workspace-brand { height: 66px; margin: 0 -1px 0 3px; justify-content: space-between; }
-.workspace-brand img { width: 35px; height: 35px; border-radius: 38%; filter: drop-shadow(0 1px 7px #8db9ff30); }
+.workspace-brand img { width: 35px; height: 35px; filter: drop-shadow(0 1px 7px #8db9ff30); }
 .workspace-brand strong { font-size: 20px; font-weight: 670; letter-spacing: -.65px; }
 .chat-sidebar-head > button[data-glass-host] { color: var(--onAction); }
 .chat-sidebar-inner .chat-sidebar-search { padding: 12px 17px 2px; border: 0; }
