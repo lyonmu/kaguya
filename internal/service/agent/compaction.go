@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 	"unicode/utf8"
 
@@ -37,11 +38,54 @@ type contextCompactor struct {
 	preparationUsage *dtochat.TurnPreparationUsage
 }
 
+// transcriptJSON 仅用于文本估算和摘要。附件在模型请求里是独立的媒体块，
+// 不能把存储用的 Base64 当正文。按需复制，保留原始历史和续聊中的附件。
+func transcriptJSON(messages []fantasy.Message) ([]byte, int64, error) {
+	var projected []fantasy.Message
+	var attachments int64
+	for i, message := range messages {
+		copied := false
+		for j, part := range message.Content {
+			var replacement fantasy.MessagePart
+			if result, ok := fantasy.AsMessagePart[fantasy.ToolResultPart](part); ok {
+				media, ok := fantasy.AsToolResultOutputType[fantasy.ToolResultOutputContentMedia](result.Output)
+				if !ok {
+					continue
+				}
+				result.Output = fantasy.ToolResultOutputContentText{Text: "[attachment omitted: " + media.MediaType + "] " + media.Text}
+				replacement = result
+			} else if file, ok := fantasy.AsMessagePart[fantasy.FilePart](part); ok {
+				replacement = fantasy.TextPart{Text: "[attachment omitted: " + file.MediaType + " " + file.Filename + "]"}
+			} else {
+				continue
+			}
+			if projected == nil {
+				projected = slices.Clone(messages)
+			}
+			if !copied {
+				projected[i].Content = slices.Clone(message.Content)
+				copied = true
+			}
+			projected[i].Content[j] = replacement
+			attachments++
+		}
+	}
+	if projected != nil {
+		messages = projected
+	}
+	data, err := json.Marshal(messages)
+	return data, attachments, err
+}
+
 func estimateMessages(messages []fantasy.Message) int64 {
-	data, _ := json.Marshal(messages)
-	// Byte-based fallback includes metadata; provider-reported usage is preferred.
-	// This is an estimate, not a model-specific tokenizer.
-	return int64((len(data) + 3) / 4)
+	data, attachments, err := transcriptJSON(messages)
+	if err != nil {
+		// 无法编码的消息不能按空历史放行。
+		return 1 << 50
+	}
+	// 未取得实际用量时为每个附件单独预留估算值，和编码长度无关。
+	const attachmentReserve = 4096
+	return int64((len(data)+3)/4) + attachments*attachmentReserve
 }
 
 func (c *contextCompactor) prepare(ctx context.Context, opts fantasy.PrepareStepFunctionOptions) (context.Context, fantasy.PrepareStepResult, error) {
@@ -106,7 +150,7 @@ func (c *contextCompactor) prepare(ctx context.Context, opts fantasy.PrepareStep
 	if cut <= start {
 		return ctx, fantasy.PrepareStepResult{}, fmt.Errorf("%w: context exceeds %d%% of model window and has no safely compactable history; shorten input or increase model window", ErrContextBudgetExceeded, percent)
 	}
-	raw, err := json.Marshal(c.messages[start:cut])
+	raw, _, err := transcriptJSON(c.messages[start:cut])
 	if err != nil {
 		return ctx, fantasy.PrepareStepResult{}, err
 	}

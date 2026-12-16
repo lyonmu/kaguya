@@ -250,3 +250,41 @@ func TestConfiguredCompactionTriggersAtBoundary(t *testing.T) {
 func testAssistantMessage(text string) fantasy.Message {
 	return fantasy.Message{Role: fantasy.MessageRoleAssistant, Content: []fantasy.MessagePart{fantasy.TextPart{Text: text}}}
 }
+
+func TestMediaHistoryDoesNotTriggerTextCompaction(t *testing.T) {
+	// Reproduce a turn with ten image results and a 50% threshold on a 1M window.
+	messages := []fantasy.Message{fantasy.NewSystemMessage("system"), fantasy.NewUserMessage("inspect")}
+	data := strings.Repeat("YWJj", 136000)
+	for i := range 10 {
+		id := fmt.Sprintf("img-%d", i)
+		messages = append(messages,
+			fantasy.Message{Role: fantasy.MessageRoleAssistant, Content: []fantasy.MessagePart{fantasy.ToolCallPart{ToolCallID: id, ToolName: "read", Input: `{"path":"image.png"}`}}},
+			fantasy.Message{Role: fantasy.MessageRoleTool, Content: []fantasy.MessagePart{&fantasy.ToolResultPart{ToolCallID: id, Output: &fantasy.ToolResultOutputContentMedia{Data: data, MediaType: "image/png", Text: "caption"}}}},
+		)
+	}
+	messages = append(messages, testAssistantMessage(strings.Repeat("work", 155000)), fantasy.NewUserMessage("continue"))
+	actual := int64(212704)
+	for _, baseline := range []*int64{nil, &actual} {
+		c := &contextCompactor{window: 1000000, percent: 50, lastTokens: baseline}
+		_, prepared, err := c.prepare(t.Context(), fantasy.PrepareStepFunctionOptions{Messages: messages})
+		if err != nil || c.count != 0 || len(prepared.Messages) != len(messages) {
+			t.Fatalf("unnecessary compaction: %v", err)
+		}
+		result := prepared.Messages[3].Content[0].(*fantasy.ToolResultPart)
+		if result.Output.(*fantasy.ToolResultOutputContentMedia).Data != data {
+			t.Fatal("media changed in model request")
+		}
+	}
+	if cost := estimateMessages(messages); cost <= 155000 || cost >= 500000 {
+		t.Fatalf("media budget=%d", cost)
+	}
+	file := fantasy.FilePart{Filename: "note.png", MediaType: "image/png", Data: []byte(strings.Repeat("abc", 100))}
+	messages = append(messages, fantasy.Message{Role: fantasy.MessageRoleUser, Content: []fantasy.MessagePart{file}})
+	raw, count, err := transcriptJSON(messages)
+	if err != nil || count != 11 || strings.Contains(string(raw), "YWJjYWJj") || !strings.Contains(string(raw), "note.png") || !strings.Contains(string(raw), "caption") || !strings.Contains(string(raw), "img-9") {
+		t.Fatalf("invalid summary projection: attachments=%d err=%v", count, err)
+	}
+	if len(file.Data) != 300 || messages[3].Content[0].(*fantasy.ToolResultPart).Output.(*fantasy.ToolResultOutputContentMedia).Data != data {
+		t.Fatal("original media mutated")
+	}
+}
