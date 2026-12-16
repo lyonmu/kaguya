@@ -51,7 +51,7 @@ export function ChatModelPicker({ models, value, onChange, disabled, loading }: 
             {matches.map(group => <button type="button" key={group.id} title={group.name}
               aria-pressed={group.id === currentGroup.id} onClick={() => setProviderId(group.id)}>{group.name}</button>)}
           </div>
-          <div className="chat-model-list" role="group" aria-label={`${currentGroup.name} 的模型`}>
+          <div key={currentGroup.id} className="chat-model-list" role="group" aria-label={`${currentGroup.name} 的模型`}>
             {currentGroup.models.map(model => <GlassPopoverClose key={model.value} title={model.label}
               aria-current={model.value === currentModel?.value ? 'true' : undefined}
               className="chat-model-option" onClick={event => {

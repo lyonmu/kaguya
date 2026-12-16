@@ -145,6 +145,29 @@ it('hides runtime details, toggles the conversation panel and offers model selec
   assert.ok(view.container.querySelector('.chat-access-mode'))
 })
 
+it('shows only the ChatGPT provider name and preserves catalog order without changing the selection', async () => {
+  const labels = ['GPT-6.3-Astra', 'GPT-6.2-Astra', 'GPT-6.2-Sol', 'GPT-6.1 Terra', 'GPT-6.1-Sol', 'GPT-6-Astra', 'GPT-6-Sol', 'GPT-6-Luna', 'GPT-5.6-Luna']
+  globalThis.fetch = (async url => String(url).includes('/model/label')
+    ? response(labels.map((label, i) => ({
+      label, value: String(i + 1), model_id: label.toLowerCase().replace(' ', '-'),
+      provider_type: 'chatgpt', provider_name: 'ChatGPT', provider_id: 'p', is_default: i === labels.length - 1,
+    })))
+    : response({ items: [], total: 0 })) as typeof fetch
+  const view = render(<App><ChatPage /></App>)
+  const selector = view.getByRole('button', { name: '对话模型' })
+  await waitFor(() => assert.equal(selector.textContent?.trim(), 'GPT-5.6-Luna'))
+  assert.equal(view.queryByText(/使用 ChatGPT 套餐|管理 ChatGPT 用量/), null)
+  fireEvent.click(selector)
+  const dialog = within(await view.findByRole('dialog', { name: '对话模型' }))
+  assert.ok(dialog.getByRole('button', { name: 'ChatGPT' }))
+  const list = within(dialog.getByRole('group', { name: 'ChatGPT 的模型' }))
+  assert.deepEqual(list.getAllByRole('button').map(button => button.textContent?.trim()), labels)
+  assert.equal(list.getByRole('button', { name: 'GPT-5.6-Luna' }).getAttribute('aria-current'), 'true')
+  fireEvent.click(list.getByRole('button', { name: 'GPT-6.3-Astra' }))
+  await waitFor(() => assert.equal(selector.textContent?.trim(), 'GPT-6.3-Astra'))
+  assert.equal(view.queryByText(/使用 ChatGPT 套餐|管理 ChatGPT 用量/), null)
+})
+
 it('groups navigation with refresh and keeps it accessible after collapsing the conversation list', async () => {
   globalThis.fetch = (async url => response(String(url).includes('/model/label') ? [] : { items: [], total: 0 })) as typeof fetch
   let page = ''
