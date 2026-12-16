@@ -3,7 +3,8 @@ import type { AIModel } from './types'
 import { ManageUsage } from './ManageUsage'
 import { Alert, App, Button, Popconfirm, Space, Tag } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { del, get, post } from '../../api/http'
+import { ApiRequestError, del, get, post } from '../../api/http'
+import { CODES } from '../../api/codes'
 import { openExternal } from '../../platform/host'
 import { invalidateModelLabels } from './useModelLabels'
 
@@ -144,7 +145,18 @@ export function ChatGPTAccount({ id, onSync, cached }: {
         setModels(undefined)
       }
     }
-    void load().catch(err => { if (!signal.aborted) setError(errorText(err)) })
+    void load().catch(async err => {
+      if (signal.aborted) return
+      setError(errorText(err))
+      // 目录请求可能触发续期。只有后端确认失效时才撤下缓存模型。
+      if (err instanceof ApiRequestError && (err.code === CODES.ChatGPTLoginRequired || err.code === CODES.ChatGPTPlanDisabled)) {
+        const current = await get<Account>(accountPath(id), undefined, signal).catch(() => undefined)
+        if (signal.aborted || !current || current.status === 'ready') return
+        setAccount(current)
+        setModels(undefined)
+        invalidateModelLabels()
+      }
+    })
       .finally(() => { if (!signal.aborted) setBusy(false) })
     return () => controller.abort()
   }, [id, revision, onSync])

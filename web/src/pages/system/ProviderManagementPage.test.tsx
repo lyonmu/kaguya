@@ -251,10 +251,11 @@ it('shows all subscription models immediately, refreshes the list and never send
     const path = new URL(String(url), 'http://localhost').pathname
     calls.push(`${init?.method} ${path}`)
     if (path.endsWith('/page')) return response({ chatgpt_available: true, items: [plan], total: 1 })
-    if (path.endsWith('/chatgpt')) return response({ email: 'user@example.org', status: 'ready' })
+    if (path.endsWith('/chatgpt')) return response({ email: 'user@example.org', status: refreshes >= 4 ? 'reauth_required' : 'ready' })
     if (path.endsWith('/chatgpt/models')) {
       refreshes++
       if (refreshes === 2) return Response.json({ code: 106013, message: '服务暂不可用' })
+      if (refreshes === 4) return Response.json({ code: 106010, message: '请重新登录 ChatGPT' })
       return response({ items: refreshes === 1 ? [
         { slug: 'test-model', display_name: 'Test', context_window: 12345, supported_reasoning_levels: [{ effort: 'low' }] },
         { slug: 'second-model', display_name: 'Second', input_modalities: ['image'] },
@@ -276,10 +277,16 @@ it('shows all subscription models immediately, refreshes the list and never send
   assert.equal(refreshes, 1)
   fireEvent.click(view.getByText('刷新模型'))
   await view.findByText('上次同步的列表')
+  assert.ok(view.getByText('已连接'))
   assert.ok(view.getByText('test-model'))
   fireEvent.click(view.getByText('刷新模型'))
   await view.findByText('此账户目前没有可用模型')
   assert.equal(view.queryByText('test-model'), null)
+  fireEvent.click(view.getByText('刷新模型'))
+  await view.findByText('授权已失效')
+  assert.equal(view.queryByText('已连接'), null)
+  assert.equal(view.queryByText('上次同步的列表'), null)
+  assert.equal(refreshes, 4)
   assert.ok(calls.every(call => call.startsWith('GET ') && !/catalog|api-key|model\/test/.test(call)))
 })
 
