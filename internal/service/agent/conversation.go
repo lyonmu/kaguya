@@ -197,12 +197,12 @@ func beginTurnWithClient(ctx context.Context, client *ent.Client, start turnStar
 // markTurnEnd 在生成失败或取消后把占位行标为终态并保留已产生的内容。
 // 生成 context 此时可能已被取消，因此使用独立的后台 context。
 func markTurnEnd(turnID string, status kaguyachatturn.Status, finishedAt time.Time) error {
-	return markTurnEndWithPreparation(turnID, "", status, finishedAt, nil, nil)
+	return markTurnEndWithPreparation(turnID, "", status, finishedAt, nil, nil, "")
 }
 
 // markTurnEndWithPreparation 使用一次条件更新保存准备审计与终态。
 // 不能覆盖已经完成的事务；清理不依赖已取消的生成 ctx。
-func markTurnEndWithPreparation(turnID, conversationID string, status kaguyachatturn.Status, finishedAt time.Time, audit *dtochat.TurnPreparationUsage, summary *dtochat.TurnReferenceSummary) error {
+func markTurnEndWithPreparation(turnID, conversationID string, status kaguyachatturn.Status, finishedAt time.Time, audit *dtochat.TurnPreparationUsage, summary *dtochat.TurnReferenceSummary, reason string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	row, err := db.EntClient.KaguyaChatTurn.Get(ctx, turnID)
@@ -222,7 +222,7 @@ func markTurnEndWithPreparation(turnID, conversationID string, status kaguyachat
 		return ErrConversationUpdate
 	}
 	update := db.EntClient.KaguyaChatTurn.UpdateOneID(turnID).Where(kaguyachatturn.ConversationIDEQ(row.ConversationID), kaguyachatturn.StatusEQ(kaguyachatturn.StatusRunning)).
-		SetStatus(status).SetFinishedAt(finishedAt.UTC()).SetDurationMs(max(finishedAt.Sub(row.StartedAt).Milliseconds(), 0))
+		SetStatus(status).SetFinishReason(reason).SetFinishedAt(finishedAt.UTC()).SetDurationMs(max(finishedAt.Sub(row.StartedAt).Milliseconds(), 0))
 	if audit != nil {
 		update.SetPreparationUsage(audit)
 	}

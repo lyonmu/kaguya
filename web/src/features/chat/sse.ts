@@ -1,7 +1,8 @@
-import { SUCCESS_CODE } from '../../api/codes'
+import { CODES, SUCCESS_CODE } from '../../api/codes'
 import { ApiRequestError } from '../../api/errors'
 import { readEventStream } from '../../api/stream'
 import { isApiEnvelope, isRecord, isString } from '../../api/transport'
+import { chatFailureMessage } from './status'
 import { sseFrameGuard } from './guards'
 import type { ChatFrame, ReferenceSummary } from './types'
 
@@ -52,7 +53,9 @@ export async function consumeSSE(
           if (!audit.ok || !suppliedId || audit.value.chat.flag !== 'error') throw new ApiRequestError('失败引用资料格式不正确', { kind: 'protocol', context })
           if (audit.value.reference_summary) options?.onErrorAudit?.(suppliedId, audit.value.reference_summary)
         }
-        throw new ApiRequestError(payload.message || '对话生成失败', {
+        const message = (payload.code === CODES.ChatSSEFailure || payload.code === CODES.ContextBudgetExceeded) && isRecord(payload.data)
+          ? chatFailureMessage(payload.data.finish_reason) : undefined
+        throw new ApiRequestError(message || payload.message || '对话生成失败', {
           code: payload.code,
           kind: 'business',
           context,

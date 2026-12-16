@@ -44,7 +44,7 @@ func chatFinishReason(result *fantasy.AgentResult, paused bool) string {
 	if paused {
 		return "step_limit"
 	}
-	return string(result.Response.FinishReason)
+	return string(result.Steps[len(result.Steps)-1].FinishReason)
 }
 
 // conversationMessages 还原本轮写入历史的模型上下文。

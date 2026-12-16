@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"charm.land/fantasy"
 	"github.com/lyonmu/kaguya/internal/agent/permission"
 	"github.com/lyonmu/kaguya/internal/consts"
 	dtochat "github.com/lyonmu/kaguya/internal/dto/chat"
@@ -33,11 +34,11 @@ var ErrChatModelNotConfigured = errors.New("chat model is not configured")
 // pushChatError 推送错误帧并结束本轮。
 // convID 为空表示会话尚未建立，此时不下发会话标识；否则前端据其定位失败的会话。
 func pushChatError(emitter *TurnEmitter, convID string, err error) {
-	pushChatErrorWithReference(emitter, convID, err, nil)
+	pushChatErrorWithReference(emitter, convID, err, nil, "")
 }
 
-func pushChatErrorWithReference(emitter *TurnEmitter, convID string, err error, summary *dtochat.TurnReferenceSummary) {
-	resp := &dtochat.ChatResp{Err: err, ReferenceSummary: summary}
+func pushChatErrorWithReference(emitter *TurnEmitter, convID string, err error, summary *dtochat.TurnReferenceSummary, reason string) {
+	resp := &dtochat.ChatResp{Err: err, ReferenceSummary: summary, FinishReason: reason}
 	if convID != "" {
 		resp.Chat = dtochat.Chat{ID: convID, Flag: dtochat.ChatFlagError}
 	}
@@ -274,13 +275,23 @@ func (s *AgentSvc) runChat(ctx context.Context, dataChan chan *dtochat.ChatResp,
 			status = kaguyachatturn.StatusInterrupted
 		}
 		flushTurn(recorder)
-		if markErr := markTurnEndWithPreparation(exec.turnID, exec.conversationID, status, time.Now(), outcome.preparationAudit(), outcome.referenceAudit()); markErr != nil {
+		reason := turnFailureReason(status, err)
+		if markErr := markTurnEndWithPreparation(exec.turnID, exec.conversationID, status, time.Now(), outcome.preparationAudit(), outcome.referenceAudit(), reason); markErr != nil {
 			global.Logger.Sugar().Errorf("mark turn end failed: turn_id=%s err=%v", exec.turnID, markErr)
 		}
 		fields := []zap.Field{
 			zap.String("conversation_id", convID),
 			zap.String("turn_id", exec.turnID),
 			zap.String("status", string(status)),
+			zap.String("reason", reason),
+			zap.Duration("duration", time.Since(startedAt)),
+		}
+		if audit := outcome.preparationAudit(); audit != nil {
+			fields = append(fields, zap.Int("summary_calls", audit.SummaryCalls), zap.Int("unreported_calls", audit.UnreportedCalls))
+		}
+		var provider *fantasy.ProviderError
+		if errors.As(err, &provider) {
+			fields = append(fields, zap.Int("http_status", provider.StatusCode))
 		}
 		switch {
 		case status == kaguyachatturn.StatusCanceled:
@@ -292,18 +303,19 @@ func (s *AgentSvc) runChat(ctx context.Context, dataChan chan *dtochat.ChatResp,
 		default:
 			// Provider errors can echo credentials, prompts and response bodies.
 			// Preserve the cause for the API mapper, not application logs.
-			global.Logger.Error("stream chat failed", append(fields, zap.String("reason", "generation_failed"))...)
+			global.Logger.Error("stream chat failed", fields...)
 		}
-		pushChatErrorWithReference(emitter, convID, err, outcome.referenceAudit())
+		pushChatErrorWithReference(emitter, convID, err, outcome.referenceAudit(), reason)
 		return
 	}
 	if err := outcome.persist(ctx, exec); err != nil {
+		const reason = "storage_failed"
 		flushTurn(recorder)
-		if markErr := markTurnEndWithPreparation(exec.turnID, exec.conversationID, kaguyachatturn.StatusFailed, time.Now(), outcome.preparationAudit(), outcome.referenceAudit()); markErr != nil {
+		if markErr := markTurnEndWithPreparation(exec.turnID, exec.conversationID, kaguyachatturn.StatusFailed, time.Now(), outcome.preparationAudit(), outcome.referenceAudit(), reason); markErr != nil {
 			global.Logger.Sugar().Errorf("mark turn end failed: turn_id=%s err=%v", exec.turnID, markErr)
 		}
 		global.Logger.Sugar().Errorf("persist completed conversation failed: id=%s err=%v", convID, err)
-		pushChatErrorWithReference(emitter, convID, err, outcome.referenceAudit())
+		pushChatErrorWithReference(emitter, convID, err, outcome.referenceAudit(), reason)
 		return
 	}
 

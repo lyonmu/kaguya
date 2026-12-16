@@ -137,3 +137,12 @@ describe('failed reference audit frames', () => {
     assert.equal(audits, 0)
   })
 })
+
+it('uses safe summary failure messages and preserves more specific API errors', async () => {
+  const failed = (code: number, reason: string) => consumeSSE(stream(`data: ${JSON.stringify({
+    code, message: '请重新登录', data: { chat: { id: 'abc', flag: 'error' }, finish_reason: reason },
+  })}\n\n`), () => {})
+  await assert.rejects(failed(102000, 'summary_incomplete'), /未返回完整摘要/)
+  await assert.rejects(failed(106010, 'summary_failed'), /请重新登录/)
+  await assert.rejects(failed(102000, 'unknown'), /请重新登录/)
+})

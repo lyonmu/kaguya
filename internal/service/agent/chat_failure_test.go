@@ -100,12 +100,14 @@ func TestChatIncompleteTurnKeepsPartialContent(t *testing.T) {
 				ch := make(chan *dtochat.ChatResp)
 				go (&AgentSvc{}).Chat(callCtx, ch, &dtochat.ChatReq{ID: id, Messages: "must not save"})
 				var done, fail int
+				var frameReason string
 				for frame := range ch {
 					if frame.Chat.Flag == dtochat.ChatFlagDone {
 						done++
 					}
 					if frame.Err != nil {
 						fail++
+						frameReason = frame.FinishReason
 					}
 					if canceled && mode != "deadline" && frame.Chat.Block != nil && frame.Chat.Block.Text != "" {
 						if mode == "user-stop" {
@@ -117,6 +119,9 @@ func TestChatIncompleteTurnKeepsPartialContent(t *testing.T) {
 				}
 				cancel()
 				// 取消时连接已断开，错误帧不再投递；其余失败路径必须上报错误。
+				if mode == "length" && frameReason != "output_limit" {
+					t.Errorf("frame reason=%q", frameReason)
+				}
 				if done != 0 || (!canceled && fail != 1) {
 					t.Fatalf("done=%d failure=%d", done, fail)
 				}
@@ -195,6 +200,9 @@ func TestChatIncompleteTurnKeepsPartialContent(t *testing.T) {
 			if mode == "cancel-mark" && logs.FilterLevelExact(zap.ErrorLevel).FilterMessageSnippet("mark turn end failed").Len() == 0 {
 				t.Fatal("terminal write error was downgraded")
 			}
+			if reason := map[string]string{"length": "output_limit", "storage": "storage_failed", "deadline": "model_timeout", "user-stop": "user_stop", "cancel": "request_interrupted"}[mode]; reason != "" && (failed.FinishReason != reason || entries[0].ContextMap()["reason"] != reason && mode != "storage") {
+				t.Fatalf("reason for %s: %q, log: %+v", mode, failed.FinishReason, entries[0].ContextMap())
+			}
 			if failed.Status != wantStatus {
 				t.Fatalf("status=%s want=%s", failed.Status, wantStatus)
 			}
@@ -267,5 +275,23 @@ func TestChatRetriesTransientStreamOverload(t *testing.T) {
 	}
 	if requests.Load() != 2 || done != 1 || failures != 0 || text.String() != "recovered" {
 		t.Fatalf("requests=%d done=%d failures=%d text=%q err=%v", requests.Load(), done, failures, text.String(), failure)
+	}
+}
+
+func TestTurnFailureReasonOnlyReturnsLocalCategories(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want string
+	}{
+		{fmt.Errorf("%w: %w", ErrCompactionFailed, context.DeadlineExceeded), "summary_timeout"},
+		{fmt.Errorf("%w: %w", ErrCompactionFailed, ErrCompactionIncomplete), "summary_incomplete"},
+		{fmt.Errorf("%w: private", ErrCompactionFailed), "summary_failed"},
+		{&fantasy.ProviderError{StatusCode: 429, Message: "private"}, "provider_rate_limit"},
+		{&fantasy.ProviderError{StatusCode: 503, Message: "private"}, "provider_unavailable"},
+		{errors.New("private"), "generation_failed"},
+	} {
+		if got := turnFailureReason(kaguyachatturn.StatusFailed, tc.err); got != tc.want {
+			t.Fatalf("got %q want %q", got, tc.want)
+		}
 	}
 }

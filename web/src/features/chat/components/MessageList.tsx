@@ -4,7 +4,7 @@ import { Alert, Spin, Tag } from "antd";
 import { MessagePrimitive, ThreadPrimitive, useAuiState } from "@assistant-ui/react";
 import { Markdown, CopyButton } from "./Markdown";
 import { ActivityBlock } from "./ActivityBlock";
-import { isCanceledStatus, isCompleteStatus, isFailedStatus, isInterruptedStatus, isRunningStatus } from "../status";
+import { chatFailureMessage, isCanceledStatus, isCompleteStatus, isFailedStatus, isInterruptedStatus, isRunningStatus } from "../status";
 import type { Approval, Block, Turn } from "../types";
 import { userAvatar } from "../../../assets/avatars";
 import { KaguyaAvatar } from "../../../components/KaguyaAvatar";
@@ -137,7 +137,7 @@ function RuntimeMessage() {
   const interrupted = isInterruptedStatus(turn.status)
   const canceled = isCanceledStatus(turn.status)
   const failed = isFailedStatus(turn.status)
-  const incompleteMessage = turn.error || (interrupted ? '本轮生成已中断，已保留已产生的内容。' : canceled ? '本轮已取消，已保留已产生的内容。' : failed ? '本轮生成失败，已保留已产生的内容。' : '')
+  const incompleteMessage = turn.error || ((failed || interrupted) && chatFailureMessage(turn.finish_reason)) || (interrupted ? '本轮生成已中断，已保留已产生的内容。' : canceled ? '本轮已取消，已保留已产生的内容。' : failed ? '本轮生成失败，已保留已产生的内容。' : '')
   return (
           <MessagePrimitive.Root className="chat-message-wrap" data-role={role}>
             {role === "user" && isCompleteStatus(turn.status) && !!turn.compaction_count && (
@@ -188,7 +188,7 @@ function RuntimeMessage() {
                 )}
                 {!running && !isCompleteStatus(turn.status) && turn.preparation_usage && (
                   <div className="chat-turn-meta" role="status">
-                    摘要准备已报告 {turn.preparation_usage.usage.total_tokens.toLocaleString()} tokens
+                    摘要准备已报告 {turn.preparation_usage.usage.total_tokens.toLocaleString()} tokens（共 {turn.preparation_usage.summary_calls} 次调用，按调用累计）
                     {turn.preparation_usage.unreported_calls > 0 && `；另有 ${turn.preparation_usage.unreported_calls} 次调用用量未知`}
                     ；未计入已完成轮次累计用量
                   </div>

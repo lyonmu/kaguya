@@ -337,10 +337,10 @@ func TestFailedTurnPreservesActualReferenceAuditAndBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := markTurnEndWithPreparation(row.ID, "other-conversation", kaguyachatturn.StatusFailed, time.Now(), nil, result.summary); !errors.Is(err, ErrConversationBusy) {
+	if err := markTurnEndWithPreparation(row.ID, "other-conversation", kaguyachatturn.StatusFailed, time.Now(), nil, result.summary, ""); !errors.Is(err, ErrConversationBusy) {
 		t.Fatalf("binding err=%v", err)
 	}
-	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), nil, result.summary); err != nil {
+	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), nil, result.summary, ""); err != nil {
 		t.Fatal(err)
 	}
 	stored, err := client.KaguyaChatTurn.Get(ctx, row.ID)
@@ -353,13 +353,13 @@ func TestFailedTurnPreservesActualReferenceAuditAndBinding(t *testing.T) {
 		t.Fatalf("failed audit=%s status=%s", actual, stored.Status)
 	}
 	other := &dtochat.TurnReferenceSummary{Sources: []dtochat.TurnReferenceSource{{Type: "file", Path: "replacement.txt"}}}
-	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), nil, other); err != nil {
+	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), nil, other, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := client.KaguyaChatTurn.UpdateOneID(row.ID).SetStatus(kaguyachatturn.StatusCompleted).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), nil, other); !errors.Is(err, ErrConversationBusy) {
+	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), nil, other, ""); !errors.Is(err, ErrConversationBusy) {
 		t.Fatalf("completed overwrite err=%v", err)
 	}
 	stored, err = client.KaguyaChatTurn.Get(ctx, row.ID)

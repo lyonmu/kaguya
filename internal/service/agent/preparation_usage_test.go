@@ -176,7 +176,7 @@ func TestCompactionUsageCountsCacheCreation(t *testing.T) {
 		t.Fatal("done usage fields incomplete")
 	}
 	// 清理终态不得覆盖已经提交的成功结果。
-	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), c.preparationUsage, nil); !errors.Is(err, ErrConversationBusy) {
+	if err := markTurnEndWithPreparation(row.ID, row.ConversationID, kaguyachatturn.StatusFailed, time.Now(), c.preparationUsage, nil, ""); !errors.Is(err, ErrConversationBusy) {
 		t.Fatal("failed cleanup overwrote completed turn")
 	}
 	running, err := beginTurn(ctx, turnStart{ConversationID: saved.ConversationID, UserContent: "next", StartedAt: time.Now()})

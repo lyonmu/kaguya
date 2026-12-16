@@ -152,10 +152,15 @@ func (s *AgentSvc) streamChat(ctx context.Context, agent *agentruntime.Agent, ex
 	retryCount := 0
 	call.OnStepStart = func(_ int) error {
 		stepStreamed.Store(false)
+		retryCount = 0
 		return nil
 	}
 	call.OnRetry = func(err *fantasy.ProviderError, delay time.Duration) {
 		if stepStreamed.Load() {
+			if err == nil {
+				// Fantasy 对底层网络错误也会回调 OnRetry，但不提供 ProviderError。
+				err = &fantasy.ProviderError{Cause: errIncompleteStream}
+			}
 			retryPreventedError.CompareAndSwap(nil, err)
 			cancelRetries()
 			return
@@ -200,17 +205,22 @@ func (s *AgentSvc) streamChat(ctx context.Context, agent *agentruntime.Agent, ex
 		err = ctx.Err()
 	}
 	// 截断、过滤、未知终止也不算完整结束，不保存部分上下文。
-	if err == nil && result == nil {
-		err = fmt.Errorf("conversation returned no result")
+	if err == nil && (result == nil || len(result.Steps) == 0) {
+		err = errIncompleteStream
 	}
 	partial := &chatOutcome{compactor: compactor, preparation: preparation, startedAt: startedAt, finishedAt: finishedAt}
 	if err != nil {
 		return partial, err
 	}
 
-	paused := *info.AgentMaxSteps > 0 && len(result.Steps) >= *info.AgentMaxSteps && result.Steps[len(result.Steps)-1].FinishReason == fantasy.FinishReasonToolCalls
-	if !paused && result.Response.FinishReason != fantasy.FinishReasonStop {
-		return partial, fmt.Errorf("conversation did not finish normally (finish reason: %s, step limit: %d); tool side effects may already have occurred", result.Response.FinishReason, *info.AgentMaxSteps)
+	// Fantasy 的 Response 可能回指更早的正文步骤，轮次终态只取实际最后一步。
+	last := result.Steps[len(result.Steps)-1]
+	paused := *info.AgentMaxSteps > 0 && len(result.Steps) >= *info.AgentMaxSteps && last.FinishReason == fantasy.FinishReasonToolCalls
+	if !paused && last.FinishReason != fantasy.FinishReasonStop {
+		if last.FinishReason == fantasy.FinishReasonLength {
+			return partial, errOutputLimit
+		}
+		return partial, errIncompleteStream
 	}
 	// 有工具调用却没有结果说明轨迹不完整，不能作为完整轮次落库。
 	if err := trace.finish(finishedAt); err != nil {

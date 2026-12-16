@@ -398,10 +398,11 @@ it('distinguishes approval from execution and shows audit cards without replay b
 })
 
 it('shows reported preparation consumption and unknown calls for a failed turn', () => {
-  const turn = { turn_index: 1, user_content: 'inspect file', model_id: 'm', model_name: 'model', api_protocol: 'openai', started_at: new Date().toISOString(), blocks: [], duration_ms: 1, tool_calls: 0, status: 'failed' as const,
+  const turn = { turn_index: 1, user_content: 'inspect file', model_id: 'm', model_name: 'model', api_protocol: 'openai', started_at: new Date().toISOString(), blocks: [], duration_ms: 1, tool_calls: 0, status: 'failed' as const, finish_reason: 'summary_timeout',
     preparation_usage: { version: 1 as const, summary_calls: 2, reported_calls: 1, unreported_calls: 1,
       usage: { input_tokens: 10, output_tokens: 20, total_tokens: 42, cache_hit_tokens: 5, cache_creation_tokens: 7, reasoning_tokens: 3 } } }
   const view = render(<MessageList turns={[turn]} loading={false} streaming={false} page={1} totalPages={1} initialEnd onPageChange={async () => {}} />)
+  assert.ok(view.getByText(/等待模型生成摘要超时/))
   assert.ok(view.getByText(/摘要准备已报告 42 tokens/))
   assert.ok(view.getByText(/另有 1 次调用用量未知/))
   assert.ok(view.getByText(/未计入已完成轮次累计用量/))

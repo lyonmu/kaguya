@@ -56,11 +56,11 @@ func TestMapFrameSuccessKeepsData(t *testing.T) {
 func TestMapFrameErrorKeepsSafeReferenceAudit(t *testing.T) {
 	summary := &dtochat.TurnReferenceSummary{Sources: []dtochat.TurnReferenceSource{{Type: "file", Path: "note.txt"}}}
 	resp, isErr := mapFrame(&dtochat.ChatResp{
-		Err: errors.New("private-error-marker"), Chat: dtochat.Chat{ID: "conversation", Flag: dtochat.ChatFlagDelta}, ReferenceSummary: summary,
+		Err: errors.New("private-error-marker"), FinishReason: "summary_failed", Chat: dtochat.Chat{ID: "conversation", Flag: dtochat.ChatFlagDelta}, ReferenceSummary: summary,
 		Approval: &dtochat.Approval{Input: "private-error-marker"},
 	})
 	data, ok := resp.Data.(dtochat.ChatResp)
-	if !isErr || !ok || data.Chat.ID != "conversation" || data.Chat.Flag != dtochat.ChatFlagError || data.ReferenceSummary != summary || data.Err != nil || data.Approval != nil {
+	if !isErr || !ok || data.Chat.ID != "conversation" || data.Chat.Flag != dtochat.ChatFlagError || data.FinishReason != "summary_failed" || data.ReferenceSummary != summary || data.Err != nil || data.Approval != nil {
 		t.Fatalf("data=%+v", resp.Data)
 	}
 	encoded, err := json.Marshal(resp)

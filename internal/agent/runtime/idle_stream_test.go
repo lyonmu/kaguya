@@ -106,3 +106,25 @@ func TestIdleResponsesHasOneTerminalError(t *testing.T) {
 		t.Fatalf("expected one idle error, got %+v", parts)
 	}
 }
+
+type blockedStreamModel struct{ fantasy.LanguageModel }
+
+func (blockedStreamModel) Stream(ctx context.Context, _ fantasy.Call) (fantasy.StreamResponse, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+func TestIdleTimeoutCoversStreamCreation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	model := withIdleStreamTimeout(blockedStreamModel{}, 20*time.Millisecond)
+	_, err := model.Stream(ctx, fantasy.Call{})
+	var provider *fantasy.ProviderError
+	if !errors.Is(err, ErrStreamIdle) || !errors.As(err, &provider) || !provider.IsRetryable() {
+		t.Fatalf("missing retryable startup timeout: %v", err)
+	}
+	cancel()
+	if _, err := model.Stream(ctx, fantasy.Call{}); !errors.Is(err, context.Canceled) || errors.Is(err, ErrStreamIdle) {
+		t.Fatalf("caller cancellation was misclassified: %v", err)
+	}
+}
