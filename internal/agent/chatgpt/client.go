@@ -123,15 +123,34 @@ func (s *Session) Do(r *http.Request) (*http.Response, error) {
 	req.Header = http.Header{}
 	req.Header.Set("Authorization", "Bearer "+access)
 	req.Header.Set("Accept", "application/json")
-	if req.Method == "POST" {
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Accept", "text/event-stream")
-	}
 	stage := "models"
 	if req.Method == http.MethodPost {
 		stage = "responses"
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "text/event-stream")
 	}
 	resp, err := s.manager.http.Do(req)
+	// Only the read-only catalog request is safe to replay here. Keep the
+	// same token and deadline; the streaming caller owns Responses retries.
+	if req.Method == http.MethodGet && ctx.Err() == nil && (err != nil || transientCatalogResponse(resp)) {
+		if err == nil {
+			logFailure(stage, resp.StatusCode, "retry_catalog")
+			resp.Body.Close()
+		} else {
+			logFailure(stage, 0, exchangeNetworkError(err).Error())
+		}
+		s.manager.http.CloseIdleConnections()
+		select {
+		case <-ctx.Done():
+			cleanup()
+			if root.Err() != nil {
+				return nil, ErrLogin
+			}
+			return nil, ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+			resp, err = s.manager.http.Do(req.Clone(ctx))
+		}
+	}
 	if err != nil {
 		cleanup()
 		if ctxErr := r.Context().Err(); ctxErr != nil {
@@ -149,6 +168,18 @@ func (s *Session) Do(r *http.Request) (*http.Response, error) {
 	resp.Body = &responseBody{resp.Body, cleanup}
 	return resp, nil
 }
+
+func transientCatalogResponse(resp *http.Response) bool {
+	if resp.Header.Get("Retry-After") != "" {
+		return false
+	}
+	switch resp.StatusCode {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	}
+	return false
+}
+
 func HTTPError(resp *http.Response) error {
 	var d struct{ Error struct{ Code string } }
 	_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&d)

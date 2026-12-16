@@ -78,3 +78,41 @@ func TestRefreshRecovery(t *testing.T) {
 		})
 	}
 }
+
+func TestOnlyRetryTransientCatalogRequests(t *testing.T) {
+	for _, tc := range []struct {
+		method, path string
+		status       int
+		retryAfter   string
+		want         int
+	}{
+		{"GET", "/models", 503, "", 2},
+		{"GET", "/models", 503, "10", 1},
+		{"GET", "/models", 403, "", 1},
+		{"GET", "/models", 429, "", 1},
+		{"POST", "/responses", 503, "", 1},
+	} {
+		store := &memoryStore{a: Account{ID: "1", Status: Ready, Scope: direct, Tokens: Tokens{Access: "active"}, Expires: time.Now().Add(time.Hour)}}
+		m := New(t.Context(), store, "")
+		calls := 0
+		m.http.Transport = transport(func(req *http.Request) (*http.Response, error) {
+			calls++
+			resp, _ := reply(`{"models":[]}`)
+			if calls == 1 {
+				resp.StatusCode = tc.status
+				resp.Header.Set("Retry-After", tc.retryAfter)
+			}
+			return resp, nil
+		})
+		r, _ := http.NewRequestWithContext(t.Context(), tc.method, BaseURL+tc.path, nil)
+		resp, err := m.Session("1").Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		m.Close()
+		if calls != tc.want || tc.want == 2 && resp.StatusCode != 200 {
+			t.Fatalf("%+v: %d calls, status %d", tc, calls, resp.StatusCode)
+		}
+	}
+}
