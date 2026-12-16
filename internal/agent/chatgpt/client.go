@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 )
@@ -24,6 +23,13 @@ type Model struct {
 func (s *Session) Models(ctx context.Context, force bool) ([]Model, error) {
 	if IsRemote(ctx) {
 		return nil, ErrUnavailable
+	}
+	// 按账户串行拉取，防止较早发起的慢请求覆盖刷新结果。
+	select {
+	case s.catalog <- struct{}{}:
+		defer func() { <-s.catalog }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
 	s.mu.Lock()
 	if !force && s.models != nil && !s.blocked && time.Since(s.fetched) < 5*time.Minute {
@@ -50,11 +56,28 @@ func (s *Session) Models(ctx context.Context, force bool) ([]Model, error) {
 	if json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&list) != nil || list.Models == nil {
 		return nil, ErrService
 	}
-	models := slices.DeleteFunc(list.Models, func(m Model) bool { return m.Visibility != "list" || strings.TrimSpace(m.Slug) == "" })
+	models := make([]Model, 0, len(list.Models))
+	seen := make(map[string]bool)
+	for _, model := range list.Models {
+		if model.Visibility != "list" {
+			continue
+		}
+		model.Slug = strings.TrimSpace(model.Slug)
+		if model.Slug == "" {
+			return nil, ErrService
+		}
+		if !seen[model.Slug] {
+			models = append(models, model)
+			seen[model.Slug] = true
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if root.Err() != nil {
 		return nil, ErrLogin
+	}
+	if err := s.manager.store.SyncModels(ctx, s.id, models); err != nil {
+		return nil, err
 	}
 	s.models, s.fetched = models, time.Now()
 	return models, nil

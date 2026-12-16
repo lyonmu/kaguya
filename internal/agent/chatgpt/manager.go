@@ -49,6 +49,7 @@ type Tokens struct {
 	Earliest refreshTime `json:"earliest_refresh_at,omitempty"`
 }
 type Store interface {
+	SyncModels(context.Context, string, []Model) error
 	Load(context.Context, string) (Account, error)
 	Save(context.Context, string, Account) (string, error)
 }
@@ -96,7 +97,7 @@ func (m *Manager) Session(id string) *Session {
 		return s
 	}
 	ctx, cancel := context.WithCancel(m.root)
-	s := &Session{manager: m, id: id, ctx: ctx, cancel: cancel}
+	s := &Session{manager: m, id: id, ctx: ctx, cancel: cancel, catalog: make(chan struct{}, 1)}
 	m.sessions[id] = s
 	return s
 }
@@ -108,6 +109,7 @@ type Session struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	refresh *refreshCall
+	catalog chan struct{}
 	models  []Model
 	fetched time.Time
 	blocked bool

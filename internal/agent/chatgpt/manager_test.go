@@ -27,6 +27,8 @@ type memoryStore struct {
 	a  Account
 }
 
+func (s *memoryStore) SyncModels(context.Context, string, []Model) error { return nil }
+
 func (s *memoryStore) Load(context.Context, string) (Account, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -332,6 +332,10 @@ func (s *SystemSvc) ModelDelete(ctx context.Context, id string) error {
 
 // ModelLabels 查询模型下拉选项，可按提供商过滤。
 func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelLabelReq) ([]*dtosystem.SystemModelLabelResp, error) {
+	ready, err := s.chatGPTLabelProviders(ctx, req.ProviderID)
+	if err != nil {
+		return nil, err
+	}
 	info, err := db.EntClient.KaguyaSystemInfo.Get(ctx, consts.SystemInfoID)
 	if err != nil {
 		global.Logger.Sugar().Errorf("query system config for model labels failed: %v", err)
@@ -354,6 +358,9 @@ func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelL
 	}
 	items := make([]*dtosystem.SystemModelLabelResp, 0, len(rows))
 	for _, row := range rows {
+		if row.Edges.Provider.ProviderType == consts.ProviderTypeChatGPT && !slices.Contains(ready, row.ProviderID) {
+			continue
+		}
 		items = append(items, &dtosystem.SystemModelLabelResp{
 			CapabilityToolUse: row.CapabilityToolUse, Label: row.ModelName, Value: row.ID, ProviderID: row.ProviderID, ModelID: row.ModelID,
 			ProviderType: row.Edges.Provider.ProviderType, ProviderName: row.Edges.Provider.ProviderName, IsDefault: row.ID == info.DefaultModelID,
