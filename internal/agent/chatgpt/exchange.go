@@ -1,0 +1,184 @@
+package chatgpt
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net"
+	"net/http"
+	"net/http/httptrace"
+	"net/url"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"time"
+)
+
+// The token endpoint can supply epoch seconds or an ISO date. Persist seconds
+// in both cases so previously encrypted token records remain compatible.
+type refreshTime int64
+
+var errRefreshTime = errors.New("earliest_refresh_at 格式无效")
+
+func (v *refreshTime) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		*v = 0
+		return nil
+	}
+	var seconds json.Number
+	if json.Unmarshal(data, &seconds) == nil {
+		n, err := seconds.Float64()
+		if err != nil || n < 0 || n >= math.MaxInt64 {
+			return errRefreshTime
+		}
+		*v = refreshTime(math.Ceil(n))
+		return nil
+	}
+	var value string
+	if json.Unmarshal(data, &value) != nil {
+		return errRefreshTime
+	}
+	instant, err := time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		return errRefreshTime
+	}
+	// Do not rotate before the server's lower bound.
+	*v = refreshTime(instant.Unix())
+	if instant.Nanosecond() > 0 {
+		*v++
+	}
+	return nil
+}
+
+type tokenReply struct {
+	Tokens
+	ID      string `json:"id_token"`
+	Scope   string `json:"scope"`
+	Expires int64  `json:"expires_in"`
+	Error   string `json:"error"`
+}
+
+func (t tokenReply) apply(a *Account) {
+	a.Tokens = t.Tokens
+	a.Expires = time.Time{}
+	if t.Access != "" {
+		a.Expires = time.Now().Add(time.Duration(t.Expires) * time.Second)
+	}
+	if t.Scope != "" {
+		a.Scope = t.Scope
+	}
+	a.Status = Ready
+	if !hasPlan(a.Scope) {
+		a.Status = Disabled
+	}
+}
+
+func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, error) {
+	var t tokenReply
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(params.Encode()))
+	if err != nil {
+		return t, ErrService
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	var sent atomic.Bool
+	rotating := params.Get("grant_type") == "refresh_token"
+	if rotating {
+		req = req.WithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{WroteRequest: func(httptrace.WroteRequestInfo) { sent.Store(true) }}))
+	}
+	resp, err := m.http.Do(req)
+	if err != nil {
+		if !rotating {
+			return t, exchangeNetworkError(err)
+		}
+		if sent.Load() {
+			return t, ErrLogin
+		}
+		return t, ErrService
+	}
+	defer resp.Body.Close()
+	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&t)
+	if !rotating {
+		return t, loginTokenError(resp.StatusCode, decodeErr, t)
+	}
+	// A failed decode after rotation may mean the server consumed the old
+	// refresh token. Never replay it or overwrite a valid grant on HTTP 5xx.
+	if resp.StatusCode == http.StatusOK && (decodeErr != nil || t.Access == "" || t.Refresh == "" || t.Expires <= 0) {
+		return t, ErrLogin
+	}
+	if decodeErr != nil {
+		return t, ErrService
+	}
+	switch t.Error {
+	case "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused":
+		return t, ErrLogin
+	}
+	if resp.StatusCode != http.StatusOK || t.Error != "" {
+		return t, ErrService
+	}
+	return t, nil
+}
+
+// Only local, allow-listed diagnostics reach the browser and polling API.
+// The upstream response and transport errors can contain credentials.
+func loginTokenError(status int, decodeErr error, t tokenReply) error {
+	if status != http.StatusOK || t.Error != "" {
+		switch t.Error {
+		case "invalid_grant":
+			return fmt.Errorf("HTTP %d，授权码已失效（invalid_grant），请重新发起登录", status)
+		case "invalid_request", "invalid_client", "invalid_scope", "invalid_target", "access_denied", "unauthorized_client", "unsupported_grant_type", "server_error", "temporarily_unavailable":
+			return fmt.Errorf("HTTP %d，%s", status, t.Error)
+		}
+		return fmt.Errorf("授权服务拒绝请求（HTTP %d）", status)
+	}
+	if decodeErr != nil {
+		if errors.Is(decodeErr, errRefreshTime) {
+			return errRefreshTime
+		}
+		return errors.New("授权服务返回的 JSON 格式无效")
+	}
+	scopes := strings.Fields(t.Scope)
+	if t.Access == "" {
+		// An identity-only grant can contain just an ID token and identity
+		// scopes. The caller still verifies the ID token before saving anything.
+		if hasPlan(t.Scope) || slices.Contains(scopes, "offline_access") || !slices.Contains(scopes, "openid") {
+			return errors.New("缺少 access_token")
+		}
+	} else {
+		if t.Expires <= 0 {
+			return errors.New("expires_in 无效")
+		}
+		if t.Refresh == "" && (hasPlan(t.Scope) || slices.Contains(scopes, "offline_access")) {
+			return errors.New("缺少 refresh_token")
+		}
+	}
+	if t.ID == "" {
+		return errors.New("缺少 id_token")
+	}
+	if len(scopes) == 0 {
+		return errors.New("缺少授权范围 scope")
+	}
+	return nil
+}
+
+func exchangeNetworkError(err error) error {
+	var dns *net.DNSError
+	var cert *tls.CertificateVerificationError
+	var ne net.Error
+	switch {
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
+		return errors.New("连接授权服务超时，请检查网络或代理")
+	case errors.As(err, &dns):
+		return errors.New("无法解析授权服务地址，请检查 DNS")
+	case errors.As(err, &cert):
+		return errors.New("授权服务 TLS 证书验证失败")
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		return errors.New("授权服务连接提前关闭（EOF），请检查网络或代理")
+	default:
+		return errors.New("无法连接授权服务，请检查网络或代理")
+	}
+}

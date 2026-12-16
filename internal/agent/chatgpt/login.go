@@ -4,7 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"io"
+	"fmt"
+	"html"
 	"net"
 	"net/http"
 	"net/url"
@@ -100,6 +101,8 @@ func (m *Manager) Start(ctx context.Context, name, id string) (Login, error) {
 	if id == "" {
 		params.Set("client_id", "dynamic_agent_client")
 		params.Set("agent_name_hint", "Kaguya")
+	} else if a.Status == Disabled {
+		params.Set("prompt", "consent")
 	}
 	login := Login{rand.Text(), issuer + "/api/accounts/authorize?" + params.Encode(), time.Now().Add(5 * time.Minute)}
 	root, cancel := context.WithDeadline(m.root, login.Expires)
@@ -128,7 +131,17 @@ func (m *Manager) Start(ctx context.Context, name, id string) (Login, error) {
 		} else {
 			m.complete(flow, a, name, q, redirect, nonce, verifier)
 		}
-		io.WriteString(w, "请返回 Kaguya 查看登录结果。可以关闭此页面。")
+		flow.mu.Lock()
+		result := flow.result
+		flow.mu.Unlock()
+		// Clear the single-use authorization code from the visible URL and
+		// this history entry without making a second request to the listener.
+		pageNonce := rand.Text()
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+pageNonce+"'; base-uri 'none'; frame-ancestors 'none'")
+		fmt.Fprintf(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Kaguya · ChatGPT 登录</title>
+<script nonce="%s">history.replaceState(null, "", location.pathname)</script>
+<main><h1>Kaguya · ChatGPT 登录</h1><p>%s</p></main></html>`, pageNonce, html.EscapeString(callbackMessage(result)))
 	})
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, MaxHeaderBytes: 32 << 10, ReadTimeout: 10 * time.Second}
 	m.wg.Add(2)
@@ -191,7 +204,7 @@ func (m *Manager) complete(f *attempt, a Account, name string, q url.Values, red
 	defer cancel()
 	t, err := m.exchange(ctx, url.Values{"code": {q.Get("code")}, "grant_type": {"authorization_code"}, "client_id": {a.ClientID}, "redirect_uri": {redirect}, "resource": {BaseURL}, "code_verifier": {verifier}})
 	if err != nil {
-		fail("无法完成 ChatGPT 授权，请重试")
+		fail("ChatGPT 换取令牌失败 · " + err.Error())
 		return
 	}
 	token, err := oidc.NewVerifier(issuer, m.keys, &oidc.Config{ClientID: a.ClientID}).Verify(ctx, t.ID)
@@ -225,4 +238,18 @@ func (m *Manager) complete(f *attempt, a Account, name string, q url.Values, red
 	}
 	f.mu.Unlock()
 	m.revoke(m.root, a)
+}
+
+func callbackMessage(result Result) string {
+	switch result.Status {
+	case "succeeded":
+		if result.AccountStatus == Disabled {
+			return "已登录，尚未授权使用 ChatGPT 套餐。请返回 Kaguya 重新授权。"
+		}
+		return "ChatGPT 登录成功。请返回 Kaguya 选择模型，可以关闭此页面。"
+	case "denied", "failed":
+		return result.Reason + "。请返回 Kaguya，勿分享浏览器地址栏。"
+	default:
+		return "本次登录已结束，请返回 Kaguya 重新发起登录。"
+	}
 }

@@ -3,16 +3,12 @@ package chatgpt
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
-	"net/http/httptrace"
 	"net/url"
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -48,9 +44,9 @@ type Account struct {
 	Tokens                                      Tokens `json:"-"`
 }
 type Tokens struct {
-	Access   string `json:"access_token"`
-	Refresh  string `json:"refresh_token"`
-	Earliest int64  `json:"earliest_refresh_at,omitempty"`
+	Access   string      `json:"access_token"`
+	Refresh  string      `json:"refresh_token"`
+	Earliest refreshTime `json:"earliest_refresh_at,omitempty"`
 }
 type Store interface {
 	Load(context.Context, string) (Account, error)
@@ -151,11 +147,11 @@ func (s *Session) access(ctx context.Context) (string, context.Context, error) {
 		}
 		return "", nil, ErrLogin
 	}
-	if time.Now().Unix() < a.Tokens.Earliest && !time.Now().Before(a.Expires) {
+	if time.Now().Unix() < int64(a.Tokens.Earliest) && !time.Now().Before(a.Expires) {
 		s.mu.Unlock()
 		return "", nil, ErrLogin
 	}
-	if time.Until(a.Expires) > 2*time.Minute || time.Now().Unix() < a.Tokens.Earliest {
+	if time.Until(a.Expires) > 2*time.Minute || time.Now().Unix() < int64(a.Tokens.Earliest) {
 		root := s.ctx
 		s.mu.Unlock()
 		return a.Tokens.Access, root, nil
@@ -285,65 +281,3 @@ func (m *Manager) revoke(ctx context.Context, a Account) bool {
 }
 
 func hasPlan(scope string) bool { return slices.Contains(strings.Fields(scope), direct) }
-
-type tokenReply struct {
-	Tokens
-	ID      string `json:"id_token"`
-	Scope   string `json:"scope"`
-	Expires int64  `json:"expires_in"`
-	Error   string `json:"error"`
-}
-
-func (t tokenReply) apply(a *Account) {
-	a.Tokens = t.Tokens
-	a.Expires = time.Now().Add(time.Duration(t.Expires) * time.Second)
-	if t.Scope != "" {
-		a.Scope = t.Scope
-	}
-	a.Status = Ready
-	if !hasPlan(a.Scope) {
-		a.Status = Disabled
-	}
-}
-
-func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, error) {
-	var t tokenReply
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(params.Encode()))
-	if err != nil {
-		return t, ErrService
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	var sent atomic.Bool
-	rotating := params.Get("grant_type") == "refresh_token"
-	if rotating {
-		req = req.WithContext(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{WroteRequest: func(httptrace.WroteRequestInfo) { sent.Store(true) }}))
-	}
-	resp, err := m.http.Do(req)
-	if err != nil {
-		if sent.Load() {
-			return t, ErrLogin
-		}
-		return t, ErrService
-	}
-	defer resp.Body.Close()
-	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&t) != nil {
-		if rotating && resp.StatusCode == 200 {
-			return t, ErrLogin
-		}
-		return t, ErrService
-	}
-	switch t.Error {
-	case "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused":
-		return t, ErrLogin
-	}
-	if rotating && resp.StatusCode == 200 && (t.Access == "" || t.Refresh == "" || t.Expires <= 0) {
-		return t, ErrLogin
-	}
-	if resp.StatusCode != 200 || t.Access == "" || t.Expires <= 0 || t.Error != "" || t.Refresh == "" && hasPlan(t.Scope) {
-		return t, ErrService
-	}
-	if params.Get("grant_type") == "refresh_token" && t.Refresh == "" {
-		return t, ErrLogin
-	}
-	return t, nil
-}

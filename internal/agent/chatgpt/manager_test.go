@@ -66,7 +66,7 @@ func TestBrowserLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	var installation string
-	for _, mode := range []string{"bad-nonce", "bad-issuer", "expired", "bad-audience", "bad-signature", "ok", "wrong-account", "reauth", "cancel"} {
+	for _, mode := range []string{"exchange-rejected", "bad-nonce", "bad-issuer", "expired", "bad-audience", "bad-signature", "ok", "wrong-account", "reauth", "cancel"} {
 		name, id, client := "ChatGPT", "", "dynamic_agent_client"
 		if mode == "wrong-account" || mode == "reauth" || mode == "cancel" {
 			name, id, client = "", "1", "issued"
@@ -120,7 +120,15 @@ func TestBrowserLogin(t *testing.T) {
 			if r.URL.String() != tokenURL || r.FormValue("client_id") != "issued" || r.FormValue("code_verifier") == "" || r.FormValue("redirect_uri") != q.Get("redirect_uri") {
 				t.Error("invalid exchange")
 			}
-			b, _ := json.Marshal(tokenReply{ID: signed, Scope: direct, Tokens: Tokens{Access: "access", Refresh: "refresh"}, Expires: 3600})
+			if mode == "exchange-rejected" {
+				resp, _ := reply(`{"error":"invalid_grant","error_description":"private-response"}`)
+				resp.StatusCode = http.StatusBadRequest
+				return resp, nil
+			}
+			b, _ := json.Marshal(map[string]any{
+				"access_token": "access", "id_token": signed, "refresh_token": "refresh", "scope": direct,
+				"expires_in": 3600, "earliest_refresh_at": "2030-01-01T00:00:00Z",
+			})
 			return reply(string(b))
 		})
 		for _, state := range []string{"invalid", q.Get("state")} {
@@ -132,12 +140,31 @@ func TestBrowserLogin(t *testing.T) {
 			if e != nil {
 				t.Fatal(e)
 			}
+			html, e := io.ReadAll(resp.Body)
 			resp.Body.Close()
+			if e != nil {
+				t.Fatal(e)
+			}
+			if state != "invalid" {
+				page := string(html)
+				if resp.Header.Get("Cache-Control") != "no-store" || !strings.Contains(page, "history.replaceState") || strings.Contains(page, state) || strings.Contains(page, "private-response") || strings.Contains(page, signed) {
+					t.Fatal("unsafe callback result")
+				}
+				if (mode == "ok" || mode == "reauth") != strings.Contains(page, "登录成功") {
+					t.Fatal("wrong login result on callback page", mode)
+				}
+				if mode == "exchange-rejected" && !strings.Contains(page, "invalid_grant") {
+					t.Fatal("missing safe error code")
+				}
+			}
 			if (resp.StatusCode == 200) != (state != "invalid") {
 				t.Fatal(resp.StatusCode)
 			}
 		}
 		st, e := m.Status(l.ID, false)
+		if mode == "exchange-rejected" && (!strings.Contains(st.Reason, "invalid_grant") || strings.Contains(st.Reason, "private-response")) {
+			t.Fatal("unsafe login status")
+		}
 		if e != nil || (st.Status == "succeeded") != (mode == "ok" || mode == "reauth") {
 			t.Fatal(mode, st, e)
 		}
