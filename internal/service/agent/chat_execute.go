@@ -179,6 +179,7 @@ func (s *AgentSvc) streamChat(ctx context.Context, agent *agentruntime.Agent, ex
 	}
 	// 自动召回 sidecar 在压缩器处理之后、模型调用之前注入；每 step 重新校验
 	// 冻结选择的可用性，运行中被删除/禁用的页面不再附加。
+	compactor.maxRetries = maxRetries
 	call.PrepareStep = prepareChatStep(compactor, exec.prompt, preparation)
 
 	trace := exec.trace
