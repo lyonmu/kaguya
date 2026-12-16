@@ -12,8 +12,20 @@ import (
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/db"
 	dtosystem "github.com/lyonmu/kaguya/internal/dto/system"
+	"github.com/lyonmu/kaguya/internal/ent"
 	"github.com/lyonmu/kaguya/internal/secret"
 )
+
+func TestOrderChatGPTLabelsKeepsOtherProvidersAndFilteredResults(t *testing.T) {
+	luna := &ent.KaguyaModelsInfo{ProviderID: "p", ModelID: "gpt-6-luna"}
+	sol := &ent.KaguyaModelsInfo{ProviderID: "p", ModelID: "gpt-6-sol"}
+	other := &ent.KaguyaModelsInfo{ProviderID: "other", ModelID: "gpt-6-sol"}
+	rows := []*ent.KaguyaModelsInfo{luna, other, sol}
+	orderChatGPTLabels(rows, "p", []chatgpt.Model{{Slug: "gpt-6-astra"}, {Slug: sol.ModelID}, {Slug: luna.ModelID}})
+	if rows[0] != sol || rows[1] != other || rows[2] != luna {
+		t.Fatal("only matching models of the selected account should follow catalog order")
+	}
+}
 
 func TestChatGPTAutomaticModels(t *testing.T) {
 	ctx := setupSystemServiceTest(t)
@@ -71,6 +83,10 @@ func TestChatGPTAutomaticModels(t *testing.T) {
 		if _, err := session.Models(ctx, true); err != nil {
 			t.Fatal(err)
 		}
+	}
+	sync(`{"models":[{"visibility":"list","slug":"b"},{"visibility":"list","slug":"a","display_name":"Alpha"}]}`)
+	if reordered := labels(2); reordered[0].ModelID != "b" || reordered[1].Value != localID || !reordered[1].IsDefault {
+		t.Fatal("selector must follow refreshed catalog order without changing the default model")
 	}
 	sync(list)
 	if labels(2)[0].Value != localID {

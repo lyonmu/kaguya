@@ -18,7 +18,7 @@ import (
 
 // 首次加载模型选择器时也取目录，已登录的旧安装无需重新授权或打开设置。
 // 网络失败继续使用上一次成功同步的记录，不阻塞其他提供商的使用。
-func (s *SystemSvc) chatGPTLabelProviders(ctx context.Context, providerID string) ([]string, error) {
+func (s *SystemSvc) chatGPTLabelCatalogs(ctx context.Context, providerID string) (map[string][]chatgpt.Model, error) {
 	if s.chatgpt == nil || chatgpt.IsRemote(ctx) {
 		return nil, nil
 	}
@@ -32,9 +32,9 @@ func (s *SystemSvc) chatGPTLabelProviders(ctx context.Context, providerID string
 	}
 	lookup, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	ready := make([]string, 0, len(ids))
+	catalogs := make(map[string][]chatgpt.Model, len(ids))
 	for _, id := range ids {
-		_, err := s.chatgpt.Session(id).Models(lookup, false)
+		models, err := s.chatgpt.Session(id).Models(lookup, false)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
@@ -44,9 +44,36 @@ func (s *SystemSvc) chatGPTLabelProviders(ctx context.Context, providerID string
 				continue
 			}
 		}
-		ready = append(ready, id)
+		catalogs[id] = models
 	}
-	return ready, nil
+	return catalogs, nil
+}
+
+// 仅重排本账户在查询结果中占用的位置，保留其他提供商顺序及搜索过滤结果。
+func orderChatGPTLabels(rows []*ent.KaguyaModelsInfo, id string, catalog []chatgpt.Model) {
+	if len(catalog) < 2 {
+		return
+	}
+	bySlug := make(map[string]*ent.KaguyaModelsInfo)
+	var positions []int
+	for i, row := range rows {
+		if row.ProviderID == id {
+			bySlug[row.ModelID] = row
+			positions = append(positions, i)
+		}
+	}
+	var ordered []*ent.KaguyaModelsInfo
+	for _, m := range catalog {
+		if row := bySlug[m.Slug]; row != nil {
+			ordered = append(ordered, row)
+		}
+	}
+	// 并发刷新时目录可能已变动，不能用旧目录覆盖新记录。
+	if len(ordered) == len(positions) {
+		for i, pos := range positions {
+			rows[pos] = ordered[i]
+		}
+	}
 }
 
 // SyncModels 在目录完整读取后一次提交。下架只隐藏，恢复时复用同一个本地 ID，

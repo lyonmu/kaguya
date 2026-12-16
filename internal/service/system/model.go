@@ -332,7 +332,7 @@ func (s *SystemSvc) ModelDelete(ctx context.Context, id string) error {
 
 // ModelLabels 查询模型下拉选项，可按提供商过滤。
 func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelLabelReq) ([]*dtosystem.SystemModelLabelResp, error) {
-	ready, err := s.chatGPTLabelProviders(ctx, req.ProviderID)
+	catalogs, err := s.chatGPTLabelCatalogs(ctx, req.ProviderID)
 	if err != nil {
 		return nil, err
 	}
@@ -356,9 +356,12 @@ func (s *SystemSvc) ModelLabels(ctx context.Context, req *dtosystem.SystemModelL
 		global.Logger.Sugar().Errorf("query model labels failed: %v", err)
 		return nil, err
 	}
+	for id, catalog := range catalogs {
+		orderChatGPTLabels(rows, id, catalog)
+	}
 	items := make([]*dtosystem.SystemModelLabelResp, 0, len(rows))
 	for _, row := range rows {
-		if row.Edges.Provider.ProviderType == consts.ProviderTypeChatGPT && !slices.Contains(ready, row.ProviderID) {
+		if _, ready := catalogs[row.ProviderID]; row.Edges.Provider.ProviderType == consts.ProviderTypeChatGPT && !ready {
 			continue
 		}
 		items = append(items, &dtosystem.SystemModelLabelResp{
