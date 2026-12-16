@@ -222,7 +222,11 @@ func markTurnEndWithPreparation(turnID, conversationID string, status kaguyachat
 		return ErrConversationUpdate
 	}
 	update := db.EntClient.KaguyaChatTurn.UpdateOneID(turnID).Where(kaguyachatturn.ConversationIDEQ(row.ConversationID), kaguyachatturn.StatusEQ(kaguyachatturn.StatusRunning)).
-		SetStatus(status).SetFinishReason(reason).SetFinishedAt(finishedAt.UTC()).SetDurationMs(max(finishedAt.Sub(row.StartedAt).Milliseconds(), 0))
+		SetStatus(status).SetFinishedAt(finishedAt.UTC()).SetDurationMs(max(finishedAt.Sub(row.StartedAt).Milliseconds(), 0))
+	// 启动恢复无法推断上次进程的退出原因，保留已有记录。
+	if reason != "" {
+		update.SetFinishReason(reason)
+	}
 	if audit != nil {
 		update.SetPreparationUsage(audit)
 	}
