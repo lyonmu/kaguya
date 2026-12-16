@@ -19,7 +19,7 @@ type Host struct {
 	assets *assetsHandler
 
 	app    *application.App
-	window *application.WebviewWindow
+	window application.Window
 
 	clipboardMu sync.Mutex
 
@@ -61,8 +61,8 @@ func (h *Host) Run() error {
 		OnShutdown:                  h.onNativeShutdown,
 		DisableDefaultSignalHandler: true,
 		Mac: application.MacOptions{
-			// 用户关闭最后一个窗口即申请退出；是否立即退出仍由 ShouldQuit 决定。
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
+			// 关闭窗口后保留进程，点击 Dock 图标时由 Wails 恢复隐藏的窗口。
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 	})
 	h.app = app

@@ -4,7 +4,7 @@ package desktop
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// 退出协调：Cmd+Q、菜单、窗口关闭与信号先进入同一个关闭状态机，
+// 退出协调：Cmd+Q、菜单退出与信号先进入同一个关闭状态机，
 // 排空完成前 ShouldQuit 拒绝退出，避免事件循环在数据库仍在写入时结束。
 
 // RequestQuit 发起一次统一关闭流程；重复调用不会重复执行。
@@ -38,15 +38,16 @@ func (h *Host) shouldQuit() bool {
 	return false
 }
 
-// handleWindowClosing 拦截用户关闭窗口：先进入关闭流程并提示状态，
-// 避免事件循环在数据库排空完成前结束。
+// handleWindowClosing 只隐藏窗口，保留 WebView 和在途聊天的 SSE 连接。
+// 退出排空期间保留退出提示，待 quitReady 后放行框架的窗口销毁。
 func (h *Host) handleWindowClosing(event *application.WindowEvent) {
 	if h.quitReady.Load() {
 		return
 	}
-	h.RequestQuit()
-	h.showQuitting()
 	event.Cancel()
+	if !h.shutdownStarted.Load() {
+		h.window.Hide()
+	}
 }
 
 // showQuitting 在页面顶层显示退出提示；只使用内置受控脚本。

@@ -46,6 +46,8 @@ When upgrading, quit Kaguya before replacing the app. On the next launch it open
 
 An installed application needs neither Go, Bun, nor a separate database service. Model requests use your configured providers and credentials; project commands and local MCP services use tools installed on the host. Web search and page retrieval use the DeepSeek API key saved under **联网搜索管理**.
 
+On macOS, clicking the red close button (×) hides the window and keeps Kaguya running in the background. Click the Kaguya icon in the Dock to restore the same window. To quit, press `⌘Q` or choose Quit from the application menu.
+
 ### Using a ChatGPT plan
 
 Under **连接 ChatGPT**, enter a provider name, select **使用 ChatGPT 继续**, and sign in and authorize plan usage in your browser. Kaguya loads the account’s available models automatically. Choose one directly in chat or in **系统配置**. Refreshing the list sends no model test and keeps your existing default selection. This connection uses OpenAI Responses and requires no Codex CLI installation. Available models and limits depend on your account and workspace permissions.
