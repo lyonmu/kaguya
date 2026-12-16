@@ -136,7 +136,10 @@ func (e Entry) Open() (*os.Root, error) {
 		return nil, err
 	}
 	defer root.Close()
-	return openDir(root, e.Directory, e.dirInfo)
+	if e.linkInfo != nil && e.dirInfo == nil {
+		return nil, ErrChanged
+	}
+	return e.openPackage(root)
 }
 
 // ReadDocument returns a bounded preview even when the frontmatter is invalid.

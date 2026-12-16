@@ -140,3 +140,57 @@ func TestSkillProjectWorkspaceMove(t *testing.T) {
 		t.Fatalf("project package should remain on disk: %v", err)
 	}
 }
+
+func TestLinkedSharedSkillManagement(t *testing.T) {
+	cfg := setupSkillDB(t)
+	ctx, svc := t.Context(), Service{}
+	home := filepath.Dir(cfg.Path)
+	shared := filepath.Join(home, ".agents", "skills")
+	if err := os.MkdirAll(shared, 0700); err != nil {
+		t.Fatal(err)
+	}
+	target := t.TempDir()
+	for file, content := range map[string]string{
+		skills.Manifest: "---\nname: linked\ndescription: Example\n---\nInstructions.",
+		"note.md":       "reference",
+	} {
+		if err := os.WriteFile(filepath.Join(target, file), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(target, filepath.Join(shared, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	list, err := svc.List(ctx, "")
+	if err != nil || len(list.Items) != 1 || list.Items[0].Status != "active" || !list.Items[0].Enabled || list.Items[0].CanDelete {
+		t.Fatalf("list=%+v err=%v", list, err)
+	}
+	id := list.Items[0].ID
+	detail, err := svc.Detail(ctx, "", id)
+	if err != nil || detail.Document == "" || detail.Revision == "" {
+		t.Fatalf("detail: %v", err)
+	}
+	if _, err = svc.Delete(ctx, "", id, detail.Revision); !errors.Is(err, ErrReadOnly) {
+		t.Fatalf("delete link: %v", err)
+	}
+	if _, err = svc.SetEnabled(ctx, "", id, false); err != nil {
+		t.Fatal(err)
+	}
+	if snapshot, err := svc.Discover(ctx, ""); err != nil || len(snapshot.Effective) != 0 {
+		t.Fatalf("disabled link still effective: %v", err)
+	}
+	if item, err := svc.SetEnabled(ctx, "", id, true); err != nil || item.Status != "active" {
+		t.Fatalf("enable: %+v %v", item, err)
+	}
+	copied, err := svc.Create(ctx, dto.CreateReq{Source: "user", Operation: "copy", SourceID: id})
+	if err != nil || !copied.CanDelete || copied.Status != "active" {
+		t.Fatalf("copy=%+v err=%v", copied, err)
+	}
+	file := filepath.Join(home, ".kaguya", "skills", "linked", "note.md")
+	if err := os.WriteFile(filepath.Join(target, "note.md"), []byte("changed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(file); err != nil || string(data) != "reference" {
+		t.Fatal("copy must be independent of the link target")
+	}
+}

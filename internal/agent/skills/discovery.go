@@ -79,6 +79,7 @@ type Entry struct {
 	WorkspaceKey string
 	Invalid      bool
 	Diagnostic   string
+	linkInfo     fs.FileInfo
 	dirInfo      fs.FileInfo
 	fileInfo     fs.FileInfo
 }
@@ -241,17 +242,32 @@ func readEntry(root *os.Root, source Root, name string) (Entry, bool) {
 	if err != nil {
 		return invalid("无法检查 Skill 目录")
 	}
-	pkg, err := openDir(root, name, e.dirInfo)
+	if e.dirInfo.Mode()&fs.ModeSymlink != 0 {
+		e.linkInfo, e.dirInfo = e.dirInfo, nil
+	}
+	pkg, err := e.openPackage(root)
 	if err != nil {
-		return invalid("Skill 包必须是可访问的真实目录")
+		if e.linkInfo != nil {
+			return invalid("Skill 目录链接不可访问或超出允许范围")
+		}
+		return invalid("无法访问 Skill 目录")
 	}
 	defer pkg.Close()
+	if e.linkInfo != nil {
+		e.dirInfo, err = pkg.Stat(".")
+		if err != nil {
+			return invalid("无法检查 Skill 链接目标")
+		}
+	}
 	_, markerErr := pkg.Lstat(InstallMarker)
 	e.fileInfo, err = pkg.Lstat(Manifest)
 	if markerErr == nil {
 		return invalid("Skill 尚未安装完成")
 	}
 	if errors.Is(err, fs.ErrNotExist) {
+		if e.linkInfo != nil {
+			return invalid("Skill 链接目标缺少 SKILL.md")
+		}
 		return Entry{}, false
 	}
 	if err != nil || !e.fileInfo.Mode().IsRegular() || e.fileInfo.Size() > MaxDocumentBytes {
@@ -274,6 +290,54 @@ func readEntry(root *os.Root, source Root, name string) (Entry, bool) {
 		e.Diagnostic = "name 与包目录名不同"
 	}
 	return e, true
+}
+
+// Only a package entry may be a link. Keep the source and target identities
+// separate: an application upgrade can retarget an intermediate link.
+func (e Entry) openPackage(parent *os.Root) (*os.Root, error) {
+	if e.linkInfo == nil {
+		return openDir(parent, e.Directory, e.dirInfo)
+	}
+	path := filepath.Join(e.Root.Path(), e.Directory)
+	info, err := os.Lstat(path)
+	if err != nil || !os.SameFile(e.linkInfo, info) {
+		return nil, ErrChanged
+	}
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return nil, ErrChanged
+	}
+	// A repository must not expose arbitrary host files as a project skill.
+	// Open the resolved components without following further links.
+	base, relative := filepath.Dir(target), filepath.Base(target)
+	if e.Root.Source == Project {
+		inside, err := filepath.Rel(e.Root.scope.ProjectPath, target)
+		if err != nil || !filepath.IsLocal(inside) {
+			return nil, ErrChanged
+		}
+		// Reopen from the same trusted base as Root.Open, not a project
+		// path which could itself have become a symlink since discovery.
+		base = e.Root.scope.Home
+		relative, err = filepath.Rel(base, target)
+		if err != nil {
+			return nil, ErrChanged
+		}
+	}
+	root, err := os.OpenRoot(base)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	pkg, err := openRelativeDir(root, relative, e.dirInfo, false)
+	if err != nil {
+		return nil, err
+	}
+	current, err := parent.Lstat(e.Directory)
+	if err != nil || !os.SameFile(current, e.linkInfo) {
+		pkg.Close()
+		return nil, ErrChanged
+	}
+	return pkg, nil
 }
 
 func openDir(parent *os.Root, name string, expected fs.FileInfo) (*os.Root, error) {
@@ -440,5 +504,5 @@ func (r Root) Entry(directory string) Entry {
 }
 
 func (e Entry) CanDelete() bool {
-	return e.Root.Source != Shared && e.dirInfo != nil && e.dirInfo.IsDir()
+	return e.Root.Source != Shared && e.linkInfo == nil && e.dirInfo != nil && e.dirInfo.IsDir()
 }
