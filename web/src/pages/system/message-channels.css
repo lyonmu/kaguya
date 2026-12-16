@@ -15,9 +15,7 @@
 .mc-banner, .mc-box { padding: 20px 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); min-width: 0; }
 .mc-banner {
   justify-content: space-between; min-height: 176px; padding: 24px 32px 42px;
-  background: linear-gradient(#ebf3ff00 20%, #ebf3ffb0 62%, transparent 100%), #ebf3ff url('../../assets/day.webp') center bottom / 100% 100% no-repeat;
 }
-.dark .mc-banner { background-color: var(--panel); background-image: linear-gradient(#10172700 20%, #101727a0 62%, transparent 100%), url('../../assets/night.webp'); }
 .mc-banner p, .mc-box p { color: var(--text); margin: 12px 0 5px; }
 .mc-actions, .mc-row, .mc-banner { flex-wrap: wrap; }
 .mc-count { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-weight: 500; }

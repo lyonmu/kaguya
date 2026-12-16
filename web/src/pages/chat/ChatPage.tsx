@@ -161,7 +161,6 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
   const setReferences = (value: Reference[]) => chat.setReferences(value, activeProjectId)
   const busy = saving || chat.loading || chat.streaming
   const opening = !chat.id && !chat.streaming && !chat.turns.length
-  const [scenery, setScenery] = useState(true)
   const composer = useRef<HTMLDivElement>(null)
   const newOrdinary = () => {
     if (saving) return
@@ -265,8 +264,6 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
     <Drawer title={null} aria-label="对话管理" closable={false} placement="left" open={showSidebar} onClose={() => setShowSidebar(false)}
       styles={{ body: { padding: 0 }, section: { maxWidth: '88vw' } }} size={306}>{showSidebar && sidebar(true)}</Drawer>
     <section className={`chat-main desk ${opening ? 'welcome' : 'reading'}`}>
-      {scenery && <div className="scenery" aria-hidden />}
-      <div className="veil" aria-hidden />
       <header className="workspace-top">
         <Button type="text" className="open-mobile" aria-label="打开会话列表" onClick={() => setShowSidebar(true)} icon={<ListIcon size={20} />} />
         {sidebarCollapsed && <Button type="text" className="open-desktop" aria-label="展开会话列表" onClick={() => setSidebarCollapsed(false)} icon={<SidebarSimpleIcon size={20} />} />}
@@ -300,7 +297,6 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
               children: [{ key: 'memory-inherit', label: '继承全局' }, { key: 'memory-readonly', label: '只读（不自动学习）' }, { key: 'memory-off', label: '关闭（本会话不记忆）' }],
             }] : []),
             { key: 'refresh', label: '刷新列表' },
-            { key: 'scenery', label: scenery ? '隐藏山水背景' : '显示山水背景' },
             ...(navigation ? [
               { key: 'collapse', label: navigation.collapsed ? '展开快捷操作' : '收起快捷操作' },
               { key: 'theme', label: '切换颜色模式', children: colorModeItems(navigation) }, { key: 'settings', label: '偏好与配置' },
@@ -315,7 +311,6 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
             if (key === 'settings') navigation?.onSettings()
             if (key === 'favorite') void update({ favorite: !chat.conversation?.favorite })
             if (key === 'code') setCodeOpen(true)
-            if (key === 'scenery') setScenery(value => !value)
             if (key === 'reload') void chat.select(chat.id)
             if (key === 'generate-title') void generateTitle()
             if (key === 'rename') { setTitle(chat.conversation?.title ?? ''); setRenaming(true) }
