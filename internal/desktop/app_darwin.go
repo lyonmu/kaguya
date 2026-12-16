@@ -75,7 +75,7 @@ func (h *Host) Run() error {
 		MinWidth:  h.opts.MinWidth,
 		MinHeight: h.opts.MinHeight,
 		BackgroundColour: application.RGBA{
-			Red: 11, Green: 13, Blue: 16, Alpha: 255,
+			Red: 14, Green: 20, Blue: 32, Alpha: 255,
 		},
 		HTML: startupPage("Kaguya 正在启动", "正在初始化数据库与模型配置…"),
 	})

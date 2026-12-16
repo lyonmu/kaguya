@@ -152,13 +152,13 @@ func startupPage(title, detail string) string {
 :root { color-scheme: dark light; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  background: #f6f7fb; color: #252a39; }
+  background: #faf9f3; color: #242733; }
 main { max-width: 32rem; padding: 2rem; text-align: center; }
 h1 { font-size: 1.1rem; font-weight: 600; margin: 0 0 0.75rem; }
-p { margin: 0; font-size: 0.85rem; line-height: 1.6; color: #566079; white-space: pre-wrap; word-break: break-word; }
+p { margin: 0; font-size: 0.85rem; line-height: 1.6; color: #646975; white-space: pre-wrap; word-break: break-word; }
 @media (prefers-color-scheme: dark) {
-  body { background: #181b23; color: #edf0f9; }
-  p { color: #b1bcd5; }
+  body { background: #0e1420; color: #e9edf6; }
+  p { color: #9faabf; }
 }
 </style>
 </head>
@@ -171,5 +171,5 @@ const quittingScript = `(function(){if(document.getElementById('kaguya-quitting'
 	`var e=document.createElement('div');e.id='kaguya-quitting';` +
 	`e.textContent='Kaguya 正在退出，请稍候…';` +
 	`e.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;` +
-	`background:rgba(11,13,16,.82);color:#e6e6e6;font:14px -apple-system,BlinkMacSystemFont,sans-serif;';` +
+	`background:rgba(14,20,32,.82);color:#e9edf6;font:14px -apple-system,BlinkMacSystemFont,sans-serif;';` +
 	`document.body.appendChild(e);})();`

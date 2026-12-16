@@ -96,8 +96,12 @@ func TestNativeEndpointResponsesAreNotCached(t *testing.T) {
 }
 
 func TestStartupPageFollowsSystemAppearance(t *testing.T) {
-	if !strings.Contains(startupPage("启动", ""), "@media (prefers-color-scheme: dark)") {
+	light, dark, ok := strings.Cut(startupPage("启动", ""), "@media (prefers-color-scheme: dark)")
+	if !ok {
 		t.Fatal("startup page does not respond to the system appearance")
+	}
+	if !strings.Contains(light, "background: #faf9f3") || !strings.Contains(dark, "background: #0e1420") {
+		t.Fatal("startup page does not match the workspace colors")
 	}
 }
 
