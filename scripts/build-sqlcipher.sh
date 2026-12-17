@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Build the official source, not a Go fork's bundled SQLite amalgamation.
-version=4.20.0
-sha256=38705f51b61ac0636a5fd064f9a77fafabc7227b2aa2513f1b14c8bb1102affc
+version=4.22.0
+sha256=da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089
 root=$(cd "$(dirname "$0")/.." && pwd)
 prefix="$root/target/sqlcipher"
 work="$root/target/sqlcipher-build"
