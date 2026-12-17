@@ -224,8 +224,8 @@ func (c chatOwnerConnector) Connect(ctx context.Context) (driver.Conn, error) {
 	return &chatOwnerConn{Conn: base, probe: c.probe, id: id}, nil
 }
 
-// SQLiteConn当前没有SessionResetter/Validator，不能凭包装器新添这些接口：
-// database/sql会因此改变取消后的keepConnOnRollback及连接丢弃行为。
+// 透传 SQLiteConn 的 SessionResetter 和 Validator，保持 database/sql
+// 在事务取消后复用或丢弃连接的行为与原生驱动一致。
 type chatOwnerConn struct {
 	driver.Conn
 	probe       *chatOwnerProbe
@@ -318,6 +318,10 @@ func (c *chatOwnerConn) PrepareContext(ctx context.Context, query string) (drive
 	return c.Conn.(driver.ConnPrepareContext).PrepareContext(ctx, query)
 }
 func (c *chatOwnerConn) Ping(ctx context.Context) error { return c.Conn.(driver.Pinger).Ping(ctx) }
+func (c *chatOwnerConn) ResetSession(ctx context.Context) error {
+	return c.Conn.(driver.SessionResetter).ResetSession(ctx)
+}
+func (c *chatOwnerConn) IsValid() bool { return c.Conn.(driver.Validator).IsValid() }
 
 type chatOwnerNativeTx struct {
 	driver.Tx

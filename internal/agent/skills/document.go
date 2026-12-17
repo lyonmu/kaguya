@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/lyonmu/kaguya/internal/agent/workspace"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 const (
