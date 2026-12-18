@@ -34,7 +34,7 @@ import (
 // initStageTimeout 限制数据库初始数据与提供商密钥校验阶段的耗时。
 const initStageTimeout = 30 * time.Second
 
-// appRuntime 持有 Web 与 Desktop 两种启动模式共享的初始化结果，并提供唯一的
+// appRuntime 持有桌面宿主的初始化结果，并提供唯一的
 // 释放入口。一个进程最多创建一个实例，close 是幂等的。
 //
 // 关闭顺序：先 beginShutdown 停止准入、取消 root context，等待在途 Handler 与
@@ -169,14 +169,14 @@ func (rt *appRuntime) init() error {
 	if err != nil {
 		return rt.fail(fmt.Errorf("load system info for global instructions: %w", err))
 	}
-	if power.Supported && !global.Cfg.Web && (systemInfo.KeepAwakeMode == nil || systemInfo.KeepAwakeOnBattery == nil) {
+	if power.Supported && (systemInfo.KeepAwakeMode == nil || systemInfo.KeepAwakeOnBattery == nil) {
 		return rt.fail(fmt.Errorf("missing desktop power settings"))
 	}
 	instructionManager, err := instructions.New(rt.ctx, systemInfo.GlobalAgentsPaths, instructions.Options{Logger: global.Logger})
 	if err != nil {
 		return rt.fail(fmt.Errorf("load global instructions: %w", err))
 	}
-	if power.Supported && !global.Cfg.Web {
+	if power.Supported {
 		power.Start(logger, *systemInfo.KeepAwakeMode, *systemInfo.KeepAwakeOnBattery)
 	}
 	rt.instructions = instructionManager
@@ -205,12 +205,10 @@ func (rt *appRuntime) init() error {
 	systemapi.UseRuntimeService(rt.systemSvc)
 	rt.startMCPRestore()
 	rt.startMCPRecovery()
-	if global.Cfg.ChannelsEnabled() {
-		rt.channels = channel.New(rt.ctx, db.EntClient, &serviceagent.AgentSvc{})
-		skill.Runtime = rt.channels
-		if err := rt.channels.Restore(); err != nil {
-			return rt.fail(fmt.Errorf("restore message channels: %w", err))
-		}
+	rt.channels = channel.New(rt.ctx, db.EntClient, &serviceagent.AgentSvc{})
+	skill.Runtime = rt.channels
+	if err := rt.channels.Restore(); err != nil {
+		return rt.fail(fmt.Errorf("restore message channels: %w", err))
 	}
 	rt.startModelCatalogSync()
 	rt.startMemoryWorker()

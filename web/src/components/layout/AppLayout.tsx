@@ -1,7 +1,6 @@
-import { Activity, useEffect, useState, type ReactNode, type PropsWithChildren } from 'react'
+import { Activity, useState, type ReactNode, type PropsWithChildren } from 'react'
 import { ArrowLeftIcon, ChatsCircleIcon, ChartBarIcon, DatabaseIcon, ListIcon, RobotIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
 import { Button, Drawer, Menu } from 'antd'
-import { fetchSystemInfo } from '../../features/system-info/api'
 import { MEMORY_ENABLED } from '../../app/features'
 import { ColorModeMenu } from './CommandBar'
 import type { ColorModeMenuProps } from './colorModeItems'
@@ -10,9 +9,9 @@ import '../../styles/moon.css'
 import './preferences.css'
 import { CommandBarContext } from './commandBarContext'
 
-const configurationMenu = (channels: boolean) => [
+const configurationItems = [
   { key: 'ai-providers', icon: <RobotIcon aria-hidden />, label: 'AI 配置' },
-  ...(channels ? [{ key: 'message-channels', icon: <ChatsCircleIcon aria-hidden />, label: '消息渠道' }] : []),
+  { key: 'message-channels', icon: <ChatsCircleIcon aria-hidden />, label: '消息渠道' },
   { key: 'system-info', icon: <SlidersHorizontalIcon aria-hidden />, label: '系统配置' },
   ...(MEMORY_ENABLED ? [{ key: 'memory', icon: <DatabaseIcon aria-hidden />, label: '长期记忆' }] : []),
   { key: 'token-usage', icon: <ChartBarIcon aria-hidden />, label: '用量分析' },
@@ -28,16 +27,6 @@ interface AppLayoutProps extends PropsWithChildren, ColorModeMenuProps {
 
 export function AppLayout({ workspace, children, colorPreference, currentPage, onPageChange, onColorPreferenceChange }: AppLayoutProps) {
   const isChat = currentPage === 'chat'
-  const [channels, setChannels] = useState(false)
-  useEffect(() => {
-    if (isChat) return
-    const controller = new AbortController()
-    void fetchSystemInfo(controller.signal).then(info => {
-      if (!controller.signal.aborted) setChannels(info.channels_enabled === true)
-    }).catch(() => { if (!controller.signal.aborted) setChannels(false) })
-    return () => controller.abort()
-  }, [isChat])
-  const configurationItems = configurationMenu(channels)
   const [actionsCollapsed, setActionsCollapsed] = useState(false)
   const [systemCollapsed, setSystemCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)

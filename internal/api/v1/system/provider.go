@@ -30,7 +30,7 @@ func (b *SystemApiV1Group) SystemProviderPage(c *gin.Context) {
 		dtocode.ProviderQueryFailure.Failure(c)
 		return
 	}
-	resp.ChatGPTAvailable = systemsvc.ChatGPT() != nil && localChatGPTRequest(c.Request)
+	resp.ChatGPTAvailable = systemsvc.ChatGPT() != nil
 	dtocode.SystemSuccess.Success(resp, c)
 }
 

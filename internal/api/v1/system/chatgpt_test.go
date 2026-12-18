@@ -30,20 +30,14 @@ func TestChatGPTLocalAuthorization(t *testing.T) {
 	defer func() { db.EntClient = oldClient }()
 	old, svc := global.Cfg, systemsvc
 	defer func() { global.Cfg = old; systemsvc = svc }()
-	global.Cfg.Web = true
-	global.Cfg.Host = "127.0.0.1"
-	global.Cfg.TrustedHosts = nil
 	global.Cfg.DB.Path = filepath.Join(t.TempDir(), "test.db")
 	systemsvc = servicesystem.NewSystemSvc(t.Context())
-	systemsvc.StartChatGPT(t.Context())
-	defer systemsvc.CloseChatGPT()
 	router := gin.New()
 	handlers := &SystemApiV1Group{}
 	router.POST("/login", handlers.ChatGPTLogin)
 	router.DELETE("/login/:login_id", handlers.ChatGPTLoginStatus)
-	request := func(method, path, peer string) string {
-		req := httptest.NewRequest(method, "http://localhost:9024"+path, strings.NewReader(`{"provider_name":"ChatGPT"}`))
-		req.RemoteAddr = peer
+	request := func(method, path string) string {
+		req := httptest.NewRequest(method, path, strings.NewReader(`{"provider_name":"ChatGPT"}`))
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		if w.Header().Get("Cache-Control") != "no-store" {
@@ -51,10 +45,12 @@ func TestChatGPTLocalAuthorization(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(request("POST", "/login", "192.0.2.2:2222"), "106007") {
-		t.Fatal("remote request accepted")
+	if !strings.Contains(request("POST", "/login"), "106007") {
+		t.Fatal("login accepted before manager initialization")
 	}
-	raw := request("POST", "/login", "127.0.0.1:2222")
+	systemsvc.StartChatGPT(t.Context())
+	defer systemsvc.CloseChatGPT()
+	raw := request("POST", "/login")
 	var r struct {
 		Data struct {
 			ID string `json:"login_id"`
@@ -63,7 +59,7 @@ func TestChatGPTLocalAuthorization(t *testing.T) {
 	if json.Unmarshal([]byte(raw), &r) != nil || r.Data.ID == "" || strings.Contains(raw, "code_verifier") {
 		t.Fatal("invalid login response")
 	}
-	if !strings.Contains(request("DELETE", "/login/"+r.Data.ID, "127.0.0.1:2222"), "canceled") {
+	if !strings.Contains(request("DELETE", "/login/"+r.Data.ID), "canceled") {
 		t.Fatal("cancel failed")
 	}
 }

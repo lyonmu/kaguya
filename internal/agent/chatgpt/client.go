@@ -32,9 +32,6 @@ type Model struct {
 }
 
 func (s *Session) Models(ctx context.Context, force bool) ([]Model, error) {
-	if IsRemote(ctx) {
-		return nil, ErrUnavailable
-	}
 	// 按账户串行拉取，防止较早发起的慢请求覆盖刷新结果。
 	select {
 	case s.catalog <- struct{}{}:
@@ -105,9 +102,6 @@ func (b *responseBody) Close() error { b.stop(); return b.ReadCloser.Close() }
 // Do only accepts inference and account catalog requests. Recreate headers
 // after the SDK so environment credentials cannot affect routing or billing.
 func (s *Session) Do(r *http.Request) (*http.Response, error) {
-	if IsRemote(r.Context()) {
-		return nil, ErrUnavailable
-	}
 	target := r.URL.String()
 	if r.Host != "" && r.Host != "api.openai.com" || !(r.Method == "GET" && target == BaseURL+"/models" || r.Method == "POST" && target == BaseURL+"/responses") {
 		return nil, ErrAccess

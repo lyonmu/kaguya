@@ -290,13 +290,13 @@ it('shows all subscription models immediately, refreshes the list and never send
   assert.ok(calls.every(call => call.startsWith('GET ') && !/catalog|api-key|model\/test/.test(call)))
 })
 
-it('does not offer login or model creation on remote Web', async () => {
+it('does not offer login or model creation when ChatGPT is unavailable', async () => {
   globalThis.fetch = (async (url: RequestInfo | URL) => String(url).includes('/page')
     ? response({ chatgpt_available: false, total: 1, items: [{ ...provider, provider_type: 'chatgpt' }] })
     : response([])) as typeof fetch
   const view = render(<App><ProviderManagementPage /></App>)
   fireEvent.click(await view.findByText('套餐账户'))
-  await view.findByText(/仅限桌面端/)
+  await view.findByText(/ChatGPT 授权服务尚未就绪/)
   assert.equal(view.queryByText('连接 ChatGPT'), null)
   assert.equal(view.queryByText('重新登录'), null)
   assert.equal(view.queryByText('新增模型'), null)

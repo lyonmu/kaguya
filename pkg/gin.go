@@ -11,14 +11,6 @@ import (
 	dtocode "github.com/lyonmu/kaguya/internal/dto/code"
 )
 
-// NewGin 构造 Web 模式引擎：保留原有 Host/Origin/Sec-Fetch-Site 校验。
-// apiPrefix 是业务 API 前缀，仅用于把 panic 转成统一 envelope。
-func NewGin(mode bool, apiPrefix string, trustedHosts ...string) (*gin.Engine, error) {
-	r := newEngine(mode, apiPrefix)
-	r.Use(requestSecurity(apiPrefix, trustedHosts))
-	return r, nil
-}
-
 // NewDesktopGin 构造 Desktop 原生通道使用的引擎。请求来源校验由 Assets 外层
 // 中间件完成，这里只复用通用安全头、请求体限制与 Recovery/日志装配。
 func NewDesktopGin(mode bool, apiPrefix string) (*gin.Engine, error) {

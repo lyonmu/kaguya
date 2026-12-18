@@ -14,7 +14,7 @@ import (
 const (
 	// nativeRouteRoot 是本宿主自己的窄接口前缀，不会进入业务路由。
 	nativeRouteRoot = "/__desktop"
-	// maxRequestBytes 与 Web 模式保持一致的请求体上限。
+	// maxRequestBytes 原生通道的请求体上限。
 	maxRequestBytes int64 = 1024 * 1024
 	// maxClipboardBytes 限制写入系统剪贴板的文本长度。
 	maxClipboardBytes = 512 * 1024
@@ -123,7 +123,7 @@ func decodeNativeJSON(r *http.Request, target any) error {
 	return nil
 }
 
-// writeResponse 输出统一 envelope；Desktop 窄接口与 Web API 共用同一业务码。
+// writeResponse 输出统一 envelope；Desktop 窄接口与业务 API 共用同一业务码。
 func writeResponse(w http.ResponseWriter, status int, response dtocode.Response) {
 	dtocode.WriteHTTP(w, status, response)
 }

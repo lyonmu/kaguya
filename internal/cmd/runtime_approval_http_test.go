@@ -218,13 +218,13 @@ func runRuntimeApprovalHTTP(t *testing.T) {
 	if err := seed.Close(); err != nil {
 		t.Fatal(err)
 	}
-	global.Cfg = config.Cli{Web: true, Host: "127.0.0.1", RouterPrefix: "/kaguya/api", MachineID: 1, DB: cfg, LogInfo: config.LogConfig{Module: "runtime-http-approval", Level: config.InfoLevel, Format: config.JSONFormat}}
+	global.Cfg = config.Cli{RouterPrefix: "/kaguya/api", MachineID: 1, DB: cfg, LogInfo: config.LogConfig{Module: "runtime-http-approval", Level: config.InfoLevel, Format: config.JSONFormat}}
 	rt := newAppRuntime(ctx)
 	defer rt.close()
 	if err := rt.init(); err != nil {
 		t.Fatal(err)
 	}
-	engine, err := pkg.NewGin(false, global.Cfg.RouterPrefix)
+	engine, err := pkg.NewDesktopGin(false, global.Cfg.RouterPrefix)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,6 @@ func runRuntimeApprovalHTTP(t *testing.T) {
 			t.Fatal(err)
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Origin", host.URL)
 		response, err := client.Do(req)
 		if err != nil {
 			t.Fatal("runtime fixture HTTP request", err)
@@ -444,12 +443,12 @@ expired:
 	close(release)
 	await(rootStop)
 	await(gated)
-	shutdownCtx, endShutdown := context.WithTimeout(context.Background(), webShutdownTimeout)
+	shutdownCtx, endShutdown := context.WithTimeout(context.Background(), 10*time.Second)
 	defer endShutdown()
 	if err := host.Config.Shutdown(shutdownCtx); err != nil {
 		t.Fatal("HTTP shutdown", err)
 	}
-	waitCtx, endWait := context.WithTimeout(context.Background(), webDrainBudget)
+	waitCtx, endWait := context.WithTimeout(context.Background(), 25*time.Second)
 	defer endWait()
 	if err := rt.gate.Wait(waitCtx); err != nil {
 		t.Fatal("request gate drain", err)

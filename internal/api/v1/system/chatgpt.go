@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/lyonmu/kaguya/internal/agent/chatgpt"
 	dtocode "github.com/lyonmu/kaguya/internal/dto/code"
-	"github.com/lyonmu/kaguya/internal/global"
 	servicesystem "github.com/lyonmu/kaguya/internal/service/system"
 )
 
@@ -30,14 +29,10 @@ type ChatGPTLogoutResponse struct {
 	Confirmed bool   `json:"revocation_confirmed"`
 }
 
-func localChatGPTRequest(r *http.Request) bool {
-	return !global.Cfg.Web || chatgpt.LocalRequest(r)
-}
-
 func withChatGPT(c *gin.Context, action func(*chatgpt.Manager) (any, error)) {
 	c.Header("Cache-Control", "no-store")
 	m := systemsvc.ChatGPT()
-	if m == nil || !localChatGPTRequest(c.Request) {
+	if m == nil {
 		dtocode.ChatGPTUnavailable.Failure(c)
 		return
 	}

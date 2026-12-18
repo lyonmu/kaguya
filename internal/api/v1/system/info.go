@@ -63,7 +63,7 @@ func (b *SystemApiV1Group) SystemInfoAgentsPaths(c *gin.Context) {
 // SystemInfoUpdate
 // @Tags System Info
 // @Summary 保存全局系统配置
-// @Description 桌面端保持唤醒设置保存后立即生效，Web 模式不管理电源。默认模型及任务模型使用本地记录 ID，空字符串取消选择。基础提示词和同步计划保存后对新请求或调度立即生效，不影响正在执行的请求。全局指令路径在后台加载，保存成功不等于新正文已发布；以 instruction_status 为准。
+// @Description macOS 保持唤醒设置保存后立即生效。Linux 省略电源字段并拒绝设置这些字段。默认模型及任务模型使用本地记录 ID，空字符串取消选择。基础提示词和同步计划保存后对新请求或调度立即生效，不影响正在执行的请求。全局指令路径在后台加载，保存成功不等于新正文已发布；以 instruction_status 为准。
 // @Param data body dtosystem.SystemInfoSaveReq true "系统配置"
 // @Success 200 {object} dtocode.Response{data=dtosystem.SystemInfoResp}
 // @Router /v1/system/info [put]

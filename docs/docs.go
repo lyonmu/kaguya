@@ -2441,7 +2441,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "桌面端保持唤醒设置保存后立即生效，Web 模式不管理电源。默认模型及任务模型使用本地记录 ID，空字符串取消选择。基础提示词和同步计划保存后对新请求或调度立即生效，不影响正在执行的请求。全局指令路径在后台加载，保存成功不等于新正文已发布；以 instruction_status 为准。",
+                "description": "macOS 保持唤醒设置保存后立即生效。Linux 省略电源字段并拒绝设置这些字段。默认模型及任务模型使用本地记录 ID，空字符串取消选择。基础提示词和同步计划保存后对新请求或调度立即生效，不影响正在执行的请求。全局指令路径在后台加载，保存成功不等于新正文已发布；以 instruction_status 为准。",
                 "tags": [
                     "System Info"
                 ],
@@ -7498,9 +7498,6 @@ const docTemplate = `{
                     "maximum": 1000,
                     "minimum": 0
                 },
-                "channels_enabled": {
-                    "type": "boolean"
-                },
                 "chat_max_retries": {
                     "type": "integer",
                     "maximum": 20,
@@ -8476,9 +8473,9 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "v0.0.1",
-	Host:             "localhost:9024",
+	Host:             "",
 	BasePath:         "/kaguya/api",
-	Schemes:          []string{"http"},
+	Schemes:          []string{},
 	Title:            "kaguya Swagger API接口文档",
 	Description:      "kaguya 后端",
 	InfoInstanceName: "swagger",

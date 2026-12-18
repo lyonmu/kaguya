@@ -259,11 +259,11 @@ it('keeps settings destinations and return navigation accessible with a folded s
   const view = render(<AppLayout colorPreference="dark" currentPage="system-info" onPageChange={page => visited.push(page)} onColorPreferenceChange={mode => visited.push(mode)} />)
   fireEvent.click(view.getByLabelText('收起系统菜单'))
   assert.equal(view.getByRole('button', { name: '系统配置' }).getAttribute('aria-current'), 'page')
-  for (const name of ['AI 配置', '用量分析', '切换颜色模式', '对话管理']) {
+  for (const name of ['AI 配置', '消息渠道', '用量分析', '切换颜色模式', '对话管理']) {
     fireEvent.click(view.getByRole('button', { name }))
     if (name === '切换颜色模式') fireEvent.click(await view.findByText('跟随系统'))
   }
-  assert.deepEqual(visited, ['ai-providers', 'token-usage', 'system', 'chat'])
+  assert.deepEqual(visited, ['ai-providers', 'message-channels', 'token-usage', 'system', 'chat'])
 })
 
 it('saves desktop wake modes and preserves the battery choice when disabled', async () => {

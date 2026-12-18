@@ -17,7 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/lyonmu/kaguya/internal/agent/permission"
 	"github.com/lyonmu/kaguya/internal/config"
 	"github.com/lyonmu/kaguya/internal/consts"
@@ -28,6 +27,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/global"
 	"github.com/lyonmu/kaguya/internal/secret"
 	serviceagent "github.com/lyonmu/kaguya/internal/service/agent"
+	"github.com/lyonmu/kaguya/pkg"
 	"github.com/mattn/go-sqlite3"
 )
 
@@ -297,7 +297,7 @@ func seedRuntimeRestore(t *testing.T, dir, project, schema, url string, persistW
 
 func runRestoredRuntime(t *testing.T) {
 	dir, project := *runtimeRestoreFixture, *runtimeRestoreProject
-	global.Cfg = config.Cli{Web: true, Host: "127.0.0.1", Port: 9024, MachineID: 1, RouterPrefix: "/kaguya/api", DB: config.DatabaseConfig{Path: filepath.Join(dir, "restored.db"), KeyFile: filepath.Join(dir, "key")}, LogInfo: config.LogConfig{Module: "restore-test", Level: config.InfoLevel, Format: config.JSONFormat}}
+	global.Cfg = config.Cli{MachineID: 1, RouterPrefix: "/kaguya/api", DB: config.DatabaseConfig{Path: filepath.Join(dir, "restored.db"), KeyFile: filepath.Join(dir, "key")}, LogInfo: config.LogConfig{Module: "restore-test", Level: config.InfoLevel, Format: config.JSONFormat}}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	rt := newAppRuntime(ctx)
@@ -334,7 +334,11 @@ func runRestoredRuntime(t *testing.T) {
 			t.Fatal("full runtime lost persisted title source or repeated its claim")
 		}
 		if *runtimeRestorePhase == 1 {
-			handler, err := rt.newEngine(gin.New())
+			engine, err := pkg.NewDesktopGin(false, global.Cfg.RouterPrefix)
+			if err != nil {
+				t.Fatal(err)
+			}
+			handler, err := rt.newEngine(engine)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -411,9 +415,8 @@ func runRestoredRuntime(t *testing.T) {
 
 func runtimeApprovalAPI(t *testing.T, handler http.Handler, id, decision string) restoredDecision {
 	t.Helper()
-	request := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:9024/kaguya/api/v1/chat/conversation/runtime-conv/approvals/"+id, strings.NewReader(`{"decision":"`+decision+`"}`))
+	request := httptest.NewRequest(http.MethodPost, global.Cfg.RouterPrefix+"/v1/chat/conversation/runtime-conv/approvals/"+id, strings.NewReader(`{"decision":"`+decision+`"}`))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Origin", "http://127.0.0.1:9024")
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	var result restoredDecision

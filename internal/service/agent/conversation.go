@@ -517,9 +517,6 @@ func attachTitleJobStatus(ctx context.Context, items []dtochat.ConversationResp)
 
 func (s *AgentSvc) ConversationPage(ctx context.Context, req *dtochat.ConversationPageReq) (*dtochat.ConversationListResp, error) {
 	q := db.EntClient.KaguyaConversation.Query().Where(kaguyaconversation.DeletedAtIsNil())
-	if !global.Cfg.ChannelsEnabled() {
-		q.Where(kaguyaconversation.SourceEQ(kaguyaconversation.SourceLocal))
-	}
 	if req.ProjectID != "" {
 		if req.IsProject != nil && !*req.IsProject {
 			return nil, ErrConversationUpdate
@@ -564,9 +561,6 @@ func (s *AgentSvc) ConversationDetail(ctx context.Context, id string) (*dtochat.
 	}
 	if err != nil {
 		return nil, err
-	}
-	if row.Source == "channel" && !global.Cfg.ChannelsEnabled() {
-		return nil, ErrConversationNotFound
 	}
 	resp := conversationResp(row)
 	lastModelID, err := conversationLastModelID(ctx, id)
@@ -772,9 +766,6 @@ func (s *AgentSvc) ConversationDelete(ctx context.Context, id string, purgeMemor
 	}
 	defer func() { _ = tx.Rollback() }()
 	del := tx.Client().KaguyaConversation.UpdateOneID(id).Where(kaguyaconversation.DeletedAtIsNil())
-	if !global.Cfg.ChannelsEnabled() {
-		del.Where(kaguyaconversation.SourceEQ(kaguyaconversation.SourceLocal))
-	}
 	err = del.SetDeletedAt(time.Now()).Exec(ctx)
 	if ent.IsNotFound(err) {
 		return ErrConversationNotFound
@@ -951,11 +942,6 @@ func storedBlock(b *ent.KaguyaChatBlock) (dtochat.StoredBlock, error) {
 }
 
 func (s *AgentSvc) ConversationBlock(ctx context.Context, req *dtochat.BlockDetailReq) (*dtochat.StoredBlock, error) {
-	if !global.Cfg.ChannelsEnabled() {
-		if _, err := s.ConversationDetail(ctx, req.ID); err != nil {
-			return nil, err
-		}
-	}
 	if req.TurnIndex < 1 || req.Sequence < 1 {
 		return nil, ErrConversationUpdate
 	}

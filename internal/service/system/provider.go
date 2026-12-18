@@ -122,7 +122,7 @@ func (s *SystemSvc) ProviderUpdate(ctx context.Context, id string, req *dtosyste
 		return nil, err
 	}
 	if old.ProviderType == consts.ProviderTypeChatGPT || kind == consts.ProviderTypeChatGPT {
-		if old.ProviderType != kind || req.BaseURL != chatgpt.BaseURL || req.APIKey != "" || s.chatgpt == nil || chatgpt.IsRemote(ctx) {
+		if old.ProviderType != kind || req.BaseURL != chatgpt.BaseURL || req.APIKey != "" || s.chatgpt == nil {
 			return nil, chatgpt.ErrAccess
 		}
 	}

@@ -249,3 +249,19 @@ func TestNativeAgentsPathsBodyLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestForeignWindowCannotStartChatGPTLogin(t *testing.T) {
+	assets := newAssetsHandler(t.Context(), pkg.NewAdmission(), "/kaguya/api")
+	assets.setWindow(7)
+	assets.publish(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("foreign window reached ChatGPT login")
+	}))
+	request := nativeRequest(t, http.MethodPost, "/kaguya/api/v1/system/chatgpt/login", "{}", func(r *http.Request) {
+		r.Header.Set("x-wails-window-id", "8")
+	})
+	w := httptest.NewRecorder()
+	assets.nativeMiddleware(assets).ServeHTTP(w, request)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("login status %d", w.Code)
+	}
+}

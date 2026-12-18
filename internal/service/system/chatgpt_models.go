@@ -19,7 +19,7 @@ import (
 // 首次加载模型选择器时也取目录，已登录的旧安装无需重新授权或打开设置。
 // 网络失败继续使用上一次成功同步的记录，不阻塞其他提供商的使用。
 func (s *SystemSvc) chatGPTLabelCatalogs(ctx context.Context, providerID string) (map[string][]chatgpt.Model, error) {
-	if s.chatgpt == nil || chatgpt.IsRemote(ctx) {
+	if s.chatgpt == nil {
 		return nil, nil
 	}
 	q := db.EntClient.KaguyaChatGPTAccount.Query().Where(account.StatusEQ(chatgpt.Ready))

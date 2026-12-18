@@ -16,7 +16,7 @@ const (
 	releaseDelay = 30 * time.Second
 )
 
-// Desktop 只在桌面宿主启动后绑定原生驱动。Web 进程不监听供电也不申请断言。
+// Desktop 只在支持电源管理的平台绑定原生驱动。
 var Desktop Manager
 
 type driver interface {

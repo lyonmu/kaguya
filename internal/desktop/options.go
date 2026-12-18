@@ -28,7 +28,7 @@ type Options struct {
 
 	// RootContext 取消后所有经原生通道进入的请求都会被取消。
 	RootContext context.Context
-	// Admission 与 Web 模式共用同一套请求准入控制。
+	// Admission 控制关闭期间的请求准入。
 	Admission *pkg.Admission
 
 	// Start 执行共享初始化并返回业务 Handler，只运行一次。

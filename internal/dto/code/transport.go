@@ -6,7 +6,7 @@ import (
 )
 
 var (
-	// 传输边界响应：Web 与 Desktop 同义共码，客户端按 code 分类展示，
+	// 传输边界响应：原生通道与业务 API 共用，客户端按 code 分类展示，
 	// 不依赖 HTTP 状态判断业务含义。HTTP 状态仍保留给网络层与网关。
 	RequestForbidden = Response{Code: 100002, Message: "请求被拒绝"}
 	RequestTooLarge  = Response{Code: 100003, Message: "请求内容过大"}

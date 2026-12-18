@@ -737,7 +737,7 @@ export function ProviderManagementPage() {
         {subscription && selectedProviderID ? (
           data.chatgpt_available
             ? <ChatGPTAccount key={selectedProviderID} id={selectedProviderID} onSync={reload} cached={selectedProvider.models} />
-            : <Alert type="warning" title="ChatGPT 套餐仅限桌面端或本机直连 Web 使用" />
+            : <Alert type="warning" title="ChatGPT 授权服务尚未就绪" />
         ) : (
           <SettingsTable<AIModel>
             columns={modelColumns}

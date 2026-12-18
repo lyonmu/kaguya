@@ -12,7 +12,6 @@ import (
 	"charm.land/fantasy"
 	"github.com/lyonmu/kaguya/internal/consts"
 	dto "github.com/lyonmu/kaguya/internal/dto/chat"
-	"github.com/lyonmu/kaguya/internal/global"
 	"github.com/lyonmu/kaguya/internal/secret"
 	store "github.com/lyonmu/kaguya/internal/service/channelstore"
 )
@@ -95,18 +94,11 @@ data: [DONE]
 	if !rejected || client.KaguyaChatTurn.Query().CountX(ctx) != 1 {
 		t.Fatal("local chat accepted channel id")
 	}
-	prior := global.Cfg
-	t.Cleanup(func() { global.Cfg = prior })
-	global.Cfg.Web = true
-	global.Cfg.WebChannels = false
-	if _, err := svc.ConversationDetail(ctx, c.ID); err == nil {
-		t.Fatal("private channel detail in default web mode")
+	if _, err := svc.ConversationDetail(ctx, c.ID); err != nil {
+		t.Fatalf("desktop channel history: %v", err)
 	}
-	if _, err := svc.ConversationContext(ctx, c.ID); err == nil {
-		t.Fatal("private context in default web mode")
-	}
-	if err = svc.ConversationDelete(ctx, c.ID, false); err == nil {
-		t.Fatal("deleted private channel in default web mode")
+	if _, err := svc.ConversationContext(ctx, c.ID); err != nil {
+		t.Fatalf("desktop channel context: %v", err)
 	}
 }
 

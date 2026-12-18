@@ -226,29 +226,32 @@ func TestConcurrentRefreshAndLogout(t *testing.T) {
 	}
 }
 
-func TestWebRequestBoundary(t *testing.T) {
-	m := New(t.Context(), new(memoryStore), "")
+func TestLoginListenerRejectsBusinessRequests(t *testing.T) {
+	m := New(t.Context(), new(memoryStore), filepath.Join(t.TempDir(), "host"))
 	defer m.Close()
-	s := m.Session("1")
-	for _, tc := range []struct{ host, peer, forwarded string }{
-		{"127.0.0.1:9024", "203.0.113.7:80", ""},
-		{"localhost", "[::1]:80", "127.0.0.1"},
-		{"203.0.113.7", "127.0.0.1:80", ""},
-	} {
-		req, _ := http.NewRequest("GET", "http://"+tc.host, nil)
-		req.RemoteAddr = tc.peer
-		req.Header.Set("X-Forwarded-For", tc.forwarded)
-		ctx := RestrictWebRequest(req).Context()
-		if _, err := s.Models(ctx, false); err != ErrUnavailable {
-			t.Fatal(tc, err)
-		}
-		r, _ := http.NewRequestWithContext(ctx, "POST", BaseURL+"/responses", nil)
-		if _, err := s.Do(r); err != ErrUnavailable {
-			t.Fatal(tc, err)
-		}
-		if _, err := s.Logout(ctx); err != ErrUnavailable {
-			t.Fatal(tc, err)
-		}
+	login, err := m.Start(t.Context(), "ChatGPT", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth, err := url.Parse(login.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirect, err := url.Parse(auth.Query().Get("redirect_uri"))
+	if err != nil || redirect.Hostname() != "127.0.0.1" || redirect.Port() == "" || redirect.Path != "/auth/callback" {
+		t.Fatal("invalid OAuth callback")
+	}
+	redirect.Path = "/kaguya/api/v1/system/info"
+	resp, err := http.Get(redirect.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatal("business request accepted on OAuth port")
+	}
+	if result, err := m.Status(login.ID, true); err != nil || result.Status != "canceled" {
+		t.Fatal("invalid callback changed login state")
 	}
 }
 

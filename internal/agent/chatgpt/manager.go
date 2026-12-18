@@ -26,7 +26,7 @@ const (
 )
 
 var (
-	ErrUnavailable = errors.New("请在桌面端或本机直连 Web 中使用 ChatGPT")
+	ErrUnavailable = errors.New("ChatGPT 授权服务尚未就绪")
 	ErrLogin       = errors.New("请重新登录 ChatGPT")
 	ErrPlan        = errors.New("尚未授权使用 ChatGPT 套餐")
 	ErrBusy        = errors.New("已有 ChatGPT 登录正在进行")
@@ -252,9 +252,6 @@ func (a *Account) clear(status string) {
 }
 
 func (s *Session) Logout(ctx context.Context) (bool, error) {
-	if IsRemote(ctx) {
-		return false, ErrUnavailable
-	}
 	s.mu.Lock()
 	s.blocked = true
 	s.cancel()

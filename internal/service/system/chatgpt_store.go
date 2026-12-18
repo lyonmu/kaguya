@@ -3,7 +3,6 @@ package system
 import (
 	"context"
 	"encoding/json"
-	"net"
 	"path/filepath"
 	"sync/atomic"
 
@@ -22,9 +21,6 @@ var localChatGPT atomic.Pointer[chatgpt.Manager]
 
 func (s *SystemSvc) StartChatGPT(ctx context.Context) {
 	cfg := global.Cfg
-	if cfg.Web && (!net.ParseIP(cfg.Host).IsLoopback() || len(cfg.TrustedHosts) != 0) {
-		return
-	}
 	s.chatgpt = chatgpt.New(ctx, chatGPTStore{db.EntClient}, filepath.Join(filepath.Dir(cfg.DB.Path), "chatgpt-host-id"))
 	localChatGPT.Store(s.chatgpt)
 }

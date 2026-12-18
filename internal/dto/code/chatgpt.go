@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	ChatGPTUnavailable   = Response{Code: 106007, Message: "请在桌面端或本机直连 Web 中使用 ChatGPT"}
+	ChatGPTUnavailable   = Response{Code: 106007, Message: "ChatGPT 授权服务尚未就绪"}
 	ChatGPTLoginBusy     = Response{Code: 106008, Message: "已有 ChatGPT 登录正在进行"}
 	ChatGPTLoginMissing  = Response{Code: 106009, Message: "登录请求不存在或已过期"}
 	ChatGPTLoginRequired = Response{Code: 106010, Message: "请重新登录 ChatGPT"}
