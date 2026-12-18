@@ -111,6 +111,7 @@ it('hides runtime details, toggles the conversation panel and offers model selec
     return response({ items: [], total: 0 })
   }) as typeof fetch
   const view = render(<App><ChatPage /></App>)
+  assert.ok(view.getByTitle(/新建普通对话 +Ctrl\+Shift\+O/))
   assert.equal(view.queryByText('运行详情'), null)
   assert.ok(view.container.querySelector('.chat-sidebar'))
   fireEvent.click(view.getByLabelText('收起会话列表'))

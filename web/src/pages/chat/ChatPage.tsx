@@ -42,6 +42,7 @@ const titleJobLabels: Record<TitleJobStatus, string> = { pending: '标题排队�
 export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string; onOpened?: () => void } = {}) {
   const { message } = App.useApp()
   const navigation = useContext(CommandBarContext)
+  const newChatShortcut = navigator.platform?.startsWith('Mac') ? '⇧⌘O' : 'Ctrl+Shift+O'
   const [view, setView] = useState<'全部' | '对话' | '项目'>('全部')
   const [hideChats, setHideChats] = useState(false)
   const [editRequest, setEditRequest] = useState<{ project?: Project }>()
@@ -213,7 +214,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
         <Button type="text" aria-label="收起会话列表" onClick={() => mobile ? setShowSidebar(false) : setSidebarCollapsed(true)} icon={<SidebarSimpleIcon size={20} />} />
       </div>
       <GlassButton className="w-full bg-[var(--action)] text-[var(--onAction)]" icon={<NotePencilIcon weight="bold" />} material="tinted" iconPosition="start"
-        disabled={saving || !showConversations} title={view === '项目' ? '新建项目对话' : '新建普通对话  ⇧⌘O'} onClick={view === '项目' ? () => select('') : newOrdinary}>
+        disabled={saving || !showConversations} title={view === '项目' ? '新建项目对话' : `新建普通对话  ${newChatShortcut}`} onClick={view === '项目' ? () => select('') : newOrdinary}>
         {view === '项目' ? '新建项目对话' : '新建普通对话'}
       </GlassButton>
       {view === '全部' && <WorkspaceSearch onProject={chooseProject} onChat={selectLocal} />}

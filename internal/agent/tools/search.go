@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -234,6 +235,29 @@ func (s *Set) streamCommand(ctx context.Context, command string, args []string, 
 	}
 	return nil
 }
+
+func findCommand() (string, error) {
+	cmd, err := exec.LookPath("fd")
+	if runtime.GOOS != "linux" || !errors.Is(err, exec.ErrNotFound) {
+		return cmd, err
+	}
+	// LookPath 在整个 PATH 都没有可执行候选时也会用 ErrNotFound 表示权限错误。
+	// 确认 fd 确实不存在，不能用另一个程序掩盖权限、链接或启动问题。
+	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+		candidate := filepath.Join(dir, "fd")
+		if _, statErr := os.Lstat(candidate); statErr == nil {
+			return "", fmt.Errorf("fd is not executable: %s", candidate)
+		} else if !os.IsNotExist(statErr) {
+			return "", statErr
+		}
+	}
+	cmd, err = exec.LookPath("fdfind")
+	if errors.Is(err, exec.ErrNotFound) {
+		return "", fmt.Errorf("fd and fdfind unavailable; install fd-find: %w", err)
+	}
+	return cmd, err
+}
+
 func (s *Set) find(ctx context.Context, in FindInput) (fantasy.ToolResponse, error) {
 	limit, err := effectiveLimit(in.Limit, 1000)
 	if err != nil {
@@ -259,7 +283,11 @@ func (s *Set) find(ctx context.Context, in FindInput) (fantasy.ToolResponse, err
 	}
 	args = append(args, "--", pattern, path)
 	lines := []string{}
-	err = s.streamCommand(ctx, "fd", args, true, func(line string) (bool, error) {
+	command, err := findCommand()
+	if err != nil {
+		return fantasy.ToolResponse{}, err
+	}
+	err = s.streamCommand(ctx, command, args, true, func(line string) (bool, error) {
 		suffix := ""
 		if strings.HasSuffix(line, "/") {
 			suffix = "/"

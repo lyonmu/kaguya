@@ -427,7 +427,7 @@ func TestSearchTools(t *testing.T) {
 			t.Fatal("invalid regex accepted")
 		}
 	}
-	if _, err := exec.LookPath("fd"); err == nil {
+	if _, err := findCommand(); err == nil {
 		r = run(t, s.FindTool(), FindInput{Pattern: "*.go"})
 		requireOK(t, r)
 		if !strings.Contains(r.Content, "a.go") || !strings.Contains(r.Content, "dir/b.go") {
@@ -441,8 +441,8 @@ func TestSearchToolsHonorGitignoreOutsideRepository(t *testing.T) {
 	if _, err := exec.LookPath("rg"); err != nil {
 		t.Skip("ripgrep is required")
 	}
-	if _, err := exec.LookPath("fd"); err != nil {
-		t.Skip("fd is required")
+	if _, err := findCommand(); err != nil {
+		t.Skip(err)
 	}
 	s := setup(t)
 	if inGitRepository(s.cwd) {
