@@ -51,12 +51,15 @@ func TestDesktopInstance(t *testing.T) {
 		}
 		return
 	}
-	dir, address := t.TempDir(), os.Getenv("DBUS_SESSION_BUS_ADDRESS")
+	dir := t.TempDir()
 	if err := os.Chmod(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
+	// 走实际启动入口，覆盖当前登录用户（包括 root）的私有会话。
+	t.Setenv("DISPLAY", ":99")
+	t.Setenv("XDG_RUNTIME_DIR", dir)
 	acquire := func() *Instance {
-		inst, err := acquireInstance(dir, address)
+		inst, err := AcquireInstance()
 		if err != nil || inst == nil {
 			t.Fatalf("expected primary instance: %v", err)
 		}
@@ -67,7 +70,7 @@ func TestDesktopInstance(t *testing.T) {
 	var group sync.WaitGroup
 	for range 10 {
 		group.Go(func() {
-			if other, err := acquireInstance(dir, address); err != nil || other != nil {
+			if other, err := AcquireInstance(); err != nil || other != nil {
 				t.Errorf("secondary instance: %v", err)
 			}
 		})
@@ -98,14 +101,14 @@ func TestDesktopInstance(t *testing.T) {
 		t.Fatal("lost early activation")
 	}
 	h.RequestQuit()
-	if other, err := acquireInstance(dir, address); err == nil || other != nil || len(first.activate) != 0 {
+	if other, err := AcquireInstance(); err == nil || other != nil || len(first.activate) != 0 {
 		t.Fatal("activation accepted while stopping")
 	}
 	if err := first.conn.Close(); err != nil {
 		t.Fatal(err)
 	}
 	<-first.conn.Context().Done()
-	if _, err := acquireInstance(dir, address); !errors.Is(err, unix.EWOULDBLOCK) {
+	if _, err := AcquireInstance(); !errors.Is(err, unix.EWOULDBLOCK) {
 		t.Fatalf("lost bus should not release file lock: %v", err)
 	}
 	h.finishRun()

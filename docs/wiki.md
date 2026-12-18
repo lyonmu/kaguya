@@ -460,7 +460,7 @@ For Developer ID signing, run `CODESIGN_IDENTITY=... make sign-macos`. To notari
 
 ### Local build on Ubuntu 24.04 amd64
 
-Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. Use administrator privileges only to install packages. Build and launch the app as a regular user.
+Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. We recommend building and running as a regular user and using administrator privileges only to install packages.
 
 ```sh
 sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
@@ -475,7 +475,9 @@ Both platforms use the Wails native channel for Go services. The business API ha
 
 On macOS, × hides the window. Restore it from the Dock or menu bar and quit with `⌘Q` or the menu. The menu bar shows active tasks and wake status. Adjust sleep prevention in system settings. A Finder launch tries to import the full exported environment from `~/.zshrc` via a login shell with a five-second timeout.
 
-Ubuntu requires a graphical login as a regular user with a session D-Bus. Clicking × hides the window while tasks continue. Launch Kaguya again from the app list, a Dock launcher or `/usr/bin/kaguya` to restore the same window. A second launch only requests activation. **Press `Ctrl+Q` in the window to quit** before changing launch options. Linux has no tray, top bar indicator or power settings. Network activity may stop during system sleep.
+Ubuntu requires the current user’s own graphical session, `XDG_RUNTIME_DIR` and session D-Bus. You can also launch Kaguya directly from a root desktop session. When Kaguya runs as root, Bash and local MCP services also run with root privileges.
+
+Clicking × hides the window while tasks continue. Launch Kaguya again from the app list, a Dock launcher or `/usr/bin/kaguya` to restore the same window. A second launch only requests activation. **Press `Ctrl+Q` in the window to quit** before changing launch options. Linux has no tray, top bar indicator or power settings. Network activity may stop during system sleep.
 
 The Ubuntu launcher tries to read exported tool paths and other environment variables from an interactive Bash or Zsh login shell with a five-second timeout. Launch settings, home directory, display and session bus remain unchanged. On failure it keeps the desktop environment. Terminal launches inherit the terminal environment.
 

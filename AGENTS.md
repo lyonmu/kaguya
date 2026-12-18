@@ -26,7 +26,7 @@
 
 ## 数据与部署
 
-- 关闭窗口仅隐藏。macOS 通过 Dock 或菜单栏恢复，按 `⌘Q` 或菜单退出。Ubuntu 通过应用列表、Dock 启动器或 `/usr/bin/kaguya` 恢复，按 `Ctrl+Q` 完全退出。Linux 不提供托盘、顶部状态菜单或电源管理，不返回或覆盖存量电源设置。主机须提供 Bash 和项目工具链。`make install` 构建并安装到 `~/.local/bin/<仓库目录名>`，须先创建目标目录。
+- 关闭窗口仅隐藏。macOS 通过 Dock 或菜单栏恢复，按 `⌘Q` 或菜单退出。Ubuntu 支持普通用户或 root 自己的图形会话，保留用户运行目录归属与锁校验。通过应用列表、Dock 启动器或 `/usr/bin/kaguya` 恢复，按 `Ctrl+Q` 完全退出。Linux 不提供托盘、顶部状态菜单或电源管理，不返回或覆盖存量电源设置。主机须提供 Bash 和项目工具链。`make install` 构建并安装到 `~/.local/bin/<仓库目录名>`，须先创建目标目录。
 - 默认数据与密钥在 `~/.kaguya/kaguya.db` / `~/.kaguya/kaguya.key`，不写入应用包。仅全新数据库且未指定密钥路径时自动生成默认密钥；已有数据缺密钥必须报错。备份须退出应用并保留数据库、剩余 WAL/SHM 和密钥，不同时以多个实例打开同一数据库。
 - Finder 启动时 `internal/desktop/environment_darwin.go` 尝试通过登录 shell 显式加载 `~/.zshrc`，并导入其中导出的完整环境（5 秒超时）；终端启动沿用已有环境。不要把主机目录或终端环境硬编码进应用。 Ubuntu 启动器用 `KAGUYA_DESKTOP_LAUNCH=1` 触发 Bash/Zsh 交互登录环境导入（5 秒超时），不覆盖配置、HOME、显示与会话变量。
 - `make native` 先在 `target/` 下构建固定版本的 C 依赖：macOS 构建 OpenSSL 静态库到 `target/openssl`，再构建 SQLCipher 到 `target/sqlcipher`；两者都以 `MACOSX_DEPLOYMENT_TARGET`（默认 14.0）为部署目标。Ubuntu 默认使用系统 `libssl-dev` 的 `libcrypto.a`，对 WebKit 隐藏静态归档符号。Go 侧固定使用 `github.com/mattn/go-sqlite3`（`USE_LIBSQLITE3`），`modernc.org/sqlite` 仅作为测试用的明文对照引擎。不要重新引入其他数据库驱动。

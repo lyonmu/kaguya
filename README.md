@@ -42,7 +42,7 @@ When upgrading, quit Kaguya before replacing the app. On the next launch it open
 
 ### Local build on Ubuntu 24.04 amd64
 
-Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. Use administrator privileges only to install packages. Build and launch the app as a regular user.
+Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. We recommend building and running as a regular user and using administrator privileges only to install packages.
 
 ```sh
 sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
@@ -63,7 +63,9 @@ On macOS, clicking the red close button (×) hides the window and keeps Kaguya r
 
 The number beside the menu bar icon counts active conversations, including those waiting for tool approval. It disappears when idle. Click the icon to see whether Kaguya is currently keeping the Mac awake. The menu shows no conversation titles or message content.
 
-Ubuntu requires a graphical login as a regular user with a session D-Bus. Clicking × hides the window while tasks continue. Launch Kaguya again from the app list, a Dock launcher or `/usr/bin/kaguya` to restore the same window. A second launch only requests activation. **Press `Ctrl+Q` in the window to quit** before changing launch options. Linux has no tray, top bar indicator or power settings. Network activity may stop during system sleep.
+Ubuntu requires the current user’s own graphical session, `XDG_RUNTIME_DIR` and session D-Bus. You can also launch Kaguya directly from a root desktop session. When Kaguya runs as root, Bash and local MCP services also run with root privileges.
+
+Clicking × hides the window while tasks continue. Launch Kaguya again from the app list, a Dock launcher or `/usr/bin/kaguya` to restore the same window. A second launch only requests activation. **Press `Ctrl+Q` in the window to quit** before changing launch options. Linux has no tray, top bar indicator or power settings. Network activity may stop during system sleep.
 
 ### Long conversations and automatic compaction
 

@@ -37,9 +37,6 @@ func AcquireInstance() (*Instance, error) {
 	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
 		return nil, errors.New("请在已登录的图形桌面中启动 Kaguya，未找到 X11 或 Wayland 显示")
 	}
-	if os.Geteuid() == 0 {
-		return nil, errors.New("请以普通桌面用户启动 Kaguya，不要使用 sudo")
-	}
 	return acquireInstance(os.Getenv("XDG_RUNTIME_DIR"), os.Getenv("DBUS_SESSION_BUS_ADDRESS"))
 }
 
