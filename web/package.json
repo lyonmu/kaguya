@@ -4,11 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "bun test",
-    "preview": "vite preview"
+    "test": "bun test"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

@@ -130,13 +130,4 @@ export default defineConfig({
       },
     },
   },
-  server: {
-    proxy: {
-      '/kaguya/api': {
-        target: 'http://127.0.0.1:9024',
-        // Preserve the browser's matching Host/Origin through the local proxy.
-        changeOrigin: false,
-      },
-    },
-  },
 })

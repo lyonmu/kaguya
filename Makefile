@@ -1,4 +1,4 @@
-.PHONY: build backend frontend install clean test docker default native avatars
+.PHONY: build backend frontend install clean test default native avatars
 
 default: build
 
@@ -75,11 +75,6 @@ sign-macos: package-macos
 .PHONY: notarize-macos
 notarize-macos: package-macos
 	CODESIGN_IDENTITY='$(CODESIGN_IDENTITY)' NOTARY_PROFILE='$(NOTARY_PROFILE)' bash scripts/sign-macos.sh notarize
-
-.PHONY: docker
-docker:
-	docker build -t $(PROJECT_NAME):$(VERSION) .
-	docker tag $(PROJECT_NAME):$(VERSION) $(PROJECT_NAME):latest
 
 .PHONY: test
 test: native
