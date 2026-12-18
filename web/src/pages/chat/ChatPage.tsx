@@ -17,12 +17,17 @@ import { GlassTabs } from '../../components/liquid-glass/glass-tabs'
 import { GlassButton } from '../../components/liquid-glass/glass-button'
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '../../components/liquid-glass/glass-button-group'
 import { KaguyaAvatar } from '../../components/KaguyaAvatar'
-import { colorModeItems } from '../../components/layout/colorModeItems'
+import { colorModeItems, colorModes } from '../../components/layout/colorModeItems'
 import { CommandBarContext } from '../../components/layout/commandBarContext'
 import { WorkspacePicker } from './WorkspacePicker'
 import { WorkspaceSearch } from './WorkspaceSearch'
 import { CommandBar } from '../../components/layout/CommandBar'
-import { ArrowClockwiseIcon, CaretRightIcon, ChatCircleDotsIcon, NotePencilIcon, StarIcon, CodeIcon, DotsThreeIcon, FolderIcon, ListIcon, PencilSimpleIcon, PlusIcon, PuzzlePieceIcon, SidebarSimpleIcon, TrashIcon } from '@phosphor-icons/react'
+import {
+  ArrowClockwiseIcon, ArrowsClockwiseIcon, ArrowsInLineHorizontalIcon, ArrowsOutLineHorizontalIcon,
+  BrainIcon, CaretRightIcon, ChatCircleDotsIcon, CodeIcon, DotsThreeIcon, EyeIcon, FolderIcon,
+  GearSixIcon, ListIcon, MagicWandIcon, NotePencilIcon, PencilSimpleIcon, PlusIcon, ProhibitIcon,
+  PuzzlePieceIcon, SidebarSimpleIcon, StarIcon, TrashIcon, TreeStructureIcon,
+} from '@phosphor-icons/react'
 import { ProjectPanel } from '../../features/project/ProjectPanel'
 import type { Project } from '../../features/project/api'
 import { fetchProject } from '../../features/project/api'
@@ -284,7 +289,7 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
               { key: 'new', label: '新建对话', icon: <PlusIcon />, disabled: saving },
               { key: 'reload', label: '重新加载历史', icon: <ArrowClockwiseIcon />, disabled: busy },
               ...(!channel ? [
-              { key: 'generate-title', label: '补生成标题', disabled: busy || chat.conversation?.title !== '新对话' },
+              { key: 'generate-title', label: '补生成标题', icon: <MagicWandIcon aria-hidden />, disabled: busy || chat.conversation?.title !== '新对话' },
               { key: 'rename', label: '重命名', icon: <PencilSimpleIcon />, disabled: busy || !chat.conversation },
               { key: 'favorite', label: chat.conversation?.favorite ? '取消收藏' : '收藏对话', icon: <StarIcon />, disabled: busy || !chat.conversation },
               ] : []),
@@ -294,13 +299,19 @@ export function ChatPage({ channelHistory, onOpened }: { channelHistory?: string
               { key: 'edit', label: '编辑项目', icon: <FolderIcon />, disabled: !project || saving },
               ...(navigation?.collapsed ? [{ key: 'skills', label: '项目 Skill', icon: <PuzzlePieceIcon /> }] : []),
             ] : []),
-            ...(MEMORY_ENABLED ? [{ key: 'memory', label: '本会话记忆', disabled: !chat.conversation || busy,
-              children: [{ key: 'memory-inherit', label: '继承全局' }, { key: 'memory-readonly', label: '只读（不自动学习）' }, { key: 'memory-off', label: '关闭（本会话不记忆）' }],
+            ...(MEMORY_ENABLED ? [{ key: 'memory', label: '本会话记忆', icon: <BrainIcon aria-hidden />, disabled: !chat.conversation || busy,
+              children: [
+                { key: 'memory-inherit', label: '继承全局', icon: <TreeStructureIcon aria-hidden /> },
+                { key: 'memory-readonly', label: '只读（不自动学习）', icon: <EyeIcon aria-hidden /> },
+                { key: 'memory-off', label: '关闭（本会话不记忆）', icon: <ProhibitIcon aria-hidden /> },
+              ],
             }] : []),
-            { key: 'refresh', label: '刷新列表' },
+            { key: 'refresh', label: '刷新列表', icon: <ArrowsClockwiseIcon aria-hidden /> },
             ...(navigation ? [
-              { key: 'collapse', label: navigation.collapsed ? '展开快捷操作' : '收起快捷操作' },
-              { key: 'theme', label: '切换颜色模式', children: colorModeItems(navigation) }, { key: 'settings', label: '偏好与配置' },
+              { key: 'collapse', label: navigation.collapsed ? '展开快捷操作' : '收起快捷操作',
+                icon: navigation.collapsed ? <ArrowsOutLineHorizontalIcon aria-hidden /> : <ArrowsInLineHorizontalIcon aria-hidden /> },
+              { key: 'theme', label: '切换颜色模式', icon: colorModes[navigation.colorPreference].icon, children: colorModeItems(navigation) },
+              { key: 'settings', label: '偏好与配置', icon: <GearSixIcon aria-hidden /> },
             ] : []),
             ...(chat.id ? [{ key: 'delete', label: '删除对话', danger: true, icon: <TrashIcon />, disabled: !chat.conversation || busy }] : []),
           ], onClick: ({ key }) => {

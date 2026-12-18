@@ -2,14 +2,17 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-prefix="$root/target/sqlcipher"
+build_dir=${KAGUYA_CROSS_DIR:-$root/target}
+prefix="$build_dir/sqlcipher"
 if [[ "${CGO_ENABLED:-1}" != 1 ]]; then
   echo 'SQLCipher requires CGO_ENABLED=1' >&2
   exit 1
 fi
 if [[ "${GOOS:-$(go env GOHOSTOS)}" != "$(go env GOHOSTOS)" || "${GOARCH:-$(go env GOHOSTARCH)}" != "$(go env GOHOSTARCH)" ]]; then
-  echo 'The SQLCipher build supports native targets only; build on the target platform' >&2
-  exit 1
+  if [[ "$(go env GOHOSTOS)" != linux || "${GOOS:-}" != linux || -z "${KAGUYA_CROSS_DIR:-}" || -z "${KAGUYA_CROSS_HOST:-}" ]]; then
+    echo 'Use make deb for cross-architecture Ubuntu builds' >&2
+    exit 1
+  fi
 fi
 [[ -f "$prefix/lib/libsqlite3.a" ]] || { echo 'Run make native to build SQLCipher first' >&2; exit 1; }
 # Static crypto: prefer OPENSSL_STATIC_LIB, then the pinned build from
@@ -17,8 +20,8 @@ fi
 crypto_lib=""
 if [[ -n "${OPENSSL_STATIC_LIB:-}" ]]; then
   crypto_lib="$OPENSSL_STATIC_LIB"
-elif [[ -f "$root/target/openssl/lib/libcrypto.a" ]]; then
-  crypto_lib="$root/target/openssl/lib/libcrypto.a"
+elif [[ -f "$build_dir/openssl/lib/libcrypto.a" ]]; then
+  crypto_lib="$build_dir/openssl/lib/libcrypto.a"
 fi
 if [[ -n "$crypto_lib" ]]; then
   [[ -f "$crypto_lib" ]] || { echo "Static OpenSSL libcrypto.a not found at $crypto_lib" >&2; exit 1; }

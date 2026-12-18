@@ -1,5 +1,5 @@
 import { desktopApiBase } from '../platform/host'
-import { ApiRequestError, transportFailure } from './errors'
+import { ApiRequestError, rethrowCancellation, transportFailure } from './errors'
 import { SUCCESS_CODE } from './codes'
 
 /** 后端统一 envelope；成功码固定 100000，失败帧 HTTP 状态可能为 200。 */
@@ -87,12 +87,13 @@ export async function request(method: HttpMethod, path: string, options?: Transp
  * parseEnvelope 校验响应 envelope 并按 HTTP 状态/业务码抛出分类错误。
  * !response.ok 时的非 envelope 响应归类 http/protocol，不误报未知业务码。
  */
-export async function parseEnvelope(response: Response): Promise<ApiResponse<unknown>> {
+export async function parseEnvelope(response: Response, signal?: AbortSignal): Promise<ApiResponse<unknown>> {
   let payload: unknown
   try {
     payload = await response.json()
-  } catch {
-    throw new ApiRequestError('服务端返回了无法解析的响应', {
+  } catch (error) {
+    rethrowCancellation(error, signal)
+    throw new ApiRequestError(`桌面宿主返回了无法解析的响应（HTTP ${response.status}）`, {
       status: response.status,
       kind: response.ok ? 'protocol' : 'http',
     })
@@ -132,7 +133,7 @@ export async function requestJson<T>(
   guard?: PayloadGuard<T>,
 ): Promise<T> {
   const response = await request(method, path, options)
-  const payload = await parseEnvelope(response)
+  const payload = await parseEnvelope(response, options?.signal)
   if (!guard) return payload.data as T
   const checked = guard(payload.data)
   if (!checked.ok) {

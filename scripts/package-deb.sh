@@ -4,6 +4,7 @@ export LC_ALL=C
 umask 022
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
+source scripts/package-arch.sh
 
 fail() { printf 'kaguya deb: %s\n' "$*" >&2; exit 1; }
 regular() { [[ -f "$1" && -r "$1" && ! -L "$1" && -s "$1" ]] || fail "expected readable regular file: $1"; }
@@ -23,8 +24,15 @@ check() {
   [[ ! -L target ]] || fail "target must not be a symbolic link"
   [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 && "$VERSION_CODENAME" == noble ]] || fail 'requires Ubuntu 24.04 (noble)'
   host_arch=$(dpkg --print-architecture)
-  [[ "$host_arch" == amd64 && "$(go env GOHOSTOS)" == linux && "$(go env GOHOSTARCH)" == amd64 ]] || fail 'requires native Linux amd64'
-  [[ "$(go env GOOS)" == linux && "$(go env GOARCH)" == amd64 && "$(go env CGO_ENABLED)" == 1 ]] || fail 'requires GOOS=linux GOARCH=amd64 CGO_ENABLED=1'
+  [[ "$(go env GOHOSTOS)" == linux && "$(go env GOHOSTARCH)" == "$host_arch" ]] || fail 'requires a native Linux Go toolchain'
+  arch=$(go env GOARCH)
+  case "$arch" in
+    amd64) cpu=x86_64; machine=X86-64; loader=ld-linux-x86-64.so.2 ;;
+    arm64) cpu=aarch64; machine=AArch64; loader=ld-linux-aarch64.so.1 ;;
+    *) fail "unsupported Debian architecture: $arch" ;;
+  esac
+  suffix=$(package_arch "$arch")
+  [[ "$(go env GOOS)" == linux && "$(go env CGO_ENABLED)" == 1 ]] || fail 'requires GOOS=linux CGO_ENABLED=1'
   go_flags=$(go env GOFLAGS)
   [[ "${PRODUCTION_TAG:-production}" == production && ! "$go_flags" =~ (^|[[:space:]])-+tags(=|[[:space:]]) ]] || fail 'use only the production build tag'
   for file in VERSION go.mod web/bun.lock images/kaguya.png "$desktop" build/linux/control LICENSE; do regular "$file"; done
@@ -38,12 +46,20 @@ check() {
   dpkg --validate-version "$version"
   desktop-file-validate "$desktop"
 
+  build_dir="$root/target"
+  sysroot=
+  runner=()
+  shlib_args=()
+  if [[ "$arch" != "$host_arch" ]]; then
+    source scripts/deb-cross.sh
+    setup_cross "${1:-}"
+  fi
   pkg-config --print-errors --exists gtk4 webkitgtk-6.0 libsoup-3.0 gio-unix-2.0 glib-2.0 gobject-2.0 x11 libcrypto
   crypto=${OPENSSL_STATIC_LIB:-$(pkg-config --variable=libdir libcrypto)/libcrypto.a}
   if [[ -z "${OPENSSL_STATIC_LIB:-}" ]]; then
     [[ ! -e target/openssl ]] || fail 'unexpected target/openssl in Linux build'
     regular "$(pkg-config --variable=includedir libcrypto)/openssl/opensslv.h"
-    crypto_license=/usr/share/doc/libssl3t64/copyright
+    crypto_license="$sysroot/usr/share/doc/libssl3t64/copyright"
   else
     [[ "$crypto" == /*/libcrypto.a ]] || fail 'OPENSSL_STATIC_LIB requires an absolute path ending in libcrypto.a'
     crypto_prefix=$(cd "$(dirname "$crypto")/.." && pwd -P)
@@ -54,30 +70,30 @@ check() {
   regular "$crypto"
   regular "$crypto_license"
   regular /usr/share/common-licenses/Apache-2.0
-  readelf -h "$crypto" | awk '/Machine:/ { if ($0 !~ /X86-64/) bad=1; seen=1 } END { exit bad || !seen }' || fail 'invalid amd64 OpenSSL archive'
+  readelf -h "$crypto" | awk -v machine="$machine" '/Machine:/ { if (!index($0,machine)) bad=1; seen=1 } END { exit bad || !seen }' || fail "invalid $arch OpenSSL archive"
 }
 
 verify_binary() {
   local bin=$1 meta version_info fingerprint
   regular "$bin"
-  [[ -x "$bin" && "$bin" -ef target/kaguya ]] || fail 'expected executable target/kaguya'
-  regular target/kaguya
-  regular target/sqlcipher/lib/libsqlite3.a
+  [[ -x "$bin" && "$bin" -ef "$build_dir/kaguya" ]] || fail "expected executable $build_dir/kaguya"
+  regular "$build_dir/kaguya"
+  regular "$build_dir/sqlcipher/lib/libsqlite3.a"
   regular internal/api/v1/system/frontend/index.html
   regular web/dist/index.html
   cmp web/dist/index.html internal/api/v1/system/frontend/index.html || fail 'stale embedded frontend'
   regular web/dist/.vite/license.md
-  regular target/sqlcipher/SQLCipher-LICENSE.md
+  regular "$build_dir/sqlcipher/SQLCipher-LICENSE.md"
   readelf -h "$bin" >"$work/elf"
-  grep -q 'Machine:.*X86-64' "$work/elf" || fail 'not an amd64 ELF'
+  grep -q "Machine:.*$machine" "$work/elf" || fail "not a $arch ELF"
   meta=$(go version -m "$bin")
-  for item in GOOS=linux GOARCH=amd64 CGO_ENABLED=1 -tags=production; do
+  for item in GOOS=linux GOARCH="$arch" CGO_ENABLED=1 -tags=production; do
     grep -Fxq -- $'\tbuild\t'"$item" <<<"$meta" || fail "unexpected build settings: $item"
   done
   grep -Fq $'\tdep\tgithub.com/wailsapp/wails/v3\t' <<<"$meta" || fail 'missing Wails dependency'
   grep -Fq -- '-DUSE_LIBSQLITE3' <<<"$meta" || fail 'SQLCipher build flag missing'
-  grep -Fq -- "$root/target/sqlcipher/lib/libsqlite3.a $crypto " <<<"$meta" || fail 'incorrect SQLCipher or OpenSSL archive'
-  fingerprint=$(cksum target/sqlcipher/lib/libsqlite3.a "$crypto" | awk '{printf "%s_%s_", $1, $2}')
+  grep -Fq -- "$build_dir/sqlcipher/lib/libsqlite3.a $crypto " <<<"$meta" || fail 'incorrect SQLCipher or OpenSSL archive'
+  fingerprint=$(cksum "$build_dir/sqlcipher/lib/libsqlite3.a" "$crypto" | awk '{printf "%s_%s_", $1, $2}')
   grep -Fq -- "-DKAGUYA_STATIC_ARCHIVES=$fingerprint" <<<"$meta" || fail 'archive fingerprint does not match binary'
   readelf -d "$bin" >"$work/dynamic"
   for lib in libgtk-4.so libwebkitgtk-6.0.so; do
@@ -86,9 +102,13 @@ verify_binary() {
   if grep -Eq 'NEEDED.*\[lib(sqlite3|crypto|ssl)\.' "$work/dynamic"; then fail 'unexpected dynamic database or crypto linkage'; fi
   readelf --dyn-syms -W "$bin" >"$work/symbols"
   if grep -Eq '[[:space:]]sqlite3_[[:alnum:]_]+$' "$work/symbols"; then fail 'SQLCipher symbols exposed to WebKit'; fi
-  ldd "$bin" >"$work/ldd"
+  if [[ -n "$sysroot" ]]; then
+    "${runner[@]}" "$sysroot/usr/lib/$KAGUYA_CROSS_HOST/$loader" --list "$bin" >"$work/ldd"
+  else
+    ldd "$bin" >"$work/ldd"
+  fi
   if grep -Fq 'not found' "$work/ldd"; then fail 'unresolved shared libraries'; fi
-  version_info=$("$bin" --version)
+  version_info=$("${runner[@]}" "$bin" --version)
   grep -Fq "commit: $commit)" <<<"$version_info" || fail 'binary does not match HEAD'
   grep -Fxq $'program version:\t'"$upstream" <<<"$version_info" || fail 'binary does not match VERSION'
 }
@@ -96,7 +116,7 @@ verify_binary() {
 # Go 只收集生产依赖所属模块根目录的许可证，前端由 Vite 按实际打包内容生成。
 notices() {
   local dir module notice
-  cat LICENSE target/sqlcipher/SQLCipher-LICENSE.md "$crypto_license" /usr/share/common-licenses/Apache-2.0 \
+  cat LICENSE "$build_dir/sqlcipher/SQLCipher-LICENSE.md" "$crypto_license" /usr/share/common-licenses/Apache-2.0 \
     "$(go env GOROOT)/LICENSE" web/src/components/liquid-glass/LICENSE web/dist/.vite/license.md
   go list -mod=readonly -tags production -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}@{{.Version}}{{"\t"}}{{.Dir}}{{end}}{{end}}' . | sort -u >"$work/modules"
   shopt -s nullglob nocaseglob
@@ -115,7 +135,7 @@ notices() {
 
 dependencies() {
   local result shared dep
-  result=$(cd "$work" && dpkg-shlibdeps -O -e"$stage/usr/bin/kaguya") || fail 'dpkg-shlibdeps failed'
+  result=$(cd "$work" && DEB_HOST_ARCH="$arch" dpkg-shlibdeps "${shlib_args[@]}" -O -e"$stage/usr/bin/kaguya") || fail 'dpkg-shlibdeps failed'
   [[ "$result" == shlibs:Depends=?* && "$result" != *$'\n'* ]] || fail 'cannot resolve runtime dependencies'
   shared=${result#shlibs:Depends=}
   [[ "$shared" == *libgtk-4-* && "$shared" == *libwebkitgtk-6.0-* ]] || fail 'missing GUI dependencies'
@@ -126,9 +146,23 @@ dependencies() {
 }
 
 case "${1:-}" in
+  build)
+    shift
+    (( $# > 0 )) || fail 'missing target architecture'
+    first=$1
+    for target_arch in "$@"; do
+      (
+        export GOARCH="$target_arch"
+        check build
+        if [[ "$target_arch" == "$first" ]]; then make frontend; fi
+        make backend GOARCH="$arch" PROJECT_NAME="${sysroot:+deb-$arch/}kaguya" PRODUCTION_TAG=production
+        bash scripts/package-deb.sh package "$build_dir/kaguya"
+      )
+    done
+    exit 0 ;;
   check) [[ $# == 1 ]] || fail 'usage: package-deb.sh check'; check; exit 0 ;;
   package) [[ $# == 2 ]] || fail 'usage: package-deb.sh package ./target/kaguya' ;;
-  *) fail 'usage: package-deb.sh check | package ./target/kaguya' ;;
+  *) fail 'usage: package-deb.sh build ARCH... | check | package BINARY' ;;
 esac
 check
 [[ -d target && ! -L target ]] || fail 'expected a local target directory'
@@ -137,7 +171,7 @@ trap 'rm -rf -- "$work"' EXIT
 stage=$work/debian/kaguya
 archive=$work/kaguya.deb
 # 文件名与 macOS DMG 对齐，Debian 修订号仅用于包内版本比较。
-out="$root/target/Kaguya-${upstream}.deb"
+out="$root/target/Kaguya-${upstream}-${suffix}.deb"
 verify_binary "$2"
 
 install -Dm0644 build/linux/control "$work/debian/control"
@@ -154,7 +188,7 @@ install -d -m0755 "$stage/DEBIAN"
 depends=$(dependencies)
 installed_size=$(du -sk --apparent-size "$stage/usr" | cut -f1)
 {
-  sed -n '/^Package:/,$p' build/linux/control
+  sed -n "/^Package:/,\$ { s/^Architecture:.*/Architecture: $arch/; p; }" build/linux/control
   printf 'Version: %s\nSection: utils\nPriority: optional\n' "$version"
   sed -n '/^Maintainer:/p' build/linux/control
   printf 'Depends: %s\nInstalled-Size: %s\n' "$depends" "$installed_size"
@@ -175,6 +209,7 @@ awk '
   END {if (bin!=1 || doc!=1 || desktop!=1 || icons!=4) exit 1}
 ' "$work/contents" || fail 'unexpected package files, owner or permissions'
 [[ "$(dpkg-deb -f "$archive" Version)" == "$version" ]] || fail 'incorrect package version'
+[[ "$(dpkg-deb -f "$archive" Architecture)" == "$arch" ]] || fail 'incorrect package architecture'
 digest=$(sha256sum "$archive")
 mv -fT -- "$archive" "$out"
 printf '%s  %s\n' "${digest%% *}" "$out"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把 target/Kaguya.app 打包成可拖拽安装的 DMG（target/Kaguya-<version>.dmg）。
+# 把 target/Kaguya.app 打包成可拖拽安装的 DMG（target/Kaguya-<version>-<arch>.dmg）。
 # 只组装与校验，不做签名；签名与公证见 scripts/sign-macos.sh。
 set -euo pipefail
 
@@ -10,7 +10,7 @@ app_name="Kaguya"
 bundle="$root/target/${app_name}.app"
 app_item="${app_name}.app"
 version=$(cat VERSION)
-dmg="$root/target/${app_name}-${version}.dmg"
+source scripts/package-arch.sh
 volume_name="$app_name"
 staging="$root/target/dmg-staging"
 rw_image="$root/target/${app_name}-rw.dmg"
@@ -26,6 +26,7 @@ if [[ ! -d "$bundle" ]]; then
   echo "missing $bundle; run make package-macos first" >&2
   exit 1
 fi
+dmg=$(dmg_path "$bundle" "$version")
 
 cleanup() {
   if [[ -n "$device" ]]; then

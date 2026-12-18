@@ -14,7 +14,7 @@ app_name="Kaguya"
 bundle="target/${app_name}.app"
 zip="target/${app_name}.zip"
 version=$(cat VERSION)
-dmg="target/${app_name}-${version}.dmg"
+source scripts/package-arch.sh
 entitlements="build/darwin/entitlements.plist"
 
 mode=${1:-}
@@ -31,6 +31,7 @@ if [[ ! -d "$bundle" ]]; then
   echo "missing $bundle; run make package-macos first" >&2
   exit 1
 fi
+dmg=$(dmg_path "$bundle" "$version")
 if [[ -z "${CODESIGN_IDENTITY:-}" ]]; then
   echo 'CODESIGN_IDENTITY is required (for example "Developer ID Application: Name (TEAMID)")' >&2
   exit 1

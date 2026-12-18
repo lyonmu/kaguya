@@ -13,7 +13,7 @@
 
 **Kaguya** 是我个人使用的桌面 AI Agent：日常对话、本地项目操作、模型配置、MCP 与联网工具、历史记录和 Token 用量集中在一个应用中。后端使用 Go，React 界面随二进制一起打包，数据保存在本机的 SQLCipher 加密数据库中。
 
-桌面应用使用中文界面。macOS 安装包适用于 **Apple 芯片、macOS 14 及以上**。Ubuntu 提供本地 deb 构建，目标为 **Ubuntu 24.04.5 LTS、amd64、GNOME 46**。Linux 窗口已在 Xvfb 下测试，尚未完成 GNOME 实机验收。
+桌面应用使用中文界面。macOS 安装包适用于 **Apple 芯片、macOS 14 及以上**。Ubuntu 24.04 可打包 amd64 和 arm64 两种 deb。Linux 窗口仅在 **Ubuntu 24.04.5 LTS、amd64** 的 Xvfb 下测试过，尚未完成 GNOME 46 或 ARM 实机验收。
 
 ## 功能
 
@@ -36,16 +36,16 @@
 
 ### macOS · v0.1.0
 
-从 [GitHub Releases](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0) 下载 `Kaguya-0.1.0.dmg`。打开 DMG，将 `Kaguya.app` 拖入「应用程序」，然后从「应用程序」打开。应用包使用 ad-hoc 签名，本版未做 Apple 公证。
+从 [GitHub Releases](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0) 下载 DMG。本地构建的 Apple 芯片镜像名为 `Kaguya-0.1.0-aarch64.dmg`。打开 DMG，将 `Kaguya.app` 拖入「应用程序」，然后从「应用程序」打开。应用包使用 ad-hoc 签名，本版未做 Apple 公证。
 
 升级时先退出 Kaguya，再替换应用。下次启动会打开原有本地数据库。
 
-### Ubuntu 24.04 amd64 本机构建
+### Ubuntu 24.04 本地安装
 
-在仓库根目录按下方构建步骤生成 deb。文件名与 macOS 安装包一致，使用 `Kaguya-<版本>.deb`。建议用普通用户构建和运行，仅安装软件包时使用管理员权限。
+按下方步骤构建 deb，用 `dpkg --print-architecture` 查看目标机架构。amd64 使用 `Kaguya-0.1.0-X86_64.deb`，arm64 使用 `Kaguya-0.1.0-aarch64.deb`。以下以 amd64 为例。建议用普通用户构建和运行，仅安装软件包时使用管理员权限。
 
 ```sh
-sudo apt install ./target/Kaguya-0.1.0.deb
+sudo apt install ./target/Kaguya-0.1.0-X86_64.deb
 /usr/bin/kaguya
 ```
 
@@ -104,26 +104,28 @@ Wiki 中的截图来自 macOS v0.1.0，仅供了解旧版布局。
 
 ## 构建
 
-两端均使用 [go.mod](go.mod) 指定的 Go 版本和 Bun，在目标平台原生编译。macOS 还需 Make、Git、Xcode Command Line Tools、Tcl、pkg-config、curl 和 Perl，可用 `brew install pkgconf tcl-tk` 安装部分依赖。macOS 最低部署版本为 14.0。
+两端均使用 [go.mod](go.mod) 指定的 Go 版本和 Bun。macOS 在本机编译，还需 Make、Git、Xcode Command Line Tools、Tcl、pkg-config、curl 和 Perl，可用 `brew install pkgconf tcl-tk` 安装部分依赖。macOS 最低部署版本为 14.0。
 
 ```sh
 git clone https://github.com/lyonmu/kaguya.git
 cd kaguya
 # macOS
 make package-macos      # 组装 target/Kaguya.app
-make dmg-macos          # 打包 target/Kaguya-<版本>.dmg
+make dmg-macos          # 打包 target/Kaguya-<版本>-aarch64.dmg
 ```
 
-在 Ubuntu 24.04 amd64 的仓库根目录执行以下命令。`DEB_REVISION` 仅影响 apt 使用的包内版本。相同应用版本重新打包成功后会替换同名文件。
+在 Ubuntu 24.04 的仓库根目录执行以下命令。`make deb` 构建一次前端，分别生成 amd64 和 arm64 安装包。`DEB_REVISION` 仅影响 apt 使用的包内版本。相同应用版本重新打包成功后会替换同名文件。
 
 ```sh
 sudo apt update
 sudo apt install build-essential git curl ca-certificates pkg-config openssl libssl-dev tcl \
   libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev \
-  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find
+  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find clang lld llvm
 make deb
 bash scripts/test-package-deb.sh
 ```
+
+只构建一种架构时，使用 `make deb GOARCH=amd64` 或 `make deb GOARCH=arm64`。单包自检示例为 `GOARCH=amd64 bash scripts/test-package-deb.sh`。仅构建本机架构时可省略 Clang、LLD 和 LLVM。跨架构构建通过 apt 下载并解包目标架构的 Ubuntu 开发库，在 `target/deb-<架构>/` 下缓存，使用 QEMU 检查动态依赖和版本。如果未安装 `qemu-user-static`，脚本会通过 apt 下载并在同一目录提取所需的模拟器。运行 `make clean` 会清除整个 `target/`，下次构建会重新下载依赖。
 
 | 命令 | 说明 |
 | --- | --- |

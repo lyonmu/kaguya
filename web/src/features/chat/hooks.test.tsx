@@ -414,6 +414,27 @@ describe('title reconciliation in list and sessions', () => {
     await act(async () => { await result.current.select('123') })
     assert.equal(result.current.conversation?.title, 'manual'); assert.equal(result.current.conversation?.title_job_status, 'failed')
   })
+  it('treats an empty title response after a winning SSE update as cancellation', async () => {
+    let release!: () => void
+    globalThis.fetch = (async url => {
+      const path = new URL(String(url), 'http://localhost').pathname
+      if (path.endsWith('/title/wait')) return new Promise<Response>(resolve => { release = () => resolve(new Response('')) })
+      if (path.endsWith('/turns')) return response({ items: [turn], page: 1, total_pages: 1 })
+      if (path.endsWith('/approvals')) return response([])
+      return response({ ...detail, title: '新对话', title_revision: 0 })
+    }) as typeof fetch
+    const { result } = renderHook(() => useChat(onCompleted, onTitle))
+    await act(async () => { await result.current.select('123') })
+    await act(async () => {
+      const task = result.current.generateTitle()
+      result.current.applyTitleEvent({ id: '123', title: '已生成标题', revision: 1 })
+      release()
+      await assert.rejects(task, { name: 'AbortError' })
+    })
+    assert.equal(result.current.conversation?.title, '已生成标题')
+    assert.equal(result.current.error, '')
+  })
+
   it('a late explicit title after navigation or removal cannot update another session', async () => {
     let release!: (value: Response) => void
     globalThis.fetch = (async url => {

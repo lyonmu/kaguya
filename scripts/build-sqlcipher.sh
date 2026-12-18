@@ -5,8 +5,9 @@ set -euo pipefail
 version=4.22.0
 sha256=da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089
 root=$(cd "$(dirname "$0")/.." && pwd)
-prefix="$root/target/sqlcipher"
-work="$root/target/sqlcipher-build"
+build_dir=${KAGUYA_CROSS_DIR:-$root/target}
+prefix="$build_dir/sqlcipher"
+work="$build_dir/sqlcipher-build"
 
 for tool in curl tar make cc openssl; do
   command -v "$tool" >/dev/null || { echo "SQLCipher build requires $tool" >&2; exit 1; }
@@ -27,7 +28,7 @@ if [[ -n "$crypto_lib" ]]; then
   crypto_ldflags="$crypto_lib"
 else
   command -v pkg-config >/dev/null || { echo 'SQLCipher build requires pkg-config' >&2; exit 1; }
-  pinned_openssl="$root/target/openssl"
+  pinned_openssl="$build_dir/openssl"
   if [[ -f "$pinned_openssl/lib/pkgconfig/libcrypto.pc" ]]; then
     export PKG_CONFIG_PATH="$pinned_openssl/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
   fi
@@ -42,6 +43,9 @@ fi
 # FTS5 is off by default upstream; the application relies on it for full-text
 # search, so enable it as an autosetup feature flag (adds -DSQLITE_ENABLE_FTS5).
 configure_flags=(--enable-fts5)
+if [[ -n "${KAGUYA_CROSS_HOST:-}" ]]; then
+  configure_flags+=("--host=$KAGUYA_CROSS_HOST")
+fi
 
 # Rebuild when the engine, target host, C compiler, deployment target, crypto
 # installation, or configure feature flags change.
@@ -50,7 +54,8 @@ if [[ -f "$prefix/build-stamp" && -f "$prefix/lib/libsqlite3.a" && -f "$prefix/i
   exit 0
 fi
 mkdir -p "$work"
-archive="$work/sqlcipher-$version.tar.gz"
+archive="$root/target/sqlcipher-build/sqlcipher-$version.tar.gz"
+mkdir -p "$(dirname "$archive")"
 if [[ ! -f "$archive" ]]; then
   curl --fail --location --retry 3 "https://codeload.github.com/sqlcipher/sqlcipher/tar.gz/refs/tags/v$version" -o "$archive.download"
   mv "$archive.download" "$archive"

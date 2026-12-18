@@ -2,7 +2,8 @@
 import { installDesktopFixture } from '../test/desktop'
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { ApiRequestError } from './errors'
+import { ApiRequestError, isAbortError } from './errors'
+import { openStream } from './stream'
 import { del, get, guardFailure, guardSuccess, isApiEnvelope, patch, put, type PayloadGuard } from './http'
 
 installDesktopFixture()
@@ -66,6 +67,27 @@ describe('api error classification', () => {
     globalThis.fetch = (async () => { throw new TypeError('Failed to fetch') }) as typeof fetch
     await assert.rejects(get('/x'), (error: unknown) =>
       error instanceof ApiRequestError && error.kind === 'network')
+  })
+
+  it('preserves cancellation while reading JSON, including non-stream SSE responses', async () => {
+    const abort = new DOMException('Aborted', 'AbortError')
+    globalThis.fetch = (async () => new Response(new ReadableStream({
+      start(controller) { controller.error(abort) },
+    }))) as typeof fetch
+    await assert.rejects(get('/x'), (error: unknown) => error === abort)
+    for (const load of [
+      (signal: AbortSignal) => get('/x', undefined, signal),
+      (signal: AbortSignal) => openStream('/x', { signal }),
+    ]) {
+      const controller = new AbortController()
+      globalThis.fetch = (async () => {
+        controller.abort()
+        return new Response('')
+      }) as typeof fetch
+      await assert.rejects(load(controller.signal), isAbortError)
+    }
+    await assert.rejects(get('/x'), (error: unknown) =>
+      error instanceof ApiRequestError && error.kind === 'protocol' && error.message.includes('HTTP 200'))
   })
 
   it('passes an AbortSignal through every method', async () => {

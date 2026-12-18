@@ -44,8 +44,14 @@ export function asApiRequestError(error: unknown): ApiRequestError {
   return new ApiRequestError(error instanceof Error ? error.message : '请求失败', { kind: 'protocol' })
 }
 
+/** WebKit 也可能在取消后以网络错误或空响应结束读取。 */
+export function rethrowCancellation(error: unknown, signal?: AbortSignal) {
+  if (isAbortError(error)) throw error
+  if (signal?.aborted) throw new DOMException('请求已取消', 'AbortError')
+}
+
 /** 传输层错误 fallback：abort 保持原样，连接失败归类为 network。 */
 export function transportFailure(error: unknown, signal?: AbortSignal): never {
-  if (isAbortError(error) || signal?.aborted) throw error
+  rethrowCancellation(error, signal)
   throw new ApiRequestError('无法连接到 Kaguya 桌面宿主', { kind: 'network' })
 }

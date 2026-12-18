@@ -13,7 +13,7 @@
 
 **Kaguya** is my personal desktop AI Agent: everyday conversations, local project work, model configuration, MCP and web tools, history, and token usage in one application. The backend uses Go, the React interface ships inside the binary, and data is stored locally in a SQLCipher-encrypted database.
 
-The desktop interface is in Chinese. The Mac package requires **Apple silicon and macOS 14 or later**. The local deb build targets **Ubuntu 24.04.5 LTS, amd64, GNOME 46**. Linux window tests have run under Xvfb. GNOME session testing is still pending.
+The desktop interface is in Chinese. The Mac package requires **Apple silicon and macOS 14 or later**. Ubuntu 24.04 packaging produces amd64 and arm64 debs. Linux window tests have run only on **Ubuntu 24.04.5 LTS, amd64** under Xvfb. GNOME 46 and ARM hardware testing are still pending.
 
 ## Features
 
@@ -36,16 +36,16 @@ The desktop interface is in Chinese. The Mac package requires **Apple silicon an
 
 ### macOS · v0.1.0
 
-Download `Kaguya-0.1.0.dmg` from [GitHub Releases](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0). Open the DMG, drag `Kaguya.app` into `Applications`, and open it from there. The app bundle is ad-hoc signed. This release has no Apple notarization.
+Download the DMG from [GitHub Releases](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0). Local Apple silicon builds produce `Kaguya-0.1.0-aarch64.dmg`. Open the DMG, drag `Kaguya.app` into `Applications`, and open it from there. The app bundle is ad-hoc signed. This release has no Apple notarization.
 
 When upgrading, quit Kaguya before replacing the app. On the next launch it opens the existing local database.
 
-### Local build on Ubuntu 24.04 amd64
+### Local installation on Ubuntu 24.04
 
-Build the deb from the repository root as described below. The filename follows the macOS convention, `Kaguya-<version>.deb`. We recommend building and running as a regular user and using administrator privileges only to install packages.
+Build the deb as described below. Run `dpkg --print-architecture` on the target machine. Use `Kaguya-0.1.0-X86_64.deb` for amd64 or `Kaguya-0.1.0-aarch64.deb` for arm64. The example uses amd64. We recommend building and running as a regular user and using administrator privileges only to install packages.
 
 ```sh
-sudo apt install ./target/Kaguya-0.1.0.deb
+sudo apt install ./target/Kaguya-0.1.0-X86_64.deb
 /usr/bin/kaguya
 ```
 
@@ -104,26 +104,28 @@ The wiki screenshots illustrate the earlier macOS v0.1.0 layout.
 
 ## Building
 
-Use the Go version in [go.mod](go.mod) and Bun for both platforms. Build natively on the target machine. macOS also requires Make, Git, Xcode Command Line Tools, Tcl, pkg-config, curl and Perl. Install pkg-config and Tcl with `brew install pkgconf tcl-tk`. The macOS deployment target is 14.0.
+Use the Go version in [go.mod](go.mod) and Bun for both platforms. Build macOS packages natively with Make, Git, Xcode Command Line Tools, Tcl, pkg-config, curl and Perl. Install pkg-config and Tcl with `brew install pkgconf tcl-tk`. The macOS deployment target is 14.0.
 
 ```sh
 git clone https://github.com/lyonmu/kaguya.git
 cd kaguya
 # macOS
 make package-macos      # assemble target/Kaguya.app
-make dmg-macos          # package target/Kaguya-<version>.dmg
+make dmg-macos          # package target/Kaguya-<version>-aarch64.dmg
 ```
 
-Run the following from the repository root on Ubuntu 24.04 amd64. `DEB_REVISION` only affects the internal version used by apt. A successful rebuild of the same application version replaces the file.
+Run the following from the repository root on Ubuntu 24.04. `make deb` builds the frontend once and produces separate amd64 and arm64 packages. `DEB_REVISION` only affects the internal version used by apt. A successful rebuild of the same application version replaces the file.
 
 ```sh
 sudo apt update
 sudo apt install build-essential git curl ca-certificates pkg-config openssl libssl-dev tcl \
   libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev \
-  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find
+  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find clang lld llvm
 make deb
 bash scripts/test-package-deb.sh
 ```
+
+To build one architecture, run `make deb GOARCH=amd64` or `make deb GOARCH=arm64`. To test one package, use e.g. `GOARCH=amd64 bash scripts/test-package-deb.sh`. Native-only builds can omit Clang, LLD and LLVM. Cross builds download and extract Ubuntu development libraries for the target architecture with apt, cache them under `target/deb-<arch>/`, and use QEMU to check dynamic dependencies and the program version. If `qemu-user-static` is missing, the script downloads it via apt and extracts the emulator into the same directory. `make clean` removes all of `target/` so the next build downloads the dependencies again.
 
 | Command | Description |
 | --- | --- |

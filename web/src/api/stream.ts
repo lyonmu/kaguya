@@ -30,7 +30,7 @@ export async function openStream(path: string, options?: StreamOptions): Promise
   const isEventStream = response.headers.get('content-type')?.includes('text/event-stream') ?? false
   if (!response.ok || !isEventStream) {
     // parseEnvelope 对坏 envelope/非 2xx 抛出分类错误；成功码但非事件流则明确报协议错误。
-    await parseEnvelope(response)
+    await parseEnvelope(response, options?.signal)
     throw new ApiRequestError('服务端未返回事件流', { status: response.status, kind: 'protocol' })
   }
   if (!response.body) {

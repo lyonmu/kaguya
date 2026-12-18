@@ -76,11 +76,11 @@ sign-macos: package-macos
 notarize-macos: package-macos
 	CODESIGN_IDENTITY='$(CODESIGN_IDENTITY)' NOTARY_PROFILE='$(NOTARY_PROFILE)' bash scripts/sign-macos.sh notarize
 
+# 默认生成两个 Linux 包。指定 GOARCH 时只构建对应架构。
+DEB_ARCHES := $(if $(filter file,$(origin GOARCH)),amd64 arm64,$(GOARCH))
 .PHONY: deb
 deb:
-	GOOS="$(GOOS)" GOARCH="$(GOARCH)" CGO_ENABLED="$(CGO_ENABLED)" PRODUCTION_TAG="$(PRODUCTION_TAG)" bash scripts/package-deb.sh check
-	$(MAKE) build PROJECT_NAME=kaguya PRODUCTION_TAG=production
-	GOOS="$(GOOS)" GOARCH="$(GOARCH)" CGO_ENABLED="$(CGO_ENABLED)" bash scripts/package-deb.sh package ./target/kaguya
+	GOOS="$(GOOS)" CGO_ENABLED="$(CGO_ENABLED)" PRODUCTION_TAG="$(PRODUCTION_TAG)" bash scripts/package-deb.sh build $(DEB_ARCHES)
 
 .PHONY: test
 test: native
