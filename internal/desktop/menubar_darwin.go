@@ -33,14 +33,6 @@ func (h *Host) newMenuBar() *menuBar {
 	return &menuBar{tray: tray, activity: activity, awake: awake}
 }
 
-func (h *Host) showMainWindow() {
-	if h.shutdownStarted.Load() {
-		return
-	}
-	h.window.UnMinimise()
-	h.window.Show().Focus()
-}
-
 // watchMenuBar 只在状态变化时刷新，所有原生控件都在主线程更新。
 func (h *Host) watchMenuBar(bar *menuBar) {
 	for !h.shutdownStarted.Load() {

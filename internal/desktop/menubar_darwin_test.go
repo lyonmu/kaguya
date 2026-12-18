@@ -33,30 +33,3 @@ func TestMenuBarActivity(t *testing.T) {
 		}
 	}
 }
-
-type menuWindow struct {
-	application.Window
-	minimised, visible, focused bool
-}
-
-func (w *menuWindow) UnMinimise() { w.minimised = false }
-func (w *menuWindow) Show() application.Window {
-	w.visible = true
-	return w
-}
-func (w *menuWindow) Focus() { w.focused = true }
-
-func TestMenuBarRestoresWindowUnlessQuitting(t *testing.T) {
-	window := &menuWindow{minimised: true}
-	host := Host{window: window}
-	host.showMainWindow()
-	if window.minimised || !window.visible || !window.focused {
-		t.Fatal("the existing window should be restored and focused")
-	}
-	host.shutdownStarted.Store(true)
-	window.visible, window.focused = false, false
-	host.showMainWindow()
-	if window.visible || window.focused {
-		t.Fatal("do not reopen a window during shutdown")
-	}
-}
