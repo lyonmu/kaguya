@@ -42,7 +42,7 @@
 | 完整构建 | `make build`：构建并嵌入前端，再输出 `target/<仓库目录名>` |
 | 仅后端构建 | `make backend`，需先由 `make frontend` 准备嵌入资源；使用 `production` 构建标签 |
 | macOS 应用包 | `make package-macos`（组装 `target/Kaguya.app` 并核对 C 静态库的最低系统版本）、`make dmg-macos`（打包拖拽安装的 `target/Kaguya-<版本>.dmg`）；签名／公证用 `CODESIGN_IDENTITY`、`NOTARY_PROFILE` 驱动 `make sign-macos`／`make notarize-macos`（后者同时公证并 staple 应用包与 DMG） |
-| Ubuntu 24.04 amd64 | 依赖见 [中文 README](README.zh.md)。普通用户执行 `make deb`，输出 `target/kaguya_<版本>-<修订号>_amd64.deb`。用 `bash scripts/test-package-deb.sh` 解包自检。修订号由 `DEB_REVISION` 指定，默认 1 |
+| Ubuntu 24.04 amd64 | 依赖见 [中文 README](README.zh.md)。普通用户执行 `make deb`，输出 `target/Kaguya-<版本>.deb`。用 `bash scripts/test-package-deb.sh` 解包自检。`DEB_REVISION` 仅用于包内版本，默认 1 |
 | 前端开发 | `make build` 后重启桌面应用，使用嵌入资源 |
 | Linux 原生流式测试 | 用 `CGO_ENABLED=1 bash scripts/go-sqlcipher.sh test -tags production -c -o ./target/webkit.test ./internal/desktop` 编译，再用普通图形用户执行 `KAGUYA_TEST_WEBKIT=1 dbus-run-session -- ./target/webkit.test`。保留 WebKit 沙箱 |
 | 旧凭据迁移 | `CGO_ENABLED=1 bash scripts/go-sqlcipher.sh build -o ./target/migrate-provider-secrets ./cmd/migrate-provider-secrets`，只在数据库副本上执行 |

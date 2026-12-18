@@ -437,7 +437,7 @@ make package-macos      # assembles target/Kaguya.app
 make dmg-macos          # builds the drag-to-install target/Kaguya-<version>.dmg
 ```
 
-Run the following from the repository root on Ubuntu 24.04 amd64. For a packaging-only update, increment the revision with `DEB_REVISION=2 make -j deb`.
+Run the following from the repository root on Ubuntu 24.04 amd64. `DEB_REVISION` only affects the internal version used by apt. A successful rebuild of the same application version replaces the file.
 
 ```sh
 sudo apt update
@@ -460,10 +460,10 @@ For Developer ID signing, run `CODESIGN_IDENTITY=... make sign-macos`. To notari
 
 ### Local build on Ubuntu 24.04 amd64
 
-Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. We recommend building and running as a regular user and using administrator privileges only to install packages.
+Build the deb from the repository root as described below. The filename follows the macOS convention, `Kaguya-<version>.deb`. We recommend building and running as a regular user and using administrator privileges only to install packages.
 
 ```sh
-sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
+sudo apt install ./target/Kaguya-0.1.0.deb
 /usr/bin/kaguya
 ```
 

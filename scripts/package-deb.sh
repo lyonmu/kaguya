@@ -136,7 +136,8 @@ work=$(mktemp -d "$root/target/deb.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 stage=$work/debian/kaguya
 archive=$work/kaguya.deb
-out="$root/target/kaguya_${version}_amd64.deb"
+# 文件名与 macOS DMG 对齐，Debian 修订号仅用于包内版本比较。
+out="$root/target/Kaguya-${upstream}.deb"
 verify_binary "$2"
 
 install -Dm0644 build/linux/control "$work/debian/control"

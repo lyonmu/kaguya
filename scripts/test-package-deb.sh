@@ -5,7 +5,7 @@ export LC_ALL=C
 cd "$(dirname "$0")/.."
 version=$(cat VERSION)
 revision=${DEB_REVISION:-1}
-pkg="./target/kaguya_${version}-${revision}_amd64.deb"
+pkg="./target/Kaguya-${version}.deb"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 sha256sum "$pkg" >"$work/checksum"

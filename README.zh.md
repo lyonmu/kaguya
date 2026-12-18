@@ -42,10 +42,10 @@
 
 ### Ubuntu 24.04 amd64 本机构建
 
-在仓库根目录按下方构建步骤生成 deb。以下示例使用 `VERSION=0.1.0` 和默认修订号 `1`。建议用普通用户构建和运行，仅安装软件包时使用管理员权限。
+在仓库根目录按下方构建步骤生成 deb。文件名与 macOS 安装包一致，使用 `Kaguya-<版本>.deb`。建议用普通用户构建和运行，仅安装软件包时使用管理员权限。
 
 ```sh
-sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
+sudo apt install ./target/Kaguya-0.1.0.deb
 /usr/bin/kaguya
 ```
 
@@ -112,7 +112,7 @@ make package-macos      # 组装 target/Kaguya.app
 make dmg-macos          # 打包 target/Kaguya-<版本>.dmg
 ```
 
-在 Ubuntu 24.04 amd64 的仓库根目录执行以下命令。仅重新打包时可用 `DEB_REVISION=2 make -j deb` 递增修订号。
+在 Ubuntu 24.04 amd64 的仓库根目录执行以下命令。`DEB_REVISION` 仅影响 apt 使用的包内版本。相同应用版本重新打包成功后会替换同名文件。
 
 ```sh
 sudo apt update
