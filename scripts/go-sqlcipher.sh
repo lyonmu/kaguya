@@ -41,6 +41,11 @@ archive_fingerprint=$(cksum "$prefix/lib/libsqlite3.a" "$crypto_lib" | awk '{pri
 export CGO_CFLAGS="${CGO_CFLAGS:-} -DUSE_LIBSQLITE3 -DKAGUYA_STATIC_ARCHIVES=$archive_fingerprint -I$prefix/include"
 # SQLCipher's SQLite math functions require libm after the static archive.
 export CGO_LDFLAGS="${CGO_LDFLAGS:-} $prefix/lib/libsqlite3.a $crypto_flags -lm"
+# WebKitGTK 间接链接系统 SQLite 和 OpenSSL。隐藏静态归档符号，避免主程序
+# 的 SQLCipher 或 libcrypto 抢先解析图形库的同名动态符号。
+if [[ "$(go env GOHOSTOS)" == linux ]]; then
+  export CGO_LDFLAGS="$CGO_LDFLAGS -Wl,--exclude-libs,libsqlite3.a:libcrypto.a"
+fi
 # Go records CGO_LDFLAGS in each cgo package, so the final link repeats these
 # archives. Apple ld safely ignores them; silence only its duplicate warning.
 if [[ "$(go env GOHOSTOS)" == darwin ]]; then
