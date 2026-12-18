@@ -28,8 +28,6 @@ func (h *Host) registerPlatformEvents() {
 	})
 }
 
-func (*Instance) AdoptEnvironment() {}
-
 // Observe 在建窗前就监听断线。只有主循环启动后才消费排队的激活请求。
 func (i *Instance) Observe(h *Host) {
 	h.onStop = i.stopActivations

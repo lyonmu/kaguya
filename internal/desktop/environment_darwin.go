@@ -3,7 +3,6 @@
 package desktop
 
 import (
-	"bytes"
 	"context"
 	"os"
 	"os/exec"
@@ -48,17 +47,6 @@ func readLoginShellEnvironment(ctx context.Context, shell string) (map[string]st
 		return nil, err
 	}
 	return parseLoginShellEnvironment(output), nil
-}
-
-func parseLoginShellEnvironment(output []byte) map[string]string {
-	environment := make(map[string]string)
-	for _, entry := range bytes.Split(output, []byte{0}) {
-		name, value, ok := bytes.Cut(entry, []byte{'='})
-		if ok && len(name) > 0 {
-			environment[string(name)] = string(value)
-		}
-	}
-	return environment
 }
 
 func adoptLoginShellEnvironment(loginEnv map[string]string) {
