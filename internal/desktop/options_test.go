@@ -38,13 +38,18 @@ func TestOptionsValidate(t *testing.T) {
 }
 
 func TestValidateAPIPrefix(t *testing.T) {
-	for _, prefix := range []string{"/kaguya/api", "/api", "/a/b/c"} {
-		if err := validateAPIPrefix(prefix); err != nil {
+	opts := Options{Name: "Kaguya", WindowTitle: "Kaguya", RootContext: t.Context(), Admission: pkg.NewAdmission(),
+		Start: func() (http.Handler, error) { return http.NotFoundHandler(), nil }, Shutdown: func() {}}
+
+	for _, prefix := range []string{"/kaguya/api", "/api", "/custom/v1", "/A.1_~-"} {
+		opts.APIPrefix = prefix
+		if err := opts.Validate(); err != nil {
 			t.Fatalf("rejected %q: %v", prefix, err)
 		}
 	}
-	for _, prefix := range []string{"", "kaguya/api", "/", "/kaguya/", "/a//b", "/a/../b", "/a/..b", "/a?x=1", "/a#b", "/a\\b", "/wails", "/wails/hook", "/__desktop", "/assets", "/assets/x", "/kaguya-favicon.webp", "/kaguya-favicon.webp/x"} {
-		if err := validateAPIPrefix(prefix); err == nil {
+	for _, prefix := range []string{"", "kaguya/api", "/", "/a//b", "/a/", "/a/./b", "/a/../b", "/a..b", "/a?x=1", "/a#b", "/a\\b", "/a b", "/a%20b", "/a:b", "/中文", "/wails", "/wails/x", "/__desktop", "/__desktop/x", "/assets", "/assets/x", "/kaguya-favicon.webp", "/kaguya-favicon.webp/x"} {
+		opts.APIPrefix = prefix
+		if err := opts.Validate(); err == nil {
 			t.Fatalf("accepted %q", prefix)
 		}
 	}

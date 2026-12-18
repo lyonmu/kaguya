@@ -8,9 +8,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"path"
-	"strings"
 
+	"github.com/lyonmu/kaguya/internal/config"
 	"github.com/lyonmu/kaguya/pkg"
 )
 
@@ -43,7 +42,7 @@ func (o Options) Validate() error {
 	if o.Name == "" || o.WindowTitle == "" {
 		return fmt.Errorf("desktop options require an application name and window title")
 	}
-	if err := validateAPIPrefix(o.APIPrefix); err != nil {
+	if err := config.ValidateDesktopRouterPrefix(o.APIPrefix); err != nil {
 		return err
 	}
 	if o.RootContext == nil || o.Admission == nil {
@@ -53,34 +52,6 @@ func (o Options) Validate() error {
 		return fmt.Errorf("desktop options require start and shutdown callbacks")
 	}
 	return nil
-}
-
-// reservedTopLevelPaths 是原生通道与静态资源占用的路径，业务前缀不能与它们重叠。
-var reservedTopLevelPaths = []string{"/wails", nativeRouteRoot, "/assets", "/kaguya-favicon.webp"}
-
-// validateAPIPrefix 要求业务前缀是没有 query、fragment 与越级段的本地绝对路径，
-// 且不与原生保留路径冲突。
-func validateAPIPrefix(prefix string) error {
-	if prefix == "" || !strings.HasPrefix(prefix, "/") {
-		return fmt.Errorf("desktop API prefix must be an absolute local path")
-	}
-	if strings.ContainsAny(prefix, "?#\\ \t\r\n") || strings.Contains(prefix, "//") || strings.Contains(prefix, "..") {
-		return fmt.Errorf("desktop API prefix must not contain query, fragment, backslash or parent segments")
-	}
-	if path.Clean(prefix) != prefix || prefix == "/" {
-		return fmt.Errorf("desktop API prefix must be a clean path below the root")
-	}
-	for _, reserved := range reservedTopLevelPaths {
-		if pathOverlaps(prefix, reserved) {
-			return fmt.Errorf("desktop API prefix conflicts with reserved path %s", reserved)
-		}
-	}
-	return nil
-}
-
-// pathOverlaps 报告两个路径层级是否互为祖先关系。
-func pathOverlaps(a, b string) bool {
-	return a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
 }
 
 // apiPrefixFragment 把前缀编码为前端可解析的 fragment 值。

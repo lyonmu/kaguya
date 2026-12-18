@@ -47,7 +47,7 @@ export function parseDesktopApiPrefix(hash: string): PrefixResult {
   if (prefix === null || prefix === '') {
     return { ok: false, error: '桌面配置缺少 API 前缀' }
   }
-  if (!PREFIX_PATTERN.test(prefix) || prefix.includes('//')) {
+  if (!PREFIX_PATTERN.test(prefix) || prefix.includes('//') || prefix.includes('..')) {
     return { ok: false, error: '桌面配置的 API 前缀不是合法的本地路径' }
   }
   if (prefix === '/' || prefix.endsWith('/')) {

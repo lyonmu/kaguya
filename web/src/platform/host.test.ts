@@ -58,8 +58,12 @@ describe('desktop host detection', () => {
   })
 
   it('parses the injected prefix and rejects illegal values', () => {
-    assert.deepEqual(parseDesktopApiPrefix('#api-prefix=%2Fkaguya%2Fapi'), { ok: true, prefix: '/kaguya/api' })
-    assert.deepEqual(parseDesktopApiPrefix('#api-prefix=%2Fapi'), { ok: true, prefix: '/api' })
+    for (const prefix of ['/kaguya/api','/api','/custom/v1','/A.1_~-']) {
+      assert.deepEqual(parseDesktopApiPrefix('#api-prefix=' + encodeURIComponent(prefix)), { ok: true, prefix })
+    }
+    for (const prefix of ['','kaguya/api','/','/a//b','/a/','/a/./b','/a/../b','/a..b','/a?x=1','/a#b','/a\\b','/a b','/a%20b','/a:b','/中文','/wails','/wails/x','/__desktop','/__desktop/x','/assets','/assets/x','/kaguya-favicon.webp','/kaguya-favicon.webp/x']) {
+      assert.equal(parseDesktopApiPrefix('#api-prefix=' + encodeURIComponent(prefix)).ok, false, prefix)
+    }
     for (const hash of [
       '',
       '#other=1',

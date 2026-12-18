@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -44,7 +45,7 @@ func (c *Cli) Validate() error {
 	}
 	// Desktop 通过原生 scheme 加载前端，前缀必须是规范本地路径且不与保留路径冲突。
 	if !c.Web {
-		if err := c.validateDesktopRouterPrefix(); err != nil {
+		if err := ValidateDesktopRouterPrefix(c.RouterPrefix); err != nil {
 			return err
 		}
 	}
@@ -54,14 +55,12 @@ func (c *Cli) Validate() error {
 // desktopReservedPaths 是原生通道与静态资源占用的顶层路径。
 var desktopReservedPaths = []string{"/wails", "/__desktop", "/assets", "/kaguya-favicon.webp"}
 
-// validateDesktopRouterPrefix 只约束 Desktop 模式；Web 模式沿用原参数行为。
-func (c *Cli) validateDesktopRouterPrefix() error {
-	prefix := c.RouterPrefix
-	if prefix == "" || !strings.HasPrefix(prefix, "/") {
-		return fmt.Errorf("--router-prefix must be an absolute local path in desktop mode")
-	}
-	if strings.ContainsAny(prefix, "?#\\ \t\r\n") || strings.Contains(prefix, "//") || strings.Contains(prefix, "..") {
-		return fmt.Errorf("--router-prefix must not contain query, fragment, backslash or parent segments in desktop mode")
+var desktopPrefixPattern = regexp.MustCompile(`^/[A-Za-z0-9._~/-]+$`)
+
+// ValidateDesktopRouterPrefix 在解析参数和创建窗口时统一检查原生路由前缀。
+func ValidateDesktopRouterPrefix(prefix string) error {
+	if !desktopPrefixPattern.MatchString(prefix) || strings.Contains(prefix, "..") {
+		return fmt.Errorf("--router-prefix requires an absolute ASCII path with only letters, digits, ._~- and no consecutive dots")
 	}
 	if prefix == "/" || path.Clean(prefix) != prefix {
 		return fmt.Errorf("--router-prefix must be a clean path below the root in desktop mode")

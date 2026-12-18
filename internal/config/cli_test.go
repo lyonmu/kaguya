@@ -108,13 +108,13 @@ func TestCLIWebFlagAndDesktopPrefix(t *testing.T) {
 }
 
 func TestDesktopRouterPrefixValidation(t *testing.T) {
-	for _, prefix := range []string{"/kaguya/api", "/api", "/a/b/c"} {
+	for _, prefix := range []string{"/kaguya/api", "/api", "/custom/v1", "/A.1_~-"} {
 		c := Cli{Host: "127.0.0.1", RouterPrefix: prefix}
 		if err := c.Validate(); err != nil {
 			t.Fatalf("desktop rejected prefix %q: %v", prefix, err)
 		}
 	}
-	for _, prefix := range []string{"", "kaguya/api", "/", "/kaguya/", "/a//b", "/a/../b", "/a?x=1", "/a#b", "/a\\b", "/wails", "/__desktop", "/assets", "/kaguya-favicon.webp"} {
+	for _, prefix := range []string{"", "kaguya/api", "/", "/a//b", "/a/", "/a/./b", "/a/../b", "/a..b", "/a?x=1", "/a#b", "/a\\b", "/a b", "/a%20b", "/a:b", "/中文", "/wails", "/wails/x", "/__desktop", "/__desktop/x", "/assets", "/assets/x", "/kaguya-favicon.webp", "/kaguya-favicon.webp/x"} {
 		c := Cli{Host: "127.0.0.1", RouterPrefix: prefix}
 		if err := c.Validate(); err == nil {
 			t.Fatalf("desktop accepted prefix %q", prefix)
