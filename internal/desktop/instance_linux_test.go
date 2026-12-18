@@ -76,8 +76,28 @@ func TestDesktopInstance(t *testing.T) {
 	if len(first.activate) != 1 {
 		t.Fatal("early activation requests should be coalesced")
 	}
-	<-first.activate
-	first.stopActivations()
+	window := &lifecycleWindow{}
+	h := testHost(t, window)
+	callbacks := make(chan func(), 4)
+	h.invoke = func(fn func()) { callbacks <- fn }
+	first.Observe(h)
+	if len(callbacks) != 0 {
+		t.Fatal("touched UI before ApplicationStarted")
+	}
+	h.applicationStarted()
+	// URL 导航和激活的先后顺序不固定，两者都只能在主线程派发。
+	for range 2 {
+		select {
+		case fn := <-callbacks:
+			fn()
+		case <-time.After(2 * time.Second):
+			t.Fatal("startup or activation not dispatched")
+		}
+	}
+	if !window.focused || window.url == "" {
+		t.Fatal("lost early activation")
+	}
+	h.RequestQuit()
 	if other, err := acquireInstance(dir, address); err == nil || other != nil || len(first.activate) != 0 {
 		t.Fatal("activation accepted while stopping")
 	}
@@ -88,7 +108,21 @@ func TestDesktopInstance(t *testing.T) {
 	if _, err := acquireInstance(dir, address); !errors.Is(err, unix.EWOULDBLOCK) {
 		t.Fatalf("lost bus should not release file lock: %v", err)
 	}
+	h.finishRun()
 	first.Close()
 	first.Close()
-	acquire()
+
+	next := acquire()
+	early := testHost(t, &lifecycleWindow{})
+	next.Observe(early)
+	if err := next.conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	early.applicationStarted()
+	select {
+	case <-early.shutdownDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("bus loss did not trigger a controlled shutdown")
+	}
+	early.finishRun()
 }

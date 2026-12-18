@@ -1,10 +1,10 @@
-//go:build !darwin
+//go:build !darwin && (!linux || android || !cgo)
 
 package cmd
 
 import "fmt"
 
-// runDesktop 在非 macOS 平台上不构建原生窗口；显式 --web 仍可运行 Web 服务。
+// runDesktop 在未构建原生宿主的平台上明确报错。
 func runDesktop() error {
-	return fmt.Errorf("kaguya desktop is only available on macOS; start the HTTP service with --web")
+	return fmt.Errorf("Kaguya Desktop is unavailable on this platform or build")
 }

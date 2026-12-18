@@ -1,34 +1,54 @@
-//go:build darwin
+//go:build darwin || (linux && !android && cgo)
 
 package desktop
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// 退出协调：Cmd+Q、菜单退出与信号先进入同一个关闭状态机，
+// 退出协调：窗口快捷键、菜单退出与信号先进入同一个关闭状态机，
 // 排空完成前 ShouldQuit 拒绝退出，避免事件循环在数据库仍在写入时结束。
 
 // RequestQuit 发起一次统一关闭流程；重复调用不会重复执行。
 func (h *Host) RequestQuit() {
 	h.shutdownOnce.Do(func() {
+		h.stateMu.Lock()
+		if h.onStop != nil {
+			h.onStop()
+		}
 		h.shutdownStarted.Store(true)
+		h.stateMu.Unlock()
 		go h.shutdownWorker()
 	})
 }
 
-// shutdownWorker 按顺序排空：等初始化结束，执行应用释放，再真正退出事件循环。
+// 即使原生循环提前返回，也要等实际初始化和排空结束，才能由调用方释放资源。
+func (h *Host) finishRun() {
+	close(h.loopDone)
+	h.RequestQuit()
+	h.startOnce.Do(func() { close(h.startDone) })
+	<-h.shutdownDone
+}
+
 func (h *Host) shutdownWorker() {
-	h.showQuitting()
-	<-h.startDone
-	if h.opts.Shutdown != nil {
-		h.opts.Shutdown()
+	defer close(h.shutdownDone)
+	select {
+	case <-h.loopReady:
+		h.invoke(h.showQuitting)
+	case <-h.loopDone:
 	}
+	<-h.startDone
+	h.opts.Shutdown()
 	h.quitReady.Store(true)
-	if h.app != nil {
-		h.app.Quit()
+	select {
+	case <-h.loopDone:
+		return
+	default:
+		if h.app != nil {
+			h.invoke(h.app.Quit)
+		}
 	}
 }
 
-// shouldQuit 由 AppKit 在主线程调用，必须立即返回；首次请求返回 false 并
+// shouldQuit 由原生事件循环调用，必须立即返回；首次请求返回 false 并
 // 异步开始关闭，排空完成后再返回 true 放行真正的退出。
 func (h *Host) shouldQuit() bool {
 	if h.quitReady.Load() {

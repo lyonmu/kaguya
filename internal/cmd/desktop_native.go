@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin || (linux && !android && cgo)
 
 package cmd
 
@@ -21,11 +21,15 @@ import (
 // 继续等待，不能在任务仍使用数据库时提前释放连接。
 const desktopDrainBudget = 25 * time.Second
 
-// runDesktop 启动 macOS 原生窗口；业务请求经 Wails 原生通道直接进入同进程
+// runDesktop 启动原生窗口；业务请求经 Wails 原生通道直接进入同进程
 // Gin，不创建任何入站监听端口。
 func runDesktop() error {
-	// Finder 启动不读取用户的 shell 配置；在初始化前补齐工具执行所需环境。
-	desktop.AdoptLoginShellEnvironment()
+	instance, err := desktop.AcquireInstance()
+	if err != nil || instance == nil {
+		return err
+	}
+	defer instance.Close()
+	instance.AdoptEnvironment()
 
 	rt := newAppRuntime(context.Background())
 	defer rt.close()
@@ -51,18 +55,26 @@ func runDesktop() error {
 			}
 			return rt.newEngine(ginEngine)
 		},
-		Shutdown: func() { shutdownDesktop(rt) },
+		Shutdown: func() {
+			shutdownDesktop(rt)
+			instance.Close()
+		},
 	})
 	if err != nil {
 		return err
 	}
 
-	// 原生信号与菜单退出走同一关闭状态机；Wails 默认信号处理已关闭。
-	signals, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stopSignals()
+	instance.Observe(host)
+	// 只有实际收到的信号才能发起退出，取消监听本身不触发 RequestQuit。
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
 	go func() {
-		<-signals.Done()
-		host.RequestQuit()
+		select {
+		case <-signals:
+			host.RequestQuit()
+		case <-rt.RootContext().Done():
+		}
 	}()
 
 	return host.Run()

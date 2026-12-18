@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin || (linux && !android && cgo)
 
 package desktop
 
@@ -25,9 +25,15 @@ type Host struct {
 
 	clipboardMu sync.Mutex
 
-	startOnce     sync.Once
-	startDone     chan struct{}
-	startDoneOnce sync.Once
+	startOnce sync.Once
+	startDone chan struct{}
+	loopReady chan struct{}
+	loopDone  chan struct{}
+	invoke    func(func())
+	onStop    func()
+
+	stateMu      sync.Mutex
+	shutdownDone chan struct{}
 
 	shutdownOnce    sync.Once
 	shutdownStarted atomic.Bool
@@ -40,15 +46,19 @@ func New(opts Options) (*Host, error) {
 		return nil, err
 	}
 	return &Host{
-		opts:      opts,
-		assets:    newAssetsHandler(opts.RootContext, opts.Admission),
-		startDone: make(chan struct{}),
+		opts:         opts,
+		assets:       newAssetsHandler(opts.RootContext, opts.Admission),
+		startDone:    make(chan struct{}),
+		loopReady:    make(chan struct{}),
+		loopDone:     make(chan struct{}),
+		shutdownDone: make(chan struct{}),
+		invoke:       application.InvokeAsync,
 	}, nil
 }
 
 // Run 在调用方 goroutine 上运行原生事件循环，直到应用退出。
 func (h *Host) Run() error {
-	defer h.markStartDone()
+	defer h.finishRun()
 
 	appOptions := application.Options{
 		Name:        h.opts.Name,
@@ -87,7 +97,7 @@ func (h *Host) Run() error {
 	window.RegisterHook(events.Common.WindowClosing, h.handleWindowClosing)
 	h.registerPlatformEvents()
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		go h.start()
+		h.applicationStarted()
 	})
 
 	return app.Run()
@@ -101,14 +111,34 @@ func (h *Host) ShowStartupError(err error) {
 	h.window.SetHTML(startupPage("Kaguya 启动失败", err.Error()))
 }
 
-// start 只运行一次业务初始化，成功后发布 Handler 并加载嵌入前端。
+// applicationStarted 和 finishRun 只允许一方决定是否启动初始化。
+func (h *Host) applicationStarted() {
+	h.startOnce.Do(func() {
+		close(h.loopReady)
+		go h.start()
+	})
+}
+
 func (h *Host) start() {
-	defer h.markStartDone()
+	defer close(h.startDone)
 	if h.shutdownStarted.Load() {
 		return
 	}
-	h.startOnce.Do(func() {
-		handler, err := h.opts.Start()
+	handler, err := h.opts.Start()
+	// 与 RequestQuit 串行化，锁内不调用 GTK 或 AppKit。
+	h.stateMu.Lock()
+	if h.shutdownStarted.Load() {
+		h.stateMu.Unlock()
+		return
+	}
+	if err == nil {
+		h.assets.publish(handler)
+	}
+	h.stateMu.Unlock()
+	h.invoke(func() {
+		if h.shutdownStarted.Load() {
+			return
+		}
 		if err != nil {
 			h.ShowStartupError(err)
 			if h.onFailure != nil {
@@ -116,11 +146,6 @@ func (h *Host) start() {
 			}
 			return
 		}
-		// 退出已经开始时不再发布，避免把已关闭数据库的 Handler 暴露给窗口。
-		if h.shutdownStarted.Load() {
-			return
-		}
-		h.assets.publish(handler)
 		h.window.SetURL("wails://localhost/#" + apiPrefixFragment(h.opts.APIPrefix))
 		if h.onReady != nil {
 			h.onReady()
@@ -152,8 +177,4 @@ func (h *Host) openExternal(rawURL string) error {
 		return errors.New("desktop host is not ready")
 	}
 	return h.app.Browser.OpenURL(rawURL)
-}
-
-func (h *Host) markStartDone() {
-	h.startDoneOnce.Do(func() { close(h.startDone) })
 }
