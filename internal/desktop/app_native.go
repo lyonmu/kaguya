@@ -49,7 +49,7 @@ func New(opts Options) (*Host, error) {
 	}
 	return &Host{
 		opts:         opts,
-		assets:       newAssetsHandler(opts.RootContext, opts.Admission),
+		assets:       newAssetsHandler(opts.RootContext, opts.Admission, opts.APIPrefix),
 		startDone:    make(chan struct{}),
 		loopReady:    make(chan struct{}),
 		stopping:     make(chan struct{}),

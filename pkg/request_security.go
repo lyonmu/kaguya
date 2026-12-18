@@ -67,22 +67,27 @@ func sameRequestOrigin(origin, host string) bool {
 		strings.EqualFold(u.Host, host)
 }
 
-// desktopRequestSecurity 只保留两种模式共用的安全头与请求体限制。原生窗口
-// 来源（Host、窗口 ID、Origin、Sec-Fetch-Site）由 Desktop 的 Assets 中间件
-// 校验，这里不重复也不放宽 Web 的白名单。
+// LimitDesktopBody 在原生通道和 Gin 使用相同的限制。只豁免精确的全局指令路径更新。
+func LimitDesktopBody(w http.ResponseWriter, r *http.Request, apiPrefix string) bool {
+	if r.Method == http.MethodPut && r.URL.Path == apiPrefix+"/v1/system/info/agents-paths" {
+		return true
+	}
+	if r.ContentLength > maxRequestBytes {
+		dtocode.WriteHTTP(w, http.StatusRequestEntityTooLarge, dtocode.RequestTooLarge)
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
+	return true
+}
+
 func desktopRequestSecurity(apiPrefix string) gin.HandlerFunc {
-	bodyExemptPath := strings.TrimSuffix(apiPrefix, "/") + "/v1/system/info/agents-paths"
 	return func(c *gin.Context) {
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("X-Frame-Options", "DENY")
 		c.Header("Referrer-Policy", "no-referrer")
-		if c.Request.URL.Path != bodyExemptPath {
-			if c.Request.ContentLength > maxRequestBytes {
-				dtocode.WriteHTTP(c.Writer, http.StatusRequestEntityTooLarge, dtocode.RequestTooLarge)
-				c.Abort()
-				return
-			}
-			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxRequestBytes)
+		if !LimitDesktopBody(c.Writer, c.Request, apiPrefix) {
+			c.Abort()
+			return
 		}
 		c.Next()
 	}

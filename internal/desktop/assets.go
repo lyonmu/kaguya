@@ -14,6 +14,7 @@ import (
 // assetsHandler 实现 Wails 的用户 Handler：业务请求直接进入同进程 Gin，
 // 只有尚未就绪、正在退出或原生窄接口才会在这里处理。
 type assetsHandler struct {
+	apiPrefix string
 	root      context.Context
 	admission *pkg.Admission
 
@@ -23,8 +24,8 @@ type assetsHandler struct {
 	openExternal externalOpener
 }
 
-func newAssetsHandler(root context.Context, admission *pkg.Admission) *assetsHandler {
-	return &assetsHandler{root: root, admission: admission}
+func newAssetsHandler(root context.Context, admission *pkg.Admission, apiPrefix string) *assetsHandler {
+	return &assetsHandler{root: root, admission: admission, apiPrefix: apiPrefix}
 }
 
 // setWindow 记录受信任窗口 ID；请求必须携带匹配的框架注入头。
@@ -68,11 +69,9 @@ func (a *assetsHandler) nativeMiddleware(next http.Handler) http.Handler {
 			rejectNative(w, "cross-origin request denied")
 			return
 		}
-		if r.ContentLength > maxRequestBytes {
-			dtocode.WriteHTTP(w, http.StatusRequestEntityTooLarge, dtocode.RequestTooLarge)
+		if !pkg.LimitDesktopBody(w, r, a.apiPrefix) {
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
 		next.ServeHTTP(w, r)
 	})
 }

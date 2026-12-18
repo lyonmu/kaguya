@@ -14,7 +14,7 @@ import (
 func TestNativeEndpoints(t *testing.T) {
 	var copied string
 	var opened string
-	handler := newAssetsHandler(context.Background(), pkg.NewAdmission())
+	handler := newAssetsHandler(context.Background(), pkg.NewAdmission(), "/kaguya/api")
 	handler.setWindow(7)
 	handler.setClipboardWriter(func(text string) bool { copied = text; return true })
 	handler.setExternalOpener(func(rawURL string) error { opened = rawURL; return nil })
@@ -68,7 +68,7 @@ func TestNativeEndpoints(t *testing.T) {
 		t.Fatalf("method not allowed status=%d", w.Code)
 	}
 	// 未注册系统能力时拒绝而不是虚报成功。
-	empty := newAssetsHandler(context.Background(), pkg.NewAdmission())
+	empty := newAssetsHandler(context.Background(), pkg.NewAdmission(), "/kaguya/api")
 	empty.setWindow(7)
 	w = httptest.NewRecorder()
 	empty.ServeHTTP(w, nativeRequest(t, http.MethodPost, "/__desktop/clipboard", `{"text":"a"}`, nil))
@@ -78,7 +78,7 @@ func TestNativeEndpoints(t *testing.T) {
 }
 
 func TestNativeEndpointResponsesAreNotCached(t *testing.T) {
-	handler := newAssetsHandler(context.Background(), pkg.NewAdmission())
+	handler := newAssetsHandler(context.Background(), pkg.NewAdmission(), "/kaguya/api")
 	handler.setWindow(7)
 	handler.setClipboardWriter(func(string) bool { return true })
 	w := httptest.NewRecorder()

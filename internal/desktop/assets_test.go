@@ -3,12 +3,14 @@ package desktop
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	dtocode "github.com/lyonmu/kaguya/internal/dto/code"
 	"github.com/lyonmu/kaguya/pkg"
 )
@@ -36,7 +38,7 @@ func nativeRequest(t *testing.T, method, path string, body string, mutate func(*
 func TestNativeMiddlewareRejectsForeignRequests(t *testing.T) {
 	newHandler := func() (*assetsHandler, *bool) {
 		called := false
-		return newAssetsHandler(context.Background(), pkg.NewAdmission()), &called
+		return newAssetsHandler(context.Background(), pkg.NewAdmission(), "/kaguya/api"), &called
 	}
 	for _, tc := range []struct {
 		name   string
@@ -96,7 +98,7 @@ func TestNativeMiddlewareRejectsForeignRequests(t *testing.T) {
 }
 
 func TestAssetsServeHTTPServesPublishedHandler(t *testing.T) {
-	handler := newAssetsHandler(context.Background(), pkg.NewAdmission())
+	handler := newAssetsHandler(context.Background(), pkg.NewAdmission(), "/kaguya/api")
 	handler.setWindow(7)
 
 	w := httptest.NewRecorder()
@@ -126,7 +128,7 @@ func TestAssetsServeHTTPServesPublishedHandler(t *testing.T) {
 func TestAssetsServeHTTPCancelsWithRootContext(t *testing.T) {
 	root, cancelRoot := context.WithCancel(context.Background())
 	defer cancelRoot()
-	handler := newAssetsHandler(root, pkg.NewAdmission())
+	handler := newAssetsHandler(root, pkg.NewAdmission(), "/kaguya/api")
 	handler.setWindow(7)
 
 	seen := make(chan error, 1)
@@ -155,7 +157,7 @@ func TestAssetsServeHTTPCancelsWithRootContext(t *testing.T) {
 
 func TestAssetsServeHTTPRejectsAfterAdmissionStops(t *testing.T) {
 	admission := pkg.NewAdmission()
-	handler := newAssetsHandler(context.Background(), admission)
+	handler := newAssetsHandler(context.Background(), admission, "/kaguya/api")
 	handler.setWindow(7)
 	published := false
 	handler.publish(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { published = true }))
@@ -168,5 +170,82 @@ func TestAssetsServeHTTPRejectsAfterAdmissionStops(t *testing.T) {
 	}
 	if published {
 		t.Fatal("request served after admission stopped")
+	}
+}
+
+func TestNativeAgentsPathsBodyLimit(t *testing.T) {
+	paths := make([]string, 18000)
+	for i := range paths {
+		paths[i] = fmt.Sprintf("/home/test/%06d/long-project-name/another-directory/instructions/AGENTS.md", i)
+	}
+	data, err := json.Marshal(map[string]any{"paths": paths})
+	if err != nil || len(data) <= int(maxRequestBytes) {
+		t.Fatal("invalid large body fixture")
+	}
+	for _, prefix := range []string{"/kaguya/api", "/custom/v1"} {
+		endpoint := prefix + "/v1/system/info/agents-paths"
+		engine, err := pkg.NewDesktopGin(false, prefix)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read := false
+		engine.NoRoute(func(c *gin.Context) {
+			var body struct {
+				Paths []string `json:"paths"`
+			}
+			if err := c.ShouldBindJSON(&body); err != nil {
+				c.Status(http.StatusBadRequest)
+				return
+			}
+			read = len(body.Paths) == len(paths) && body.Paths[len(paths)-1] == paths[len(paths)-1]
+			c.Status(http.StatusNoContent)
+		})
+		assets := newAssetsHandler(t.Context(), pkg.NewAdmission(), prefix)
+		assets.setWindow(7)
+		assets.publish(engine)
+		handler := assets.nativeMiddleware(assets)
+		for _, tc := range []struct {
+			method, path, window, origin string
+			status                       int
+		}{
+			{"PUT", endpoint, "7", "null", 204},
+			{"POST", endpoint, "7", "null", 413},
+			{"PUT", endpoint + "-other", "7", "null", 413},
+			{"PUT", "/other" + endpoint, "7", "null", 413},
+			{"PUT", prefix + "/v1/system/info", "7", "null", 413},
+			{"PUT", endpoint, "8", "null", 403},
+			{"PUT", endpoint, "7", "https://other.invalid", 403},
+		} {
+			for _, chunked := range []bool{false, true} {
+				read = false
+				req := nativeRequest(t, tc.method, tc.path, string(data), nil)
+				req.Header.Set("x-wails-window-id", tc.window)
+				req.Header.Set("Origin", tc.origin)
+				want := tc.status
+				if chunked {
+					req.ContentLength = -1
+					if want == 413 {
+						want = 400
+					}
+				}
+				w := httptest.NewRecorder()
+				handler.ServeHTTP(w, req)
+				if w.Code != want || read != (want == 204) {
+					t.Fatalf("%s %s chunked=%v status=%d read=%v want=%d", tc.method, tc.path, chunked, w.Code, read, want)
+				}
+				if want == 403 || want == 413 {
+					code := 100002
+					if want == 413 {
+						code = 100003
+					}
+					var envelope struct {
+						Code int `json:"code"`
+					}
+					if err := json.Unmarshal(w.Body.Bytes(), &envelope); err != nil || envelope.Code != code {
+						t.Fatalf("bad rejection: %s", w.Body)
+					}
+				}
+			}
+		}
 	}
 }
