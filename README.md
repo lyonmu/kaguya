@@ -13,12 +13,12 @@
 
 **Kaguya** is my personal desktop AI Agent: everyday conversations, local project work, model configuration, MCP and web tools, history, and token usage in one application. The backend uses Go, the React interface ships inside the binary, and data is stored locally in a SQLCipher-encrypted database.
 
-The downloadable desktop app supports **macOS 14 or later on Apple silicon**. The interface is in Chinese.
+The desktop interface is in Chinese. The Mac package requires **Apple silicon and macOS 14 or later**. The local deb build targets **Ubuntu 24.04.5 LTS, amd64, GNOME 46**. Linux window tests have run under Xvfb. GNOME session testing is still pending.
 
 ## Features
 
 - **Workspace** — Search project names and both ordinary and project conversation titles under **全部**, or filter separately under **项目** and **对话**. Switch workspaces at the top left. Open preferences or choose **跟随系统** (System), **明亮模式** (Light) or **暗黑模式** (Dark) at the bottom of the sidebar. The workspace uses a solid warm white in light mode and a blue-black background in dark mode. New installations and upgrades from the two-mode version follow system appearance changes automatically. Kaguya remembers subsequent choices on this device. Use **更多操作** at the top right to refresh lists or collapse quick actions. The Liquid Glass composer lets you browse and search models by provider.
-- **Shortcuts** — In chat, press `⌘ K` to focus search, `⌘ B` to toggle the sidebar, or `⌘ ⇧ O` to start an ordinary conversation. Ctrl also works in place of ⌘.
+- **Shortcuts** — In chat, use `Ctrl+K` to focus search, `Ctrl+B` to toggle the sidebar and `Ctrl+Shift+O` to start an ordinary conversation. On macOS you can use `⌘` in place of `Ctrl`.
 - **Conversations**: streaming Markdown answers, Mermaid diagrams, expandable reasoning and tool cards, per-turn tokens / duration / tool-call counts, paginated history, and concurrent sessions that keep running while you switch; titles come from a persistent FIFO queue and merge by revision through events and reconnect snapshots, with an explicit action to generate a missing title.
 - **Local projects**: add a project under your home directory and use built-in file and command tools, `@` file, directory, and project-root references with a paged typed candidate list, reference details showing preparation state and actual excerpt ranges, and a code browser with file tree and unified / split Git diffs. Choose **引用到对话** in the code browser to add the selected file to the draft. Failed turns can restore reference selections after checking the conversation's current project association; restoring does not send a message.
 - **Permissions and approvals**: three modes for ordinary and project conversations (full approval, auto approval, full access). Bash, MCP, and web tool calls require approval in restricted modes; auto approval exempts only trusted read-only tools. The wait window is 10 minutes, and structured denials let the model continue. Audits retain associations, hashes, and separate execution results rather than arguments; unconfirmed results stay unknown and are never replayed automatically.
@@ -34,9 +34,22 @@ The downloadable desktop app supports **macOS 14 or later on Apple silicon**. Th
 
 ## Install
 
+### macOS · v0.1.0
+
 Download `Kaguya-0.1.0.dmg` from [GitHub Releases](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0). Open the DMG, drag `Kaguya.app` into `Applications`, and open it from there. The app bundle is ad-hoc signed. This release has no Apple notarization.
 
 When upgrading, quit Kaguya before replacing the app. On the next launch it opens the existing local database.
+
+### Local build on Ubuntu 24.04 amd64
+
+Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. Use administrator privileges only to install packages. Build and launch the app as a regular user.
+
+```sh
+sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
+/usr/bin/kaguya
+```
+
+Before upgrading, quit with `Ctrl+Q`, back up the database, remaining WAL/SHM files and key, then install the higher version. Both `sudo apt remove kaguya` and `sudo apt purge kaguya` leave user data, keys and projects in place. Save a copy before rolling back and restore the matching pre-upgrade backup if the old version cannot read the migrated database.
 
 ## Getting started
 
@@ -49,6 +62,8 @@ An installed application needs neither Go, Bun, nor a separate database service.
 On macOS, clicking the red close button (×) hides the window and keeps Kaguya running in the background. Click the Dock icon or choose **显示主窗口** from the Kaguya menu bar icon to restore the same window. Press `⌘Q` or choose **退出 Kaguya** to quit.
 
 The number beside the menu bar icon counts active conversations, including those waiting for tool approval. It disappears when idle. Click the icon to see whether Kaguya is currently keeping the Mac awake. The menu shows no conversation titles or message content.
+
+Ubuntu requires a graphical login as a regular user with a session D-Bus. Clicking × hides the window while tasks continue. Launch Kaguya again from the app list, a Dock launcher or `/usr/bin/kaguya` to restore the same window. A second launch only requests activation. **Press `Ctrl+Q` in the window to quit** before changing launch options. Linux has no tray, top bar indicator or power settings. Network activity may stop during system sleep.
 
 ### Long conversations and automatic compaction
 
@@ -72,11 +87,11 @@ Choose a mode and power source under **系统配置 → 电源管理**. Changes 
 - **Auto (自动)** prevents idle sleep during ordinary, project, and message channel turns, including time spent waiting for tool approval. Kaguya releases the request 30 seconds after the last turn ends unless another turn starts.
 - **Always (始终开启)** keeps your Mac awake while Kaguya is running, including when waiting for incoming WeChat messages.
 
-The screen can still lock or turn off. Closing the lid, choosing Sleep, or running low on battery can still put the Mac to sleep. In plugged-in-only mode, Kaguya releases the request immediately when unplugged. Web mode (`--web`) leaves host power management unchanged.
+The screen can still lock or turn off. Closing the lid, choosing Sleep, or running low on battery can still put the Mac to sleep. In plugged-in-only mode, Kaguya releases the request immediately when unplugged.
 
 ## Documentation
 
-The wiki describes the limits and runtime behavior of v0.1.0. Its screenshots show the earlier workspace layout.
+The wiki screenshots illustrate the earlier macOS v0.1.0 layout.
 
 | Language | Wiki |
 | --- | --- |
@@ -85,35 +100,48 @@ The wiki describes the limits and runtime behavior of v0.1.0. Its screenshots sh
 
 ## Building
 
-Source builds require the Go version in [go.mod](go.mod), Bun, Make, Git, Xcode Command Line Tools, Tcl, pkg-config, curl, and Perl (`brew install pkgconf tcl-tk` on macOS). Build natively for the target architecture; the C dependencies and the application default to a minimum system version of **14.0**.
+Use the Go version in [go.mod](go.mod) and Bun for both platforms. Build natively on the target machine. macOS also requires Make, Git, Xcode Command Line Tools, Tcl, pkg-config, curl and Perl. Install pkg-config and Tcl with `brew install pkgconf tcl-tk`. The macOS deployment target is 14.0.
 
 ```sh
 git clone https://github.com/lyonmu/kaguya.git
 cd kaguya
+# macOS
 make package-macos      # assemble target/Kaguya.app
 make dmg-macos          # package target/Kaguya-<version>.dmg
+```
+
+Run the following from the repository root on Ubuntu 24.04 amd64. For a packaging-only update, increment the revision with `DEB_REVISION=2 make -j deb`.
+
+```sh
+sudo apt update
+sudo apt install build-essential git curl ca-certificates pkg-config openssl libssl-dev tcl \
+  libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev \
+  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find
+make deb
+bash scripts/test-package-deb.sh
 ```
 
 | Command | Description |
 | --- | --- |
 | `make build` | Build and embed the frontend, output `target/<repo directory name>` |
 | `make backend` / `make frontend` | Backend-only build / prepare embedded assets |
-| `make native` | Download and build pinned OpenSSL + SQLCipher static libraries |
+| `make native` | Build pinned SQLCipher. macOS builds pinned OpenSSL. Ubuntu uses `libcrypto.a` from `libssl-dev` |
 | `make install` | Install the CLI entry at `~/.local/bin/<repo directory name>` |
 | `make test` | `go test -race -count=1 ./...` |
 
 Distribution signing and notarization use `CODESIGN_IDENTITY` and `NOTARY_PROFILE` with `make sign-macos` / `make notarize-macos`; ordinary packaging applies an ad-hoc signature only.
 
-## Run modes
+## Launch the desktop app
 
 ```sh
-./target/kaguya          # macOS desktop window (default)
-./target/kaguya --web    # optional Web mode on http://127.0.0.1:9024
+./target/kaguya
 ```
 
-The desktop window calls Go services through Wails’ native asset channel. The Desktop API has no listening port. Only during ChatGPT sign-in, Kaguya opens a random port on `127.0.0.1` for the browser callback. The listener closes on completion, cancellation, or a five-minute timeout. ChatGPT plan access requires Desktop or a direct loopback Web connection without `--trusted-host`.
+The desktop window calls Go services through Wails’ native asset channel. The Desktop API has no listening port. Only during ChatGPT sign-in, Kaguya opens a random port on `127.0.0.1` for the browser callback. The listener closes on completion, cancellation, or a five-minute timeout.
 
-Web mode shares the same interface, services, and data; `--host`, `--port`, and `--trusted-host` apply only to this mode, and remote access should sit behind an authenticated HTTPS gateway.
+`--router-prefix` (`-r`, default `/kaguya/api`) sets the in-process API prefix. All layers now reject the root path, empty segments, trailing slashes, single-dot segments, consecutive dots, reserved paths and their descendants. Segments accept only ASCII letters, digits and `._~-`. Old values containing spaces, percent signs, colons or non-ASCII characters fail at startup.
+
+**Migrating from Web mode**  Stop the old service and remove its proxy forwarding. Back up your data and key, then start the desktop app with the same database and key settings. The CLI rejects `--web`, `--web-channels`, `--host`, `--port`, `-p` and `--trusted-host`. `KAGUYA_WEB_CHANNELS` has no effect. Standalone browser and Docker service deployments have been removed.
 
 ## WeChat message channel
 
@@ -126,7 +154,7 @@ While visible, the channel overview and activity log refresh every three seconds
 
 WeChat context usage appears only under **回复设置 → 会话上下文** and refreshes every five seconds while the page is visible. The percentage compares the latest completed turn’s context usage with the effective window (model window × system compaction threshold). Automatic compaction keeps the conversation going and marks the affected turn in history. Choose **开启新会话** to start the next WeChat message with empty context and default skills. The previous conversation remains available in read-only mode.
 
-Desktop includes message channels by default. Web mode hides the menu, disables background connections and restricts channel history by default. Only in a controlled single-user environment, run `./target/kaguya --web --web-channels` or set `KAGUYA_WEB_CHANNELS=true`. Require authentication and HTTPS at the gateway for remote access.
+Message channels are available by default. Keep the desktop app running after binding.
 
 ## Local data and backups
 
@@ -137,20 +165,21 @@ Desktop includes message channels by default. Web mode hides the menu, disables 
 | Database key | `~/.kaguya/kaguya.key` |
 | Overrides | `--db.path` / `DB_PATH`, `--db.key-file` / `DB_KEY_FILE`, `--secret-key` / `KAGUYA_SECRET_KEY` |
 
-Quit the application, then copy the database plus any remaining WAL/SHM files and keep the key separately and securely. Losing the key makes the data unreadable; never open the same database in Desktop and Web modes simultaneously. API keys and ChatGPT tokens use AES-256-GCM (`enc:v2:`), and legacy credentials require the offline migration tool in [cmd/migrate-provider-secrets](cmd/migrate-provider-secrets/).
+Quit the application, then copy the database plus any remaining WAL/SHM files and keep the key separately and securely. Losing the key makes the data unreadable. Never open the same database in multiple instances. API keys and ChatGPT tokens use AES-256-GCM (`enc:v2:`), and legacy credentials require the offline migration tool in [cmd/migrate-provider-secrets](cmd/migrate-provider-secrets/).
 
 Database lock waits are limited to 1 second; writes within the process use a single connection. A competing writer returns a database error instead of blocking shutdown for 5 seconds. This does not permit multiple application instances to share a database.
 
 ## Development
 
 ```sh
+make frontend
 make test                  # Go race tests
 cd web
 bun install --frozen-lockfile
 bun run test && bun run lint && bun run build
 ```
 
-Frontend development runs against `./target/kaguya --web` with `bun run dev` inside `web/`; Desktop loads embedded assets. After changing schemas in `internal/ent/schema/`, run `go generate ./internal/ent`. See [AGENTS.md](AGENTS.md) for collaboration and validation conventions, and [docs/](docs/) for the generated Swagger documentation.
+Run `make build` and restart the desktop app after frontend changes. After changing schemas in `internal/ent/schema/`, run `go generate ./internal/ent`. See [AGENTS.md](AGENTS.md) for collaboration and validation conventions, and [docs/](docs/) for the generated Swagger documentation.
 
 ## Name and license
 

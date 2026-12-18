@@ -6,7 +6,7 @@
 
 # Kaguya 使用文档（中文）
 
-本文介绍 Kaguya v0.1.0 的界面、设置和运行行为。截图来自使用空白数据启动的 macOS 应用，界面为中文。快速上手见 [README.zh.md](../README.zh.md)。
+下文截图展示 macOS v0.1.0 的历史布局。当前界面为中文，快速上手见 [README.zh.md](../README.zh.md)。
 
 ## 目录
 
@@ -18,7 +18,7 @@
 6. [偏好与配置 → 用量分析](#6-偏好与配置--用量分析)
 7. [运行机制与限制](#7-运行机制与限制)
 8. [本地数据、备份与安全](#8-本地数据备份与安全)
-9. [安装、构建与运行模式](#9-安装构建与运行模式)
+9. [安装、构建与启动](#9-安装构建与启动)
 10. [项目结构与开发](#10-项目结构与开发)
 
 ## 1. 界面总览
@@ -26,6 +26,8 @@
 ![新对话欢迎页、会话侧栏与输入框](../images/app/chat.jpg)
 
 启动后进入对话界面，左侧为会话侧栏，右侧为消息区与输入框。左下角是一组常驻快捷操作：
+
+在对话页按 `Ctrl+K` 聚焦搜索，`Ctrl+B` 切换侧栏，`Ctrl+Shift+O` 新建普通对话。macOS 可用 `⌘` 替代 `Ctrl`。
 
 | 控件 | 行为 |
 | --- | --- |
@@ -171,10 +173,10 @@
 | `edit` | 精确定位并替换文件内容，返回差异与首个变更行 |
 | `write` | 新建或覆盖整个文件，按需创建父目录 |
 | `grep` | 用主机 ripgrep 搜索内容，支持正则 / 纯文本、glob、忽略大小写与上下文行 |
-| `find` | 用主机 fd 按 glob 递归查找路径 |
+| `find` | 用主机 `fd`（Linux 找不到时用 `fdfind`）按 glob 递归查找路径 |
 | `ls` | 列出单个目录的直接子项 |
 
-`grep`、`find`、`ls` 只读并依赖主机上的 `rg` 与 `fd`，遵循 `.gitignore` 并包含隐藏文件。两类会话还可使用已启用的 MCP 工具和[联网工具](#43-联网搜索管理)。
+`grep`、`find`、`ls` 只读并依赖主机上的 `rg` 与 `fd`（Ubuntu 的 `fd-find` 提供 `fdfind`），遵循 `.gitignore` 并包含隐藏文件。两类会话还可使用已启用的 MCP 工具和[联网工具](#43-联网搜索管理)。
 
 ### 3.3 查看代码与改动
 
@@ -409,13 +411,15 @@ Kaguya 把搜索词或 URL 发送给对应的 DeepSeek API。单次请求超时�
 
 数据库锁等待上限为 1 秒，应用单连接串行化本地写入；竞争写入返回失败，避免锁等待超过标题收尾预算。Context deadline 是合作式取消，关停仍须等待 worker 真正退出后再关闭数据库。
 
-备份方法：退出应用后复制数据库与剩余 WAL/SHM 文件，密钥单独妥善保存；配置过独立加密密钥时一并保留。丢失密钥即无法解密数据。不要替换已有数据库的密钥，也不要在 Desktop 与 Web 模式下同时打开同一个数据库。数据库与密钥同时失窃时，文件加密无法替代主机访问保护。
+备份方法：退出应用后复制数据库与剩余 WAL/SHM 文件，密钥单独妥善保存；配置过独立加密密钥时一并保留。丢失密钥即无法解密数据。不要替换已有数据库的密钥，也不要让多个实例同时打开同一个数据库。数据库与密钥同时失窃时，文件加密无法替代主机访问保护。
 
 API Key 使用 AES-256-GCM（`enc:v2:`）加密；旧格式凭据需在数据库副本上用 `cmd/migrate-provider-secrets` 离线迁移，启动时不会就地改写旧数据。
 
-## 9. 安装、构建与运行模式
+## 9. 安装、构建与启动
 
-### 从 GitHub 安装
+桌面应用使用中文界面。macOS 安装包适用于 **Apple 芯片、macOS 14 及以上**。Ubuntu 提供本地 deb 构建，目标为 **Ubuntu 24.04.5 LTS、amd64、GNOME 46**。Linux 窗口已在 Xvfb 下测试，尚未完成 GNOME 实机验收。
+
+### macOS · v0.1.0
 
 v0.1.0 安装包仅支持 **搭载 Apple 芯片的 macOS 14 及以上系统**。从 [GitHub Release](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0) 下载并打开 `Kaguya-0.1.0.dmg`，将 `Kaguya.app` 拖入「应用程序」。应用包使用 ad-hoc 签名，本版未做 Apple 公证。
 
@@ -423,37 +427,69 @@ v0.1.0 安装包仅支持 **搭载 Apple 芯片的 macOS 14 及以上系统**。
 
 ### 从源码构建
 
-构建需要 [go.mod](../go.mod) 指定的 Go 版本，以及 Bun、Make、Git、Xcode Command Line Tools、Tcl、pkg-config、curl 和 Perl。macOS 上可用 `brew install pkgconf tcl-tk` 安装所需工具。原生桌面宿主与打包目前支持 **macOS 14 及以上**。
+两端均使用 [go.mod](../go.mod) 指定的 Go 版本和 Bun，在目标平台原生编译。macOS 还需 Make、Git、Xcode Command Line Tools、Tcl、pkg-config、curl 和 Perl，可用 `brew install pkgconf tcl-tk` 安装部分依赖。macOS 最低部署版本为 14.0。
 
 ```sh
 git clone https://github.com/lyonmu/kaguya.git
 cd kaguya
+# macOS
 make package-macos      # 组装 target/Kaguya.app
 make dmg-macos          # 打包拖拽安装的 target/Kaguya-<版本>.dmg
+```
+
+在 Ubuntu 24.04 amd64 的仓库根目录执行以下命令。仅重新打包时可用 `DEB_REVISION=2 make -j deb` 递增修订号。
+
+```sh
+sudo apt update
+sudo apt install build-essential git curl ca-certificates pkg-config openssl libssl-dev tcl \
+  libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev \
+  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find
+make deb
+bash scripts/test-package-deb.sh
 ```
 
 | 命令 | 说明 |
 | --- | --- |
 | `make build` | 构建并嵌入前端，输出 `target/<仓库目录名>` |
 | `make backend` / `make frontend` | 仅后端构建 / 准备嵌入前端资源 |
-| `make native` | 下载并校验固定版本 OpenSSL、SQLCipher，构建静态库到 `target/` |
+| `make native` | 构建固定版本 SQLCipher 静态库。macOS 构建固定版本 OpenSSL，Ubuntu 使用 `libssl-dev` 中的 `libcrypto.a` |
 | `make install` | 构建并安装二进制到 `~/.local/bin/<仓库目录名>`（需先创建目录） |
 | `make test` | `go test -race -count=1 ./...` |
 
 使用 `CODESIGN_IDENTITY=... make sign-macos` 进行 Developer ID 签名。使用 `CODESIGN_IDENTITY=... NOTARY_PROFILE=kaguya make notarize-macos` 公证并装订应用与 DMG。普通打包目标为应用包施加 ad-hoc 签名。
 
-### 运行模式
+### Ubuntu 24.04 amd64 本机构建
 
-- **Desktop（默认）**：Wails 原生通道直接调用同一套 Go 服务，不监听本地端口；外部链接用系统浏览器打开，复制走系统剪贴板。从 Finder 启动时会通过登录 shell 尝试加载 `~/.zshrc` 的完整导出环境（5 秒超时），失败则沿用现有环境。
-- **Web（可选）**：`./target/kaguya --web` 启动 HTTP 服务，默认 [http://127.0.0.1:9024](http://127.0.0.1:9024)，API 前缀 `/kaguya/api`；`--host` / `--port` / `--trusted-host` 仅对 Web 模式生效。远程访问应放在带认证的 HTTPS 网关后，并保留原始 Host / Origin / Sec-Fetch-Site，用 `--trusted-host` 精确放行。Swagger 默认在 `/kaguya/api/swagger/index.html`，Prometheus 指标在 `/kaguya/api/metrics`。
+在仓库根目录按下方构建步骤生成 deb。以下示例使用 `VERSION=0.1.0` 和默认修订号 `1`。仅安装软件包需要管理员权限，请勿用 `sudo` 构建或启动应用。
+
+```sh
+sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
+/usr/bin/kaguya
+```
+
+升级前按 `Ctrl+Q` 退出，备份数据库、剩余的 WAL/SHM 和密钥，再安装较高版本。`sudo apt remove kaguya` 和 `sudo apt purge kaguya` 均保留用户数据、密钥和项目。回退前保留当前副本，旧版无法读取迁移后的库时须恢复配套的升级前备份。
+
+### 桌面窗口与启动环境
+
+两端通过 Wails 原生通道请求 Go 服务，业务 API 不监听端口。仅 ChatGPT 登录时为浏览器回调临时监听 `127.0.0.1` 随机端口。外链交给系统浏览器，复制使用系统剪贴板。
+
+macOS 点击 × 隐藏窗口，点击 Dock 或菜单栏图标可恢复。按 `⌘Q` 或使用菜单退出。菜单栏保留任务计数和唤醒状态，系统配置可调整防休眠策略。从 Finder 启动时尝试通过登录 shell 导入 `~/.zshrc` 的完整导出环境，5 秒超时。
+
+Ubuntu 需要已登录的普通用户图形会话和用户 D-Bus。点击 × 会隐藏窗口，任务继续运行。通过应用列表、Dock 启动器或再次执行 `/usr/bin/kaguya` 可唤回原窗口。第二次启动只请求激活，修改启动参数前请先在窗口内按 **`Ctrl+Q` 完全退出**。Linux 没有托盘、顶部状态图标或电源设置，系统挂起期间无法保证持续联网。
+
+Ubuntu 的应用启动器尝试从 Bash 或 Zsh 交互登录环境读取工具路径等导出变量，5 秒超时。不会覆盖启动配置、用户主目录、显示或会话总线。失败时保留桌面环境。终端启动沿用现有环境。
+
+`--router-prefix`（`-r`，默认 `/kaguya/api`）仅指定进程内 API 前缀。现在各层统一拒绝根路径、空段、尾斜杠、单点段、连续两个点、保留路径及其子路径。每段只允许 ASCII 字母、数字和 `._~-`，旧配置中的空格、百分号、冒号和非 ASCII 字符会导致启动失败。
+
+**旧版迁移**　应用仅提供桌面窗口。请先停用旧服务及其代理转发，备份数据和密钥，再用相同的数据库和密钥配置启动桌面应用。`--web`、`--web-channels`、`--host`、`--port`、`-p` 和 `--trusted-host` 会报未知参数，`KAGUYA_WEB_CHANNELS` 不再生效。已移除独立浏览器和 Docker 服务部署入口。
 
 模型、远程 MCP 和联网工具请求按配置访问网络。Bash、Git 等项目工具需主机已安装。
 
 ## 10. 项目结构与开发
 
 ```text
-Desktop 窗口 / 可选 Web 界面
-        │ JSON + POST SSE
+Desktop 窗口
+        │ Wails · JSON + POST / GET SSE
         ▼
 Go 启动与路由 → 应用服务 → Fantasy Agent → 模型提供商
                      ├── 文件、命令、MCP 和联网工具
@@ -462,7 +498,7 @@ Go 启动与路由 → 应用服务 → Fantasy Agent → 模型提供商
 
 | 路径 | 职责 |
 | --- | --- |
-| `main.go`、`internal/cmd/`、`internal/config/` | CLI、运行模式、共享初始化与关停 |
+| `main.go`、`internal/cmd/`、`internal/config/` | CLI、桌面入口、共享初始化与关停 |
 | `internal/desktop/` | 原生窗口、资源通道、系统集成、启动环境 |
 | `internal/router/`、`internal/api/`、`internal/dto/` | 路由、请求处理、数据契约 |
 | `internal/service/agent/` | 聊天、历史、标题、指令快照、上下文压缩 |
@@ -472,10 +508,11 @@ Go 启动与路由 → 应用服务 → Fantasy Agent → 模型提供商
 | `internal/agent/tools/`、`internal/agent/mcp/`、`internal/agent/webtools/` | 文件与命令工具、MCP 连接、DeepSeek 搜索与抓取 |
 | `internal/db/`、`internal/secret/`、`internal/ent/schema/` | 数据库、凭据加密、手写 schema |
 | `web/` | React / TypeScript 界面与测试 |
-| `build/darwin/`、`scripts/` | 桌面资源、原生依赖、打包脚本 |
+| `build/darwin/`、`build/linux/`、`scripts/` | 桌面资源、原生依赖、打包脚本 |
 | `docs/` | 生成的 Swagger 文档与本 Wiki |
 
 ```sh
+make frontend
 make test                 # SQLCipher + Go race 测试
 cd web
 bun install --frozen-lockfile
@@ -484,7 +521,7 @@ bun run lint
 bun run build
 ```
 
-前端开发：先在仓库根目录运行 `./target/kaguya --web`，再在 `web/` 中 `bun run dev`。Desktop 加载嵌入资源，前端改动后需重新构建并重启。修改 `internal/ent/schema/` 后执行 `go generate ./internal/ent`。协作与验证约定见 [AGENTS.md](../AGENTS.md)。
+前端改动后执行 `make build` 并重启桌面应用。修改 `internal/ent/schema/` 后执行 `go generate ./internal/ent`。协作与验证约定见 [AGENTS.md](../AGENTS.md)。
 
 ## 名称与许可
 

@@ -13,12 +13,12 @@
 
 **Kaguya** 是我个人使用的桌面 AI Agent：日常对话、本地项目操作、模型配置、MCP 与联网工具、历史记录和 Token 用量集中在一个应用中。后端使用 Go，React 界面随二进制一起打包，数据保存在本机的 SQLCipher 加密数据库中。
 
-桌面安装包目前仅支持 **搭载 Apple 芯片的 macOS 14 及以上系统**。应用界面为中文。
+桌面应用使用中文界面。macOS 安装包适用于 **Apple 芯片、macOS 14 及以上**。Ubuntu 提供本地 deb 构建，目标为 **Ubuntu 24.04.5 LTS、amd64、GNOME 46**。Linux 窗口已在 Xvfb 下测试，尚未完成 GNOME 实机验收。
 
 ## 功能
 
 - **工作区**　「全部」可同时搜索项目名称、普通对话和项目对话标题。「项目」和「对话」可分别筛选。左上角切换工作区，侧栏底部可打开偏好设置或选择「跟随系统」「明亮模式」「暗黑模式」。工作区在明亮模式下使用暖白底色，暗黑模式下使用蓝黑底色。首次使用或从旧版双模式升级时，默认随系统外观实时切换，之后在本机记住所选模式。右上角「更多操作」可刷新列表或收起快捷操作。液态玻璃输入区支持按提供商浏览和搜索模型。
-- **快捷键**　在对话页按 `⌘ K` 聚焦搜索，`⌘ B` 切换侧栏，`⌘ ⇧ O` 新建普通对话。也可用 Ctrl 替代 ⌘。
+- **快捷键**　在对话页按 `Ctrl+K` 聚焦搜索，`Ctrl+B` 切换侧栏，`Ctrl+Shift+O` 新建普通对话。macOS 可用 `⌘` 替代 `Ctrl`。
 - **对话**：流式 Markdown 回答、Mermaid 图表、可展开的思考与工具卡片、轮次 Token / 耗时 / 工具调用统计、历史分页，以及切换页面也不会中断的并行会话；标题由持久 FIFO 队列生成，通过事件及重连快照按版本更新，默认标题可明确补生成。
 - **本地项目**：在主目录内添加项目，使用内置文件与命令工具，支持文件、目录和项目根目录的分页类型化 `@` 引用、展示准备阶段及实际片段范围的引用详情，以及带文件树和统一 / 分栏 Git 差异的代码浏览器。在代码浏览器内点「引用到对话」可将所选文件加入草稿。失败轮次可在重新确认会话当前项目归属后恢复引用选择；恢复不会发送消息。
 - **权限与审批**：普通与项目会话支持三种模式（完全审批 / 自主审批 / 完全访问）；受限模式下 Bash、MCP 和联网工具调用均需审批，自主审批只自动放行可信只读工具，等待上限 10 分钟；拒绝后模型收到结构化错误继续本轮。审计保存关联、哈希与独立执行结果，不保存参数正文；结果无法确认时显示未知，不自动重放。
@@ -34,9 +34,22 @@
 
 ## 安装
 
+### macOS · v0.1.0
+
 从 [GitHub Releases](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0) 下载 `Kaguya-0.1.0.dmg`。打开 DMG，将 `Kaguya.app` 拖入「应用程序」，然后从「应用程序」打开。应用包使用 ad-hoc 签名，本版未做 Apple 公证。
 
 升级时先退出 Kaguya，再替换应用。下次启动会打开原有本地数据库。
+
+### Ubuntu 24.04 amd64 本机构建
+
+在仓库根目录按下方构建步骤生成 deb。以下示例使用 `VERSION=0.1.0` 和默认修订号 `1`。仅安装软件包需要管理员权限，请勿用 `sudo` 构建或启动应用。
+
+```sh
+sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
+/usr/bin/kaguya
+```
+
+升级前按 `Ctrl+Q` 退出，备份数据库、剩余的 WAL/SHM 和密钥，再安装较高版本。`sudo apt remove kaguya` 和 `sudo apt purge kaguya` 均保留用户数据、密钥和项目。回退前保留当前副本，旧版无法读取迁移后的库时须恢复配套的升级前备份。
 
 ## 开始使用
 
@@ -49,6 +62,8 @@
 在 macOS 上，点击红色关闭按钮（×）会隐藏窗口，Kaguya 继续在后台运行。点击 Dock 图标，或点击菜单栏的 Kaguya 图标并选择 **显示主窗口**，即可恢复原窗口。按 `⌘Q` 或选择 **退出 Kaguya** 可完全退出。
 
 菜单栏图标旁的数字表示正在进行的对话数，包括等待工具审批的对话。空闲时数字自动隐藏。点击图标可查看 Kaguya 当前是否正在保持电脑唤醒。菜单中不会显示对话标题或消息内容。
+
+Ubuntu 需要已登录的普通用户图形会话和用户 D-Bus。点击 × 会隐藏窗口，任务继续运行。通过应用列表、Dock 启动器或再次执行 `/usr/bin/kaguya` 可唤回原窗口。第二次启动只请求激活，修改启动参数前请先在窗口内按 **`Ctrl+Q` 完全退出**。Linux 没有托盘、顶部状态图标或电源设置，系统挂起期间无法保证持续联网。
 
 ### 长会话与自动压缩
 
@@ -72,11 +87,11 @@
 - **自动**在普通、项目或消息渠道会话执行任务时防止电脑因闲置而休眠，包括等待工具审批的时间。最后一个任务结束 30 秒后恢复，期间有新任务会继续保持唤醒。
 - **始终开启**在 Kaguya 运行期间保持电脑唤醒，适用于需要持续接收微信消息的场景。
 
-锁屏和显示器熄灭不受影响。合盖、手动选择睡眠或电量过低仍可能使电脑休眠。仅接电模式下拔掉电源会立即停止保持唤醒。Web 模式（`--web`）不管理主机电源。
+锁屏和显示器熄灭不受影响。合盖、手动选择睡眠或电量过低仍可能使电脑休眠。仅接电模式下拔掉电源会立即停止保持唤醒。
 
 ## 文档
 
-Wiki 介绍 v0.1.0 的使用限制和运行机制，其中的截图与当前工作区布局有差异。
+Wiki 中的截图来自 macOS v0.1.0，仅供了解旧版布局。
 
 | 语言 | Wiki |
 | --- | --- |
@@ -85,35 +100,48 @@ Wiki 介绍 v0.1.0 的使用限制和运行机制，其中的截图与当前工�
 
 ## 构建
 
-源码构建需要 [go.mod](go.mod) 中的 Go 版本、Bun、Make、Git、Xcode Command Line Tools、Tcl、pkg-config、curl、Perl（macOS 上 `brew install pkgconf tcl-tk`）。请在 macOS 上为本机架构构建；C 依赖与应用的最低系统版本默认为 **14.0**。
+两端均使用 [go.mod](go.mod) 指定的 Go 版本和 Bun，在目标平台原生编译。macOS 还需 Make、Git、Xcode Command Line Tools、Tcl、pkg-config、curl 和 Perl，可用 `brew install pkgconf tcl-tk` 安装部分依赖。macOS 最低部署版本为 14.0。
 
 ```sh
 git clone https://github.com/lyonmu/kaguya.git
 cd kaguya
+# macOS
 make package-macos      # 组装 target/Kaguya.app
 make dmg-macos          # 打包 target/Kaguya-<版本>.dmg
+```
+
+在 Ubuntu 24.04 amd64 的仓库根目录执行以下命令。仅重新打包时可用 `DEB_REVISION=2 make -j deb` 递增修订号。
+
+```sh
+sudo apt update
+sudo apt install build-essential git curl ca-certificates pkg-config openssl libssl-dev tcl \
+  libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev \
+  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find
+make deb
+bash scripts/test-package-deb.sh
 ```
 
 | 命令 | 说明 |
 | --- | --- |
 | `make build` | 构建并嵌入前端，输出 `target/<仓库目录名>` |
 | `make backend` / `make frontend` | 仅后端构建 / 准备嵌入资源 |
-| `make native` | 下载并构建固定版本 OpenSSL + SQLCipher 静态库 |
+| `make native` | 构建固定版本 SQLCipher 静态库。macOS 构建固定版本 OpenSSL，Ubuntu 使用 `libssl-dev` 中的 `libcrypto.a` |
 | `make install` | 安装 CLI 到 `~/.local/bin/<仓库目录名>` |
 | `make test` | `go test -race -count=1 ./...` |
 
 签名与公证由 `CODESIGN_IDENTITY`、`NOTARY_PROFILE` 配合 `make sign-macos` / `make notarize-macos` 完成；普通打包目标只施加 ad-hoc 签名。
 
-## 运行模式
+## 启动桌面应用
 
 ```sh
-./target/kaguya          # macOS 桌面窗口（默认）
-./target/kaguya --web    # 可选 Web 模式，http://127.0.0.1:9024
+./target/kaguya
 ```
 
-桌面窗口通过 Wails 原生资源通道调用 Go 服务，业务 API 不监听端口。仅在发起 ChatGPT 登录时，Kaguya 临时监听 `127.0.0.1` 随机端口接收浏览器回调，登录结束、取消或 5 分钟超时后关闭。ChatGPT 套餐仅限 Desktop 或未配置 `--trusted-host` 的本机回环直连 Web 使用。
+桌面窗口通过 Wails 原生资源通道调用 Go 服务，业务 API 不监听端口。仅在发起 ChatGPT 登录时，Kaguya 临时监听 `127.0.0.1` 随机端口接收浏览器回调，登录结束、取消或 5 分钟超时后关闭。
 
-Web 模式共享同一界面、服务与数据；`--host`、`--port`、`--trusted-host` 仅对 Web 模式生效，远程访问应放在带认证的 HTTPS 网关后。
+`--router-prefix`（`-r`，默认 `/kaguya/api`）仅指定进程内 API 前缀。现在各层统一拒绝根路径、空段、尾斜杠、单点段、连续两个点、保留路径及其子路径。每段只允许 ASCII 字母、数字和 `._~-`，旧配置中的空格、百分号、冒号和非 ASCII 字符会导致启动失败。
+
+**旧版迁移**　应用仅提供桌面窗口。请先停用旧服务及其代理转发，备份数据和密钥，再用相同的数据库和密钥配置启动桌面应用。`--web`、`--web-channels`、`--host`、`--port`、`-p` 和 `--trusted-host` 会报未知参数，`KAGUYA_WEB_CHANNELS` 不再生效。已移除独立浏览器和 Docker 服务部署入口。
 
 ## 微信消息渠道
 
@@ -126,7 +154,7 @@ Web 模式共享同一界面、服务与数据；`--host`、`--port`、`--truste
 
 微信的上下文占用仅在 **回复设置 → 会话上下文** 显示。页面可见时每 5 秒刷新一次，百分比按最近完成轮次的用量和有效窗口（模型窗口 × 系统压缩阈值）计算。自动压缩后仍在原会话中继续，历史里会标记压缩发生的轮次。手动选择 **开启新会话** 后，下一条微信消息从空白上下文开始，Skill 恢复默认设置，旧会话保留供只读查看。
 
-Desktop 默认提供消息渠道。Web 模式默认隐藏入口、停用后台连接并限制渠道历史访问。只有在受控的单用户环境中才使用 `./target/kaguya --web --web-channels` 或设置 `KAGUYA_WEB_CHANNELS=true`。远程访问时必须在网关启用认证和 HTTPS。
+消息渠道默认可用，绑定后请保持桌面应用运行。
 
 ## 本地数据与备份
 
@@ -137,20 +165,21 @@ Desktop 默认提供消息渠道。Web 模式默认隐藏入口、停用后台�
 | 数据库密钥 | `~/.kaguya/kaguya.key` |
 | 覆盖项 | `--db.path` / `DB_PATH`、`--db.key-file` / `DB_KEY_FILE`、`--secret-key` / `KAGUYA_SECRET_KEY` |
 
-备份时先退出应用，再复制数据库与剩余 WAL/SHM 文件，密钥单独妥善保存。丢失密钥即无法解密数据；不要在 Desktop 与 Web 模式下同时打开同一个数据库。API Key 和 ChatGPT 令牌使用 AES-256-GCM（`enc:v2:`），旧格式凭据需用 [cmd/migrate-provider-secrets](cmd/migrate-provider-secrets/) 离线迁移。
+备份时先退出应用，再复制数据库与剩余 WAL/SHM 文件，密钥单独妥善保存。丢失密钥即无法解密数据。不要让多个实例同时打开同一数据库。API Key 和 ChatGPT 令牌使用 AES-256-GCM（`enc:v2:`），旧格式凭据需用 [cmd/migrate-provider-secrets](cmd/migrate-provider-secrets/) 离线迁移。
 
 数据库锁等待上限为 1 秒，进程内写入由单连接串行化；出现竞争写入时返回数据库错误，避免锁等待阻塞关停 5 秒。这不代表允许多个应用实例共用数据库。
 
 ## 开发
 
 ```sh
+make frontend
 make test                  # Go race 测试
 cd web
 bun install --frozen-lockfile
 bun run test && bun run lint && bun run build
 ```
 
-前端开发以 `./target/kaguya --web` 提供 API，再在 `web/` 中 `bun run dev`；Desktop 加载嵌入资源。修改 `internal/ent/schema/` 后执行 `go generate ./internal/ent`。协作与验证约定见 [AGENTS.md](AGENTS.md)，生成的 Swagger 文档在 [docs/](docs/)。
+前端改动后执行 `make build` 并重启桌面应用。修改 `internal/ent/schema/` 后执行 `go generate ./internal/ent`。协作与验证约定见 [AGENTS.md](AGENTS.md)，生成的 Swagger 文档在 [docs/](docs/)。
 
 ## 名称与许可
 

@@ -6,7 +6,7 @@
 
 # Kaguya Documentation (English)
 
-This guide covers the Kaguya v0.1.0 interface, settings, and runtime behavior. The screenshots show the macOS app with fresh local data. The interface is in Chinese. For a quick start see [README.md](../README.md).
+The screenshots show the earlier macOS v0.1.0 layout. The current interface is in Chinese. See [README.md](../README.md) for a quick start.
 
 ## Contents
 
@@ -18,7 +18,7 @@ This guide covers the Kaguya v0.1.0 interface, settings, and runtime behavior. T
 6. [Preferences → Usage analytics](#6-preferences--usage-analytics)
 7. [Runtime behavior and limits](#7-runtime-behavior-and-limits)
 8. [Local data, backups, and security](#8-local-data-backups-and-security)
-9. [Installing, building, and run modes](#9-installing-building-and-run-modes)
+9. [Installing, building and launching](#9-installing-building-and-launching)
 10. [Project structure and development](#10-project-structure-and-development)
 
 ## 1. Interface overview
@@ -26,6 +26,8 @@ This guide covers the Kaguya v0.1.0 interface, settings, and runtime behavior. T
 ![The welcome screen with the conversation sidebar and composer](../images/app/chat.jpg)
 
 The application opens on the chat screen: a session sidebar on the left, the message area and composer on the right. A set of persistent quick actions sits in the bottom-left corner:
+
+In chat, use `Ctrl+K` to focus search, `Ctrl+B` to toggle the sidebar and `Ctrl+Shift+O` to start an ordinary conversation. On macOS you can use `⌘` in place of `Ctrl`.
 
 | Control | Behavior |
 | --- | --- |
@@ -171,10 +173,10 @@ Project conversations use the selected project directory. Ordinary conversations
 | `edit` | Locate and replace file content, returning a diff and the first changed line |
 | `write` | Create or overwrite a whole file, creating parent directories as needed |
 | `grep` | Search contents with host ripgrep: regex or literal, glob, case-insensitive, context lines |
-| `find` | Find paths recursively by glob through host fd |
+| `find` | Find paths recursively by glob through host `fd` (Linux falls back to `fdfind` if missing) |
 | `ls` | List the direct children of one directory |
 
-`grep`, `find`, and `ls` are read-only and depend on host `rg` and `fd`; they honor `.gitignore` and include hidden files. Both conversation types can also use enabled MCP tools and the [web tools](#43-web-search-management).
+`grep`, `find`, and `ls` are read-only and depend on host `rg` and `fd` (Ubuntu’s `fd-find` supplies `fdfind`); they honor `.gitignore` and include hidden files. Both conversation types can also use enabled MCP tools and the [web tools](#43-web-search-management).
 
 ### 3.3 View code and changes
 
@@ -409,13 +411,15 @@ Conversation titles are automatically queued by the background-task model when t
 
 Database lock waits are limited to 1 second. The single application connection serializes local writes; competing writers fail instead of extending the title cleanup budget. Context deadlines are cooperative, and worker completion is awaited before closing the database.
 
-For backups, quit the application, copy the database and any remaining WAL/SHM files, and store the key separately and securely, along with an independent encryption key if configured. Losing the key makes the data unreadable. Never replace the key for an existing database, and never open the same database in Desktop and Web modes simultaneously. File encryption cannot replace host access protection when both the database and key are lost or stolen together.
+For backups, quit the application, copy the database and any remaining WAL/SHM files, and store the key separately and securely, along with an independent encryption key if configured. Losing the key makes the data unreadable. Never replace the key for an existing database, and never open the same database in multiple instances. File encryption cannot replace host access protection when both the database and key are lost or stolen together.
 
 API keys use AES-256-GCM (`enc:v2:`). Legacy credentials require the offline migration tool in [cmd/migrate-provider-secrets](../cmd/migrate-provider-secrets/) run against a database copy; startup never rewrites old data in place.
 
-## 9. Installing, building, and run modes
+## 9. Installing, building and launching
 
-### Install from GitHub
+The desktop interface is in Chinese. The Mac package requires **Apple silicon and macOS 14 or later**. The local deb build targets **Ubuntu 24.04.5 LTS, amd64, GNOME 46**. Linux window tests have run under Xvfb. GNOME session testing is still pending.
+
+### macOS · v0.1.0
 
 The v0.1.0 DMG supports **macOS 14 or later on Apple silicon**. Download `Kaguya-0.1.0.dmg` from [the release](https://github.com/lyonmu/kaguya/releases/tag/v0.1.0), open it, and drag `Kaguya.app` into `Applications`. The app bundle is ad-hoc signed. This release has no Apple notarization.
 
@@ -423,37 +427,69 @@ Quit Kaguya before replacing an installed copy. The app opens its existing local
 
 ### Build from source
 
-Build dependencies: the Go version in [go.mod](../go.mod), Bun, Make, Git, Xcode Command Line Tools, Tcl, pkg-config, curl, and Perl; on macOS `brew install pkgconf tcl-tk` installs the extras. The native desktop host and packaging currently support **macOS 14 and later**.
+Use the Go version in [go.mod](../go.mod) and Bun for both platforms. Build natively on the target machine. macOS also requires Make, Git, Xcode Command Line Tools, Tcl, pkg-config, curl and Perl. Install pkg-config and Tcl with `brew install pkgconf tcl-tk`. The macOS deployment target is 14.0.
 
 ```sh
 git clone https://github.com/lyonmu/kaguya.git
 cd kaguya
+# macOS
 make package-macos      # assembles target/Kaguya.app
 make dmg-macos          # builds the drag-to-install target/Kaguya-<version>.dmg
+```
+
+Run the following from the repository root on Ubuntu 24.04 amd64. For a packaging-only update, increment the revision with `DEB_REVISION=2 make -j deb`.
+
+```sh
+sudo apt update
+sudo apt install build-essential git curl ca-certificates pkg-config openssl libssl-dev tcl \
+  libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev \
+  dpkg-dev desktop-file-utils imagemagick ripgrep fd-find
+make deb
+bash scripts/test-package-deb.sh
 ```
 
 | Command | Description |
 | --- | --- |
 | `make build` | Builds and embeds the frontend, outputs `target/<repo directory name>` |
 | `make backend` / `make frontend` | Backend-only build / prepares embedded frontend assets |
-| `make native` | Downloads and verifies pinned OpenSSL and SQLCipher sources, builds static libraries into `target/` |
+| `make native` | Build pinned SQLCipher. macOS builds pinned OpenSSL. Ubuntu uses `libcrypto.a` from `libssl-dev` |
 | `make install` | Builds and installs the CLI entry at `~/.local/bin/<repo directory name>` (directory must exist) |
 | `make test` | `go test -race -count=1 ./...` |
 
 For Developer ID signing, run `CODESIGN_IDENTITY=... make sign-macos`. To notarize and staple the app and DMG, run `CODESIGN_IDENTITY=... NOTARY_PROFILE=kaguya make notarize-macos`. Ordinary packaging applies an ad-hoc signature to the app bundle.
 
-### Run modes
+### Local build on Ubuntu 24.04 amd64
 
-- **Desktop (default)**: the same Go services are called through Wails' native asset channel, with no local listening port; external links open in the system browser and copying uses the system clipboard. Launched from Finder, the app tries to load the complete exported environment from `~/.zshrc` through a login shell (5 second timeout), keeping the existing environment on failure.
-- **Web (optional)**: `./target/kaguya --web` starts the HTTP service on [http://127.0.0.1:9024](http://127.0.0.1:9024) by default, API prefix `/kaguya/api`; `--host` / `--port` / `--trusted-host` apply only to this mode. Remote access should sit behind an authenticated HTTPS gateway that preserves the original Host / Origin / Sec-Fetch-Site and allowlists the exact hostname with `--trusted-host`. Swagger defaults to `/kaguya/api/swagger/index.html`, Prometheus metrics to `/kaguya/api/metrics`.
+Build the deb from the repository root as described below. This example uses `VERSION=0.1.0` and the default revision `1`. Use administrator privileges only to install packages. Build and launch the app as a regular user.
+
+```sh
+sudo apt install ./target/kaguya_0.1.0-1_amd64.deb
+/usr/bin/kaguya
+```
+
+Before upgrading, quit with `Ctrl+Q`, back up the database, remaining WAL/SHM files and key, then install the higher version. Both `sudo apt remove kaguya` and `sudo apt purge kaguya` leave user data, keys and projects in place. Save a copy before rolling back and restore the matching pre-upgrade backup if the old version cannot read the migrated database.
+
+### Desktop window and launch environment
+
+Both platforms use the Wails native channel for Go services. The business API has no listening port. Only ChatGPT sign-in temporarily listens on a random `127.0.0.1` port for the callback. Links open in the system browser and copying uses the system clipboard.
+
+On macOS, × hides the window. Restore it from the Dock or menu bar and quit with `⌘Q` or the menu. The menu bar shows active tasks and wake status. Adjust sleep prevention in system settings. A Finder launch tries to import the full exported environment from `~/.zshrc` via a login shell with a five-second timeout.
+
+Ubuntu requires a graphical login as a regular user with a session D-Bus. Clicking × hides the window while tasks continue. Launch Kaguya again from the app list, a Dock launcher or `/usr/bin/kaguya` to restore the same window. A second launch only requests activation. **Press `Ctrl+Q` in the window to quit** before changing launch options. Linux has no tray, top bar indicator or power settings. Network activity may stop during system sleep.
+
+The Ubuntu launcher tries to read exported tool paths and other environment variables from an interactive Bash or Zsh login shell with a five-second timeout. Launch settings, home directory, display and session bus remain unchanged. On failure it keeps the desktop environment. Terminal launches inherit the terminal environment.
+
+`--router-prefix` (`-r`, default `/kaguya/api`) sets the in-process API prefix. All layers now reject the root path, empty segments, trailing slashes, single-dot segments, consecutive dots, reserved paths and their descendants. Segments accept only ASCII letters, digits and `._~-`. Old values containing spaces, percent signs, colons or non-ASCII characters fail at startup.
+
+**Migrating from Web mode**  Stop the old service and remove its proxy forwarding. Back up your data and key, then start the desktop app with the same database and key settings. The CLI rejects `--web`, `--web-channels`, `--host`, `--port`, `-p` and `--trusted-host`. `KAGUYA_WEB_CHANNELS` has no effect. Standalone browser and Docker service deployments have been removed.
 
 Model, remote MCP, and web tool requests use the network as configured; Bash, Git, and other project tools must be installed on the host.
 
 ## 10. Project structure and development
 
 ```text
-Desktop window / optional Web interface
-        │ JSON + POST SSE
+Desktop window
+        │ Wails · JSON + POST / GET SSE
         ▼
 Go startup and routes → application services → Fantasy Agent → model providers
                               ├── file, command, MCP, and web tools
@@ -462,7 +498,7 @@ Go startup and routes → application services → Fantasy Agent → model provi
 
 | Path | Responsibility |
 | --- | --- |
-| `main.go`, `internal/cmd/`, `internal/config/` | CLI, runtime modes, shared initialization and shutdown |
+| `main.go`, `internal/cmd/`, `internal/config/` | CLI, desktop startup, shared initialization and shutdown |
 | `internal/desktop/` | Native window, asset channel, system integration, startup environment |
 | `internal/router/`, `internal/api/`, `internal/dto/` | Routes, request handling, data contracts |
 | `internal/service/agent/` | Chat, history, titles, instruction snapshots, context compaction |
@@ -472,10 +508,11 @@ Go startup and routes → application services → Fantasy Agent → model provi
 | `internal/agent/tools/`, `internal/agent/mcp/`, `internal/agent/webtools/` | File and command tools, MCP connections, and DeepSeek Search and Fetch |
 | `internal/db/`, `internal/secret/`, `internal/ent/schema/` | Database, credential encryption, handwritten schemas |
 | `web/` | React / TypeScript interface and tests |
-| `build/darwin/`, `scripts/` | Desktop resources, native dependencies, packaging scripts |
+| `build/darwin/`, `build/linux/`, `scripts/` | Desktop resources, native dependencies, packaging scripts |
 | `docs/` | Generated Swagger documentation and this wiki |
 
 ```sh
+make frontend
 make test                 # SQLCipher + Go race tests
 cd web
 bun install --frozen-lockfile
@@ -484,7 +521,7 @@ bun run lint
 bun run build
 ```
 
-For frontend development, run `./target/kaguya --web` from the repository root, then `bun run dev` inside `web/`. Desktop loads embedded assets, so rebuild and restart after frontend changes. After changing schemas in `internal/ent/schema/`, run `go generate ./internal/ent`. Collaboration and validation conventions live in [AGENTS.md](../AGENTS.md).
+Run `make build` and restart the desktop app after frontend changes. After changing schemas in `internal/ent/schema/`, run `go generate ./internal/ent`. Collaboration and validation conventions live in [AGENTS.md](../AGENTS.md).
 
 ## Name and license
 
