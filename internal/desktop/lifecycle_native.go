@@ -15,6 +15,7 @@ func (h *Host) RequestQuit() {
 			h.onStop()
 		}
 		h.shutdownStarted.Store(true)
+		close(h.stopping)
 		h.stateMu.Unlock()
 		go h.shutdownWorker()
 	})
@@ -72,6 +73,13 @@ func (h *Host) handleWindowClosing(event *application.WindowEvent) {
 
 // showQuitting 在页面顶层显示退出提示；只使用内置受控脚本。
 func (h *Host) showQuitting() {
+	if h.windowReady != nil {
+		select {
+		case <-h.windowReady:
+		default:
+			return
+		}
+	}
 	if h.window == nil {
 		return
 	}

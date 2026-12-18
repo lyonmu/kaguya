@@ -2,7 +2,12 @@
 
 package desktop
 
-import "github.com/wailsapp/wails/v3/pkg/application"
+import (
+	"sync"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+)
 
 func (h *Host) configurePlatform(opts *application.Options, window *application.WebviewWindowOptions) {
 	opts.Linux.ApplicationID = applicationID
@@ -12,7 +17,16 @@ func (h *Host) configurePlatform(opts *application.Options, window *application.
 	}
 }
 
-func (*Host) registerPlatformEvents() {}
+func (h *Host) registerPlatformEvents() {
+	// ApplicationStarted 可能早于 GTK 创建窗口。等待启动页加载完毕，
+	// 否则 Wails 初始化窗口时的 SetHTML 会覆盖首次导航。
+	ready := make(chan struct{})
+	h.windowReady = ready
+	var once sync.Once
+	h.window.OnWindowEvent(events.Linux.WindowLoadFinished, func(*application.WindowEvent) {
+		once.Do(func() { close(ready) })
+	})
+}
 
 func (*Instance) AdoptEnvironment() {}
 
@@ -21,22 +35,19 @@ func (i *Instance) Observe(h *Host) {
 	h.onStop = i.stopActivations
 	go func() {
 		lost := i.conn.Context().Done()
-		select {
-		case <-lost:
-			h.RequestQuit()
-			return
-		case <-h.loopDone:
-			return
-		case <-h.loopReady:
-		}
+		ready := h.loopReady
+		var requests <-chan struct{}
 		for {
 			select {
 			case <-lost:
 				h.RequestQuit()
 				return
-			case <-h.loopDone:
+			case <-h.stopping:
 				return
-			case <-i.activate:
+			case <-ready:
+				ready = nil
+				requests = i.activate
+			case <-requests:
 				h.invoke(h.showMainWindow)
 			}
 		}

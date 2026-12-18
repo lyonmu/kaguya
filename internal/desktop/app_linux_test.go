@@ -25,3 +25,33 @@ func TestLinuxWindowOptions(t *testing.T) {
 		h.finishRun()
 	})
 }
+
+func TestWaitForGTKWindow(t *testing.T) {
+	for _, quit := range []bool{false, true} {
+		synctest.Test(t, func(t *testing.T) {
+			window := &lifecycleWindow{}
+			h := testHost(t, window)
+			ready := make(chan struct{})
+			h.windowReady = ready
+			h.applicationStarted()
+			synctest.Wait()
+			if h.assets.ready() || window.url != "" {
+				t.Fatal("navigated before the startup page loaded")
+			}
+			if quit {
+				h.RequestQuit()
+				synctest.Wait()
+				if !h.quitReady.Load() || h.assets.ready() || window.prompts != 0 {
+					t.Fatal("quit must not wait for or touch an uninitialised WebView")
+				}
+			} else {
+				close(ready)
+				synctest.Wait()
+				if !h.assets.ready() || window.url == "" {
+					t.Fatal("missing initial navigation")
+				}
+			}
+			h.finishRun()
+		})
+	}
+}

@@ -25,12 +25,14 @@ type Host struct {
 
 	clipboardMu sync.Mutex
 
-	startOnce sync.Once
-	startDone chan struct{}
-	loopReady chan struct{}
-	loopDone  chan struct{}
-	invoke    func(func())
-	onStop    func()
+	startOnce   sync.Once
+	startDone   chan struct{}
+	loopReady   chan struct{}
+	windowReady <-chan struct{}
+	stopping    chan struct{}
+	loopDone    chan struct{}
+	invoke      func(func())
+	onStop      func()
 
 	stateMu      sync.Mutex
 	shutdownDone chan struct{}
@@ -50,6 +52,7 @@ func New(opts Options) (*Host, error) {
 		assets:       newAssetsHandler(opts.RootContext, opts.Admission),
 		startDone:    make(chan struct{}),
 		loopReady:    make(chan struct{}),
+		stopping:     make(chan struct{}),
 		loopDone:     make(chan struct{}),
 		shutdownDone: make(chan struct{}),
 		invoke:       application.InvokeAsync,
@@ -114,14 +117,27 @@ func (h *Host) ShowStartupError(err error) {
 // applicationStarted 和 finishRun 只允许一方决定是否启动初始化。
 func (h *Host) applicationStarted() {
 	h.startOnce.Do(func() {
-		close(h.loopReady)
 		go h.start()
 	})
 }
 
+// GTK 在应用激活后才创建 WebView。窗口就绪前不能导航或恢复焦点。
+func (h *Host) waitWindow() bool {
+	if h.windowReady != nil {
+		select {
+		case <-h.windowReady:
+		case <-h.stopping:
+			return false
+		}
+	}
+	return !h.shutdownStarted.Load()
+}
+
 func (h *Host) start() {
 	defer close(h.startDone)
-	if h.shutdownStarted.Load() {
+	ready := h.waitWindow()
+	close(h.loopReady)
+	if !ready {
 		return
 	}
 	handler, err := h.opts.Start()
