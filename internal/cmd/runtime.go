@@ -169,11 +169,14 @@ func (rt *appRuntime) init() error {
 	if err != nil {
 		return rt.fail(fmt.Errorf("load system info for global instructions: %w", err))
 	}
+	if power.Supported && !global.Cfg.Web && (systemInfo.KeepAwakeMode == nil || systemInfo.KeepAwakeOnBattery == nil) {
+		return rt.fail(fmt.Errorf("missing desktop power settings"))
+	}
 	instructionManager, err := instructions.New(rt.ctx, systemInfo.GlobalAgentsPaths, instructions.Options{Logger: global.Logger})
 	if err != nil {
 		return rt.fail(fmt.Errorf("load global instructions: %w", err))
 	}
-	if !global.Cfg.Web {
+	if power.Supported && !global.Cfg.Web {
 		power.Start(logger, *systemInfo.KeepAwakeMode, *systemInfo.KeepAwakeOnBattery)
 	}
 	rt.instructions = instructionManager

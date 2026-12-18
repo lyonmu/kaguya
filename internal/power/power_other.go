@@ -4,5 +4,6 @@ package power
 
 import "go.uber.org/zap"
 
-// 其他平台当前没有原生桌面宿主。
+const Supported = false
+
 func Start(_ *zap.Logger, _ string, _ bool) {}

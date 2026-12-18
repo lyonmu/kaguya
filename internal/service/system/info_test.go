@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/lyonmu/kaguya/internal/consts"
 	"github.com/lyonmu/kaguya/internal/db"
 	dtosystem "github.com/lyonmu/kaguya/internal/dto/system"
+	"github.com/lyonmu/kaguya/internal/power"
 )
 
 func TestSystemInfoDoesNotSelectModelsImplicitly(t *testing.T) {
@@ -264,6 +266,42 @@ func TestInstructionPathsCommitAndNotificationUseSameOrder(t *testing.T) {
 func TestKeepAwakeSettings(t *testing.T) {
 	ctx := setupSystemServiceTest(t)
 	svc := &SystemSvc{}
+	if !power.Supported {
+		table := db.EntClient.KaguyaSystemInfo
+		if err := table.UpdateOneID(consts.SystemInfoID).SetKeepAwakeMode("always").SetKeepAwakeOnBattery(true).SetSystemPrompt("before").Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		checkRow := func(prompt string) {
+			t.Helper()
+			row, err := table.Get(ctx, consts.SystemInfoID)
+			if err != nil || row.KeepAwakeMode != "always" || !row.KeepAwakeOnBattery || row.SystemPrompt != prompt {
+				t.Fatalf("unexpected stored settings for %q: %v", prompt, err)
+			}
+		}
+		checkResponse := func(info *dtosystem.SystemInfoResp, err error) {
+			t.Helper()
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := json.Marshal(info)
+			if err != nil || strings.Contains(string(data), "keep_awake_") {
+				t.Fatalf("unsupported power fields in response: %v", err)
+			}
+		}
+		checkRow("before")
+		checkResponse(svc.Info(ctx))
+		mode, battery := "off", false
+		for _, req := range []dtosystem.SystemInfoSaveReq{{KeepAwakeMode: &mode}, {KeepAwakeOnBattery: &battery}} {
+			req.SystemPrompt = "invalid"
+			if _, err := svc.InfoUpdate(ctx, &req); !errors.Is(err, ErrInvalidSystemInfo) {
+				t.Fatalf("unexpected power update result: %v", err)
+			}
+			checkRow("before")
+		}
+		checkResponse(svc.InfoUpdate(ctx, &dtosystem.SystemInfoSaveReq{SystemPrompt: "after"}))
+		checkRow("after")
+		return
+	}
 	check := func(mode string, battery bool) {
 		t.Helper()
 		info, err := svc.Info(ctx)

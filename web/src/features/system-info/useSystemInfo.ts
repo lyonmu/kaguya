@@ -38,6 +38,7 @@ export function useSystemInfo(form: FormInstance<SystemInfoPayload>) {
 
   // 只轮询发布状态，不能用状态响应覆盖用户尚未保存的表单。
   const hasInfo = !!info
+  const supportsPower = info?.keep_awake_mode != null && typeof info.keep_awake_on_battery === 'boolean'
   useEffect(() => {
     if (!hasInfo) return
     const controller = new AbortController()
@@ -67,7 +68,9 @@ export function useSystemInfo(form: FormInstance<SystemInfoPayload>) {
       await updateSystemInfo({
         context_compaction_percent: values.context_compaction_percent,
         agent_max_steps: values.agent_max_steps, command_timeout_seconds: values.command_timeout_seconds, chat_max_retries: values.chat_max_retries,
-        keep_awake_mode: values.keep_awake_mode, keep_awake_on_battery: values.keep_awake_on_battery,
+        ...(supportsPower ? {
+          keep_awake_mode: values.keep_awake_mode, keep_awake_on_battery: values.keep_awake_on_battery,
+        } : {}),
         global_system_prompt: values.global_system_prompt ?? '', system_prompt: values.system_prompt ?? '',
         model_sync_enabled: values.model_sync_enabled, model_sync_url: values.model_sync_url, provider_sync_url: values.provider_sync_url, model_sync_interval_hours: values.model_sync_interval_hours,
         default_model_id: values.default_model_id || '', task_model_id: values.task_model_id || '',
@@ -124,7 +127,7 @@ export function useSystemInfo(form: FormInstance<SystemInfoPayload>) {
     }
   }
 
-  return { info, setInfo, loading, saving, syncing, error, instructionStatusError, reload, save, syncNow }
+  return { info, supportsPower, setInfo, loading, saving, syncing, error, instructionStatusError, reload, save, syncNow }
 }
 
 // 单次应用生命周期内发布状态只前进；手动重新加载会重新建立基线。

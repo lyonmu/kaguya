@@ -49,6 +49,8 @@ import (
 	"go.uber.org/zap"
 )
 
+const Supported = true
+
 type macDriver struct {
 	source C.CFRunLoopSourceRef
 	id     C.IOPMAssertionID

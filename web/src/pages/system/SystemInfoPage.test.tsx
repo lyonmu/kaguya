@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 
 const dom = new Window({ url: 'http://localhost' })
 const globals = {
+  location: { protocol: 'wails:', hostname: 'localhost', hash: '#api-prefix=/kaguya/api' },
   window: dom, document: dom.document, navigator: dom.navigator,
   HTMLElement: dom.HTMLElement, Element: dom.Element, Node: dom.Node,
   HTMLFieldSetElement: dom.HTMLFieldSetElement, HTMLButtonElement: dom.HTMLButtonElement,
@@ -36,7 +37,7 @@ after(async () => {
   }
 })
 
-it('loads, edits and saves system config with local model record IDs', async () => {
+it('saves local model record IDs without displaying or submitting unsupported power settings', async () => {
   const saved: Record<string, unknown>[] = []
   const config = { context_compaction_percent: 90, agent_max_steps: 64, command_timeout_seconds: 120, chat_max_retries: 5, global_agents_paths: ['~/.config/agents/AGENTS.md', '~/.codex/AGENTS.md'], system_prompt: '', default_model_id: '', task_model_id: '', global_system_prompt: '可编辑基础人设', model_sync_enabled: false, provider_sync_url: 'https://models.dev/api.json', model_sync_url: 'https://models.dev/models.json', model_sync_interval_hours: 24, model_sync_catalog_count: 0, provider_catalog_count: 0, model_sync_last_error: '', memory_enabled: false, memory_auto_capture: false, memory_context_tokens: 2000, memory_policy_epoch: 0 }
   globalThis.fetch = (async (url, init) => {

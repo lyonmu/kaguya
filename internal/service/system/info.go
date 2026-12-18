@@ -118,6 +118,9 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 		return nil, ErrInvalidSystemInfo
 	}
 	powerChanged := req.KeepAwakeMode != nil || req.KeepAwakeOnBattery != nil
+	if !power.Supported && powerChanged {
+		return nil, ErrInvalidSystemInfo
+	}
 	if req.GlobalAgentsPaths != nil || powerChanged {
 		settingsMu.Lock()
 		defer settingsMu.Unlock()
@@ -212,13 +215,11 @@ func (s *SystemSvc) InfoUpdate(ctx context.Context, req *dtosystem.SystemInfoSav
 }
 
 func systemInfoResponse(row *ent.KaguyaSystemInfo) *dtosystem.SystemInfoResp {
-	mode := row.KeepAwakeMode.String()
-	return &dtosystem.SystemInfoResp{
+	resp := &dtosystem.SystemInfoResp{
 		ChannelsEnabled: global.Cfg.ChannelsEnabled(),
 		SystemInfoSaveReq: dtosystem.SystemInfoSaveReq{
 			ContextCompactionPercent: &row.ContextCompactionPercent,
-			KeepAwakeMode:            &mode, KeepAwakeOnBattery: &row.KeepAwakeOnBattery,
-			GlobalSystemPrompt: &row.GlobalSystemPrompt, SystemPrompt: row.SystemPrompt,
+			GlobalSystemPrompt:       &row.GlobalSystemPrompt, SystemPrompt: row.SystemPrompt,
 			AgentMaxSteps: &row.AgentMaxSteps, CommandTimeoutSeconds: &row.CommandTimeoutSeconds, ChatMaxRetries: &row.ChatMaxRetries, GlobalAgentsPaths: defaultAgentsPaths(row.GlobalAgentsPaths),
 			ModelSyncEnabled: row.ModelSyncEnabled, ModelSyncURL: row.ModelSyncURL, ProviderSyncURL: row.ProviderSyncURL, ModelSyncIntervalHours: &row.ModelSyncIntervalHours,
 			DefaultModelID: row.DefaultModelID, TaskModelID: row.TaskModelID,
@@ -230,6 +231,12 @@ func systemInfoResponse(row *ent.KaguyaSystemInfo) *dtosystem.SystemInfoResp {
 		ModelSyncLastAttemptAt: row.ModelSyncLastAttemptAt,
 		ModelSyncLastSuccessAt: row.ModelSyncLastSuccessAt, ModelSyncLastError: row.ModelSyncLastError,
 	}
+	if power.Supported {
+		mode := row.KeepAwakeMode.String()
+		resp.KeepAwakeMode = &mode
+		resp.KeepAwakeOnBattery = &row.KeepAwakeOnBattery
+	}
+	return resp
 }
 
 func validateModelSyncURL(raw string) error {
