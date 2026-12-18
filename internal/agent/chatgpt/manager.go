@@ -74,6 +74,7 @@ func New(parent context.Context, store Store, hostPath string) *Manager {
 	c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if t, ok := http.DefaultTransport.(*http.Transport); ok {
 		transport := t.Clone()
+		configureProxy(transport)
 		transport.ResponseHeaderTimeout = 2 * time.Minute
 		c.Transport = transport
 	}
@@ -228,7 +229,7 @@ func (s *Session) rotate(a Account, f *refreshCall) {
 	} else {
 		// A failed proactive refresh need not interrupt an unexpired session.
 		// access rechecks the stored expiry and revision before returning.
-		if err == ErrRefresh && time.Until(a.Expires) > 10*time.Second && a.Tokens.Access != "" {
+		if errors.Is(err, ErrRefresh) && time.Until(a.Expires) > 10*time.Second && a.Tokens.Access != "" {
 			f.err = nil
 		}
 		return

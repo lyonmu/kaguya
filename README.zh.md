@@ -79,6 +79,8 @@ Ubuntu 需要当前用户自己的图形会话、`XDG_RUNTIME_DIR` 和用户 D-B
 
 聊天、标题生成、上下文压缩和已绑定的自动任务都可能消耗套餐额度或获准使用的积分。**管理 ChatGPT 用量** 会打开 [ChatGPT 用量设置](https://chatgpt.com/settings/usage)。Kaguya 的 Token 统计仅反映本地记录。达到套餐限额时，本次请求停止，不会自动切换账户或改用 API Key。
 
+在 macOS 上，ChatGPT 登录、续期和模型请求优先使用 `HTTPS_PROXY`，未设置时跟随系统手动配置的 HTTPS 或 SOCKS 代理。`NO_PROXY` 仍然生效。Kaguya 不执行 PAC 脚本。若授权失败并显示 HTTP 403，请根据提示检查网络、地区或账户权限。
+
 在 **套餐账户** 中可以刷新模型、重新登录或退出。退出会停止该账户的在途请求并清除本地令牌，保留模型与历史。若远端撤销未确认，请在 ChatGPT 设置中断开连接。要使用其他账户，请单独创建提供商。
 
 ### 保持电脑唤醒（macOS 桌面端）

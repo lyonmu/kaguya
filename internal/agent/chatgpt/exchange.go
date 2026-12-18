@@ -96,6 +96,31 @@ func (t tokenReply) apply(a *Account) {
 
 var errRefreshRetry = errors.New("retryable refresh failure")
 
+// RefreshForbidden keeps the grant intact and carries only local diagnostics
+// through the same API error code as other refresh failures.
+type RefreshForbidden struct{ reason string }
+
+func (e *RefreshForbidden) Error() string { return "ChatGPT 登录续期失败 · " + e.reason }
+func (e *RefreshForbidden) Unwrap() error { return ErrRefresh }
+
+func tokenForbidden(header http.Header, code oauthCode) (string, string) {
+	switch code {
+	case "unsupported_country_region_territory":
+		return string(code), "授权服务不支持当前国家或地区（HTTP 403）"
+	case "access_denied", "unauthorized_client", "invalid_client", "invalid_scope", "invalid_target", "invalid_request", "invalid_grant":
+		return string(code), loginTokenError(http.StatusForbidden, nil, tokenReply{Error: code}).Error()
+	case "subscription_sharing_user_not_eligible", "chatpass_v2_scope_not_authorized", "chatpass_v2_invalid_authorization_context":
+		return string(code), "账户或工作区未允许使用 ChatGPT 套餐（HTTP 403），请检查授权设置"
+	}
+	if header.Get("Cf-Mitigated") == "challenge" {
+		return "challenge", "授权服务要求额外的网络验证（HTTP 403），请检查网络或代理设置"
+	}
+	if strings.HasPrefix(strings.ToLower(header.Get("Content-Type")), "text/html") {
+		return "html_forbidden", "收到网页拦截响应（HTTP 403），请检查网络或代理设置"
+	}
+	return "forbidden", "授权服务拒绝请求（HTTP 403），请检查网络和账户权限"
+}
+
 func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, error) {
 	var t tokenReply
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(params.Encode()))
@@ -122,6 +147,22 @@ func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, 
 	}
 	defer resp.Body.Close()
 	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&t)
+	if rotating && decodeErr == nil {
+		switch t.Error {
+		case "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused":
+			logFailure("refresh", resp.StatusCode, string(t.Error))
+			return t, ErrLogin
+		}
+	}
+	if resp.StatusCode == http.StatusForbidden {
+		category, reason := tokenForbidden(resp.Header, t.Error)
+		if rotating {
+			logFailure("refresh", resp.StatusCode, category)
+			return t, &RefreshForbidden{reason}
+		}
+		logFailure("login", resp.StatusCode, category)
+		return t, errors.New(reason)
+	}
 	if !rotating {
 		return t, loginTokenError(resp.StatusCode, decodeErr, t)
 	}
@@ -134,18 +175,12 @@ func (m *Manager) exchange(ctx context.Context, params url.Values) (tokenReply, 
 		logFailure("refresh", resp.StatusCode, "invalid_token_response")
 		return t, ErrLogin
 	}
-	if decodeErr == nil {
-		switch t.Error {
-		case "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused":
-			logFailure("refresh", resp.StatusCode, string(t.Error))
-			return t, ErrLogin
-		case "temporarily_unavailable":
-			logFailure("refresh", resp.StatusCode, "temporarily_unavailable")
-			if resp.Header.Get("Retry-After") == "" && resp.StatusCode != http.StatusTooManyRequests {
-				return t, errRefreshRetry
-			}
-			return t, ErrRefresh
+	if decodeErr == nil && t.Error == "temporarily_unavailable" {
+		logFailure("refresh", resp.StatusCode, "temporarily_unavailable")
+		if resp.Header.Get("Retry-After") == "" && resp.StatusCode != http.StatusTooManyRequests {
+			return t, errRefreshRetry
 		}
+		return t, ErrRefresh
 	}
 	logFailure("refresh", resp.StatusCode, "refresh_rejected")
 	return t, ErrRefresh

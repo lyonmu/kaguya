@@ -35,7 +35,12 @@ func ChatGPTFailure(err error) (Response, bool) {
 	case errors.Is(err, chatgpt.ErrLimit):
 		return ChatGPTLimit, true
 	case errors.Is(err, chatgpt.ErrRefresh):
-		return ChatGPTRefresh, true
+		resp := ChatGPTRefresh
+		var forbidden *chatgpt.RefreshForbidden
+		if errors.As(err, &forbidden) {
+			resp.Message = forbidden.Error()
+		}
+		return resp, true
 	case errors.Is(err, chatgpt.ErrService):
 		return ChatGPTTemporary, true
 	case errors.Is(err, chatgpt.ErrModel):

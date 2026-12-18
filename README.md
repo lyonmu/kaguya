@@ -79,6 +79,8 @@ Under **连接 ChatGPT**, enter a provider name, select **使用 ChatGPT 继续*
 
 Chat, title generation, compaction, and assigned automated tasks may consume plan usage or authorized credits. **管理 ChatGPT 用量** opens [ChatGPT usage settings](https://chatgpt.com/settings/usage). Kaguya’s token counts reflect local records only. A plan limit stops the request without automatically switching accounts or using an API key.
 
+On macOS, ChatGPT sign-in, token refresh, and model requests use `HTTPS_PROXY` when set. Otherwise, they follow the system’s manual HTTPS or SOCKS proxy settings. `NO_PROXY` still applies. Kaguya does not execute PAC scripts. For an HTTP 403 during authorization, follow the message to check your network, region, or account permissions.
+
 Open **套餐账户** to refresh models, sign in again, or sign out. Signing out stops requests in progress for that account and clears local tokens while keeping models and history. If revocation is unconfirmed, disconnect the app in ChatGPT settings. Create a separate provider to use another account.
 
 ### Keeping your Mac awake (Desktop)

@@ -131,3 +131,35 @@ func TestRefreshDatePreventsPrematureRotation(t *testing.T) {
 		t.Fatal("repeated rotation before earliest_refresh_at")
 	}
 }
+
+func TestTokenForbidden(t *testing.T) {
+	m := New(t.Context(), new(memoryStore), "")
+	defer m.Close()
+	for _, tc := range []struct {
+		body, contentType, mitigation, want string
+	}{
+		{`{"error":{"code":"unsupported_country_region_territory","message":"private"}}`, "application/json", "", "国家或地区"},
+		{`{"error":"subscription_sharing_user_not_eligible"}`, "application/json", "", "工作区"},
+		{`{"error":"access_denied","error_description":"private"}`, "application/json", "", "access_denied"},
+		{"private", "text/html", "challenge", "网络验证"},
+		{"private", "text/html; charset=UTF-8", "", "网页拦截"},
+		{`{"error":"private"}`, "application/json", "", "网络和账户权限"},
+	} {
+		m.http.Transport = transport(func(*http.Request) (*http.Response, error) {
+			r, _ := reply(tc.body)
+			r.StatusCode = http.StatusForbidden
+			r.Header.Set("Content-Type", tc.contentType)
+			r.Header.Set("Cf-Mitigated", tc.mitigation)
+			return r, nil
+		})
+		for _, grant := range []string{"authorization_code", "refresh_token"} {
+			_, err := m.exchange(t.Context(), url.Values{"grant_type": {grant}})
+			if err == nil || !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "private") {
+				t.Errorf("%s: want %q, got %v", grant, tc.want, err)
+			}
+			if errors.Is(err, ErrRefresh) != (grant == "refresh_token") {
+				t.Errorf("%s: wrong error class: %v", grant, err)
+			}
+		}
+	}
+}
