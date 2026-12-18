@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"runtime"
 	"testing"
 	"time"
 
@@ -39,29 +40,57 @@ func runWebKitStreamProbe() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	mux := http.NewServeMux()
-	received := make(chan struct{})
+	painted := make(chan struct{})
+	canceled := make(chan struct{})
 	done := make(chan struct{})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, probeHTML)
 	})
-	mux.HandleFunc("POST /api/v1/chat/sse", func(w http.ResponseWriter, r *http.Request) {
+	stream := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, "data: A\n\n")
 		if err := http.NewResponseController(w).Flush(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return
 		}
+		if r.URL.Query().Has("abort") {
+			select {
+			case <-r.Context().Done():
+				select {
+				case canceled <- struct{}{}:
+				case <-ctx.Done():
+				}
+			case <-ctx.Done():
+			}
+			return
+		}
 		select {
-		case <-received:
+		case <-painted:
 			fmt.Fprint(w, "data: B\n\n")
 		case <-r.Context().Done():
 		case <-ctx.Done():
 		}
-	})
+	}
+	mux.HandleFunc("POST /api/v1/chat/sse", stream)
+	mux.HandleFunc("GET /api/v1/events", stream)
 	mux.HandleFunc("POST /painted", func(w http.ResponseWriter, _ *http.Request) {
-		close(received)
-		w.WriteHeader(http.StatusNoContent)
+		select {
+		case painted <- struct{}{}:
+			w.WriteHeader(http.StatusNoContent)
+		case <-ctx.Done():
+		}
+	})
+	mux.HandleFunc("POST /canceled", func(w http.ResponseWriter, _ *http.Request) {
+		select {
+		case <-canceled:
+			fds, err := os.ReadDir("/proc/self/fd")
+			if err == nil {
+				fmt.Printf("abort observed: goroutines=%d fds=%d\n", runtime.NumGoroutine(), len(fds))
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case <-ctx.Done():
+		}
 	})
 	mux.HandleFunc("POST /complete", func(w http.ResponseWriter, _ *http.Request) {
 		close(done)
@@ -93,33 +122,39 @@ func runWebKitStreamProbe() error {
 		return nil
 	default:
 	}
-	select {
-	case <-received:
-		return fmt.Errorf("WebKitGTK 未收到第二段")
-	default:
-		return fmt.Errorf("WebKitGTK 未能在响应结束前显示首段")
-	}
+	return fmt.Errorf("WebKitGTK 未完成增量显示和取消验证")
 }
 
 const probeHTML = `<!doctype html><meta charset="utf-8"><pre id="result"></pre><script>
 (async () => {
   const post = path => fetch(path, {method: "POST"})
-  const response = await post("/api/v1/chat/sse")
-  if (!response.ok) return
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
   const result = document.getElementById("result")
-  let text = ""
-  for (;;) {
-    const {value, done} = await reader.read()
-    if (done) break
-    text += decoder.decode(value, {stream:true})
-    if (text === "data: A\n\n") {
-      result.textContent = "A"
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      if (result.innerText === "A") await post("/painted")
+  for (const [method, path] of [["POST", "/api/v1/chat/sse"], ["GET", "/api/v1/events"]]) {
+    const response = await fetch(path, {method})
+    if (!response.ok) return
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let text = ""
+    for (;;) {
+      await new Promise(resolve => setTimeout(resolve, 100))
+      const {value, done} = await reader.read()
+      if (done) break
+      text += decoder.decode(value, {stream:true})
+      if (text === "data: A\n\n") {
+        result.textContent = method + " A"
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        if (result.innerText === method + " A") await post("/painted")
+      }
+    }
+    if (text !== "data: A\n\ndata: B\n\n") return
+    for (let i = 0; i < 4; i++) {
+      const controller = new AbortController()
+      const stream = await fetch(path + "?abort=" + i, {method, signal:controller.signal})
+      if (!stream.ok || (await stream.body.getReader().read()).done) return
+      controller.abort()
+      if (!(await post("/canceled")).ok) return
     }
   }
-  if (text === "data: A\n\ndata: B\n\n") await post("/complete")
+  await post("/complete")
 })()
 </script>`
