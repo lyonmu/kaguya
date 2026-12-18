@@ -48,6 +48,7 @@ export default defineConfig({
   // 让开发服务器也使用与生产一致的精选语言集与 PrismLight。
   optimizeDeps: { exclude: ['@git-diff-view/lowlight', 'lowlight', 'react-syntax-highlighter'] },
   build: {
+    license: true,
     // Mermaid 解析器核心是单个预打包模块（打包后约 680KB），无法再拆分；
     // 它只由新版 Mermaid 图表按需加载，因此放宽单块体积告警阈值。
     chunkSizeWarningLimit: 700,

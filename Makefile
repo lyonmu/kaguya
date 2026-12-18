@@ -76,6 +76,12 @@ sign-macos: package-macos
 notarize-macos: package-macos
 	CODESIGN_IDENTITY='$(CODESIGN_IDENTITY)' NOTARY_PROFILE='$(NOTARY_PROFILE)' bash scripts/sign-macos.sh notarize
 
+.PHONY: deb
+deb:
+	GOOS="$(GOOS)" GOARCH="$(GOARCH)" CGO_ENABLED="$(CGO_ENABLED)" PRODUCTION_TAG="$(PRODUCTION_TAG)" bash scripts/package-deb.sh check
+	$(MAKE) build PROJECT_NAME=kaguya PRODUCTION_TAG=production
+	GOOS="$(GOOS)" GOARCH="$(GOARCH)" CGO_ENABLED="$(CGO_ENABLED)" bash scripts/package-deb.sh package ./target/kaguya
+
 .PHONY: test
 test: native
 	CGO_ENABLED=$(CGO_ENABLED) GOOS=$(GOOS) GOARCH=$(GOARCH) bash scripts/go-sqlcipher.sh test -race -count=1 ./...

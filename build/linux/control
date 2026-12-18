@@ -1,0 +1,8 @@
+Source: kaguya
+Section: utils
+Priority: optional
+Maintainer: Lyon Mu <lyonmu@foxmail.com>
+
+Package: kaguya
+Architecture: amd64
+Description: Kaguya desktop AI agent

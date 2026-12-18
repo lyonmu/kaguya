@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kaguya
+Comment=Personal desktop AI agent
+Comment[zh_CN]=个人桌面 AI 助手
+TryExec=/usr/bin/kaguya
+Exec=/usr/bin/env KAGUYA_DESKTOP_LAUNCH=1 /usr/bin/kaguya
+Icon=com.lyonmu.kaguya
+Terminal=false
+Categories=Utility;
+StartupNotify=true
