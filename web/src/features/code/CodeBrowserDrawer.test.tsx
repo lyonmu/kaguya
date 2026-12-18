@@ -1,7 +1,10 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../test/desktop'
 import { after, afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Window } from 'happy-dom'
+
+installDesktopFixture()
 
 const dom = new Window({
   url: 'http://localhost',

@@ -47,5 +47,5 @@ export function asApiRequestError(error: unknown): ApiRequestError {
 /** 传输层错误 fallback：abort 保持原样，连接失败归类为 network。 */
 export function transportFailure(error: unknown, signal?: AbortSignal): never {
   if (isAbortError(error) || signal?.aborted) throw error
-  throw new ApiRequestError('无法连接到服务端，请确认 Kaguya API 已启动', { kind: 'network' })
+  throw new ApiRequestError('无法连接到 Kaguya 桌面宿主', { kind: 'network' })
 }

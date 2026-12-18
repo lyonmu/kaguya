@@ -1,8 +1,11 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../test/desktop'
 import { after, afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Window } from 'happy-dom'
 import type { Project } from './types'
+
+installDesktopFixture()
 
 const dom = new Window({ url: 'http://localhost' })
 const globals = { window: dom, document: dom.document, navigator: dom.navigator, HTMLElement: dom.HTMLElement, Element: dom.Element, Node: dom.Node, IS_REACT_ACT_ENVIRONMENT: true }

@@ -1,7 +1,10 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../../test/desktop'
 import { after, afterEach, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { Window } from 'happy-dom'
+
+installDesktopFixture()
 
 const dom = new Window({ url: 'http://localhost' })
 const globals = {
@@ -46,10 +49,19 @@ after(async () => {
 })
 
 
+function mockClipboard(write: (text: string) => void) {
+  globalThis.fetch = (async (url, init) => {
+    assert.equal(String(url), '/__desktop/clipboard')
+    assert.equal(init?.method, 'POST')
+    write(JSON.parse(String(init?.body)).text)
+    return Response.json({ code: 100000, data: { ok: true } })
+  }) as typeof fetch
+}
+
 it('renders safe GFM and copies exact code with success and failure feedback', async () => {
   let copied = ''
-  const write = navigator.clipboard.writeText
-  navigator.clipboard.writeText = async text => { copied = text }
+  const previousFetch = globalThis.fetch
+  mockClipboard(text => { copied = text })
   try {
     const view = render(<Markdown text={'```go\nfmt.Println("<script>hi</script>")\n```\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n`inline`\n\n<script>alert(1)</script>'} />)
     await act(async () => { fireEvent.click(view.getByLabelText('复制代码')) })
@@ -59,10 +71,10 @@ it('renders safe GFM and copies exact code with success and failure feedback', a
     assert.ok(view.getByRole('table'))
     await waitFor(() => assert.ok(view.container.querySelector('.hljs-string')))
     assert.equal(view.container.querySelectorAll('script').length, 0)
-    navigator.clipboard.writeText = async () => { throw new Error('denied') }
+    mockClipboard(() => { throw new Error('denied') })
     await act(async () => { fireEvent.click(view.getByLabelText('复制代码')) })
     assert.ok(view.getByText('复制失败'))
-  } finally { navigator.clipboard.writeText = write }
+  } finally { globalThis.fetch = previousFetch }
 })
 
 it('loads Markdown images only on request and requires approval for a changed URL', () => {
@@ -103,8 +115,8 @@ it('distinguishes execution from completed input, failures, and interrupted call
 
 it('keeps tool display read-only and exposes separate local copy actions', async () => {
   let copied = ''
-  const write = navigator.clipboard.writeText
-  navigator.clipboard.writeText = async text => { copied = text }
+  const previousFetch = globalThis.fetch
+  mockClipboard(text => { copied = text })
   try {
     const view = render(<ActivityBlock block={{ type: 'tool_call', phase: 'block_end', tool_name: 'bash', input: '{"command":"go test ./..."}', output: { type: 'text', text: 'ok' } }} />)
     const details = view.container.querySelector('details')!
@@ -115,7 +127,7 @@ it('keeps tool display read-only and exposes separate local copy actions', async
     assert.equal(copied, 'go test ./...')
     await act(async () => { fireEvent.click(view.getByRole('button', { name: '复制输出' })) })
     assert.equal(copied, 'ok')
-  } finally { navigator.clipboard.writeText = write }
+  } finally { globalThis.fetch = previousFetch }
 })
 
 it('uses Ant Design X Mermaid after streaming and recovers from invalid source', async () => {
@@ -218,15 +230,15 @@ it('embeds selected project files inline and removes references when their token
 
 it('copies the user question from its own message', async () => {
   let copied = ''
-  const write = navigator.clipboard.writeText
-  navigator.clipboard.writeText = async text => { copied = text }
+  const previousFetch = globalThis.fetch
+  mockClipboard(text => { copied = text })
   try {
     const turn = { turn_index: 1, user_content: '帮我看看这条命令', model_id: 'm', model_name: 'model', api_protocol: 'openai', started_at: new Date().toISOString(), blocks: [], finish_reason: 'stop', duration_ms: 1, tool_calls: 0, usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, cached_tokens: 0, cache_creation_tokens: 0, reasoning_tokens: 0 } }
     const view = render(<MessageList turns={[turn]} loading={false} streaming={false} page={1} totalPages={1} initialEnd onPageChange={async () => {}} />)
     await act(async () => { fireEvent.click(view.getByLabelText('复制提问')) })
     assert.equal(copied, '帮我看看这条命令')
     assert.ok(view.getByText('已复制'))
-  } finally { navigator.clipboard.writeText = write }
+  } finally { globalThis.fetch = previousFetch }
 })
 
 it('keeps completed messages automatic without manual memory actions', () => {

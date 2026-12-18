@@ -1,8 +1,11 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../test/desktop'
 import { after, afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { mock } from 'bun:test'
 import { Window } from 'happy-dom'
+
+installDesktopFixture()
 
 const dom = new Window({ url: 'http://localhost' })
 // 用量页通过 ResizeObserver 计算构成图标签宽度；测试里显式触发回调，保证断言不受布局实现影响。

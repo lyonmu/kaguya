@@ -64,6 +64,21 @@ it('opens external links with the system browser instead of navigating', async (
   assert.equal(link.getAttribute('target'), '_blank')
 })
 
+it('blocks direct navigation and native calls outside the desktop', async () => {
+  const calls = mockNative()
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'location')!
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://example.test/') })
+  try {
+    const view = render(<Markdown text="[文档](https://example.com/guide)" />)
+    const link = view.getByRole('link', { name: '文档' })
+    assert.equal(link.getAttribute('href'), null)
+    assert.equal(fireEvent.click(link), false)
+    assert.deepEqual(calls, [])
+  } finally {
+    Object.defineProperty(globalThis, 'location', previous)
+  }
+})
+
 it('keeps image approval and default URL transformation under the native scheme', () => {
   const view = render(<Markdown text="![图](javascript:secret)" />)
   for (const src of ['javascript:secret', 'data:text/html,secret', 'vbscript:secret']) {

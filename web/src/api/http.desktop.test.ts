@@ -1,7 +1,9 @@
 /// <reference types="node" />
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildUrl } from './http'
+import { buildUrl, ApiRequestError } from './http'
+import { request } from './transport'
+import { openStream } from './stream'
 
 const originalFetch = globalThis.fetch
 const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location')
@@ -38,19 +40,23 @@ describe('desktop api base', () => {
     assert.equal(requested, '/kaguya/api/v1/chat/sse')
   })
 
-  it('ignores an external build-time base in desktop mode', () => {
-    useDesktopLocation('#api-prefix=%2Fkaguya%2Fapi')
-    // VITE_API_BASE_URL 只影响 Web 分支；这里断言前缀仍来自宿主注入。
-    assert.equal(buildUrl('/v1/system/info'), '/kaguya/api/v1/system/info')
+  it('uses the injected custom prefix', () => {
+    useDesktopLocation('#api-prefix=%2Fcustom%2Fv1')
+    assert.equal(buildUrl('/v1/system/info'), '/custom/v1/v1/system/info')
   })
 
-  it('rejects requests with a broken host prefix instead of using an external base', () => {
-    useDesktopLocation('#api-prefix=%2Fwails')
-    assert.throws(() => buildUrl('/v1/system/info'), /保留路径冲突/)
-  })
-
-  it('keeps the web base outside desktop', () => {
-    Reflect.deleteProperty(globalThis, 'location')
-    assert.equal(buildUrl('/v1/system/info'), '/kaguya/api/v1/system/info')
+  it('rejects missing or illegal prefixes before REST or SSE fetch', async () => {
+    let calls = 0
+    globalThis.fetch = (async () => { calls++; throw new Error('unexpected fetch') }) as typeof fetch
+    for (const hash of [undefined, '', '#api-prefix=%2Fwails', '#api-prefix=https://localhost']) {
+      if (hash === undefined) Reflect.deleteProperty(globalThis, 'location')
+      else useDesktopLocation(hash)
+      const rejected = (error: unknown) => error instanceof ApiRequestError && error.kind === 'protocol'
+      assert.throws(() => buildUrl('/v1/system/info'), rejected)
+      await assert.rejects(request('GET', '/v1/system/info'), rejected)
+      await assert.rejects(openStream('/v1/chat/sse'), rejected)
+      await assert.rejects(openStream('/v1/events', { method: 'GET' }), rejected)
+    }
+    assert.equal(calls, 0)
   })
 })

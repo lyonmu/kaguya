@@ -1,13 +1,5 @@
-/**
- * Desktop 宿主适配层。
- *
- * 页面由 Wails 原生 scheme（wails://localhost）加载时，系统操作走宿主提供的
- * 窄接口；普通浏览器继续使用 Web API。这里不依赖 Wails runtime，
- * 同一份前端产物在两种环境都能运行。
- */
-
 import { SUCCESS_CODE } from '../api/codes'
-import { ApiRequestError } from '../api/errors'
+import { ApiRequestError, isAbortError } from '../api/errors'
 
 export const DESKTOP_PROTOCOL = 'wails:'
 export const DESKTOP_HOSTNAME = 'localhost'
@@ -18,6 +10,7 @@ export interface HostLocation {
   protocol: string
   hostname: string
   hash: string
+  port?: string
 }
 
 export type PrefixResult = { ok: true; prefix: string } | { ok: false; error: string }
@@ -26,7 +19,7 @@ const PREFIX_PATTERN = /^\/[A-Za-z0-9._~\-/]+$/
 const RESERVED_PATHS = ['/wails', NATIVE_ROUTE_PREFIX, '/assets', '/kaguya-favicon.webp']
 
 export function isDesktopLocation(location: HostLocation): boolean {
-  return location.protocol === DESKTOP_PROTOCOL && location.hostname === DESKTOP_HOSTNAME
+  return location.protocol === DESKTOP_PROTOCOL && location.hostname === DESKTOP_HOSTNAME && !location.port
 }
 
 export function isDesktop(): boolean {
@@ -63,7 +56,7 @@ export function parseDesktopApiPrefix(hash: string): PrefixResult {
   return { ok: true, prefix }
 }
 
-/** desktopApiBase 返回 Desktop 模式下的 API base；Web 模式不适用。 */
+/** desktopApiBase 返回原生窗口提供的 API 前缀。 */
 export function desktopApiBase(): PrefixResult {
   if (!isDesktop()) {
     return { ok: false, error: '当前页面不是 Kaguya Desktop 窗口' }
@@ -72,6 +65,8 @@ export function desktopApiBase(): PrefixResult {
 }
 
 async function postNative(path: string, body: unknown): Promise<void> {
+  const base = desktopApiBase()
+  if (!base.ok) throw new ApiRequestError(base.error)
   let response: Response
   try {
     response = await fetch(`${NATIVE_ROUTE_PREFIX}/${path}`, {
@@ -80,13 +75,15 @@ async function postNative(path: string, body: unknown): Promise<void> {
       credentials: 'same-origin',
       body: JSON.stringify(body),
     })
-  } catch {
+  } catch (error) {
+    if (isAbortError(error)) throw error
     throw new ApiRequestError('无法连接到桌面宿主', { kind: 'network' })
   }
   let payload: unknown
   try {
     payload = await response.json()
-  } catch {
+  } catch (error) {
+    if (isAbortError(error)) throw error
     throw new ApiRequestError('桌面宿主返回了无法解析的响应', {
       status: response.status,
       kind: response.ok ? 'protocol' : 'http',
@@ -100,54 +97,10 @@ async function postNative(path: string, body: unknown): Promise<void> {
   }
 }
 
-/**
- * copyText 在 Desktop 调用宿主剪贴板，Web 使用浏览器剪贴板。
- *
- * 异步剪贴板只在安全上下文存在：以 http://<IP>:<port> 打开 Web 模式时
- * navigator.clipboard 未定义，此时回退到选区复制，而不是直接报错。
- */
 export async function copyText(text: string): Promise<void> {
-  if (isDesktop()) {
-    await postNative('clipboard', { text })
-    return
-  }
-  const clipboard: Clipboard | undefined = globalThis.navigator?.clipboard
-  if (clipboard) {
-    await clipboard.writeText(text)
-    return
-  }
-  if (!copySelection(text)) throw new Error('当前环境无法写入剪贴板')
+  await postNative('clipboard', { text })
 }
 
-/** copySelection 用隐藏 textarea 与 execCommand 复制，供没有异步剪贴板的环境使用。 */
-function copySelection(text: string): boolean {
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  // 固定定位避免复制时页面滚动；复制结束后恢复用户原有选区。
-  area.style.cssText = 'position: fixed; top: 0; left: -9999px; opacity: 0;'
-  document.body.appendChild(area)
-  const selection = document.getSelection()
-  const previous = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : undefined
-  let copied = false
-  try {
-    area.select()
-    copied = document.execCommand('copy')
-  } finally {
-    area.remove()
-    if (selection && previous) {
-      selection.removeAllRanges()
-      selection.addRange(previous)
-    }
-  }
-  return copied
-}
-
-/** openExternal 在 Desktop 交给系统浏览器打开，Web 使用新标签页。 */
 export async function openExternal(url: string): Promise<void> {
-  if (!isDesktop()) {
-    globalThis.open(url, '_blank', 'noopener,noreferrer')
-    return
-  }
   await postNative('open-external', { url })
 }

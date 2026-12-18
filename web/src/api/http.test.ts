@@ -1,8 +1,11 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../test/desktop'
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { ApiRequestError } from './errors'
 import { del, get, guardFailure, guardSuccess, isApiEnvelope, patch, put, type PayloadGuard } from './http'
+
+installDesktopFixture()
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })

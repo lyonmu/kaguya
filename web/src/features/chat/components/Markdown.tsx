@@ -4,7 +4,7 @@ import { CheckOutlined, CopyOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { copyText, isDesktop, openExternal } from '../../../platform/host'
+import { copyText, desktopApiBase, openExternal } from '../../../platform/host'
 import { MermaidBlock } from './MermaidBlock'
 
 export function CopyButton({ text, label = '复制代码', visibleLabel = '复制' }: { text: string; label?: string; visibleLabel?: string }) {
@@ -60,12 +60,12 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
 }
 
 export function ExternalLink({ href, children }: { href?: string; children?: ReactNode }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" onClick={event => {
-    // Desktop 不把外部站点加载到应用窗口，交给系统浏览器打开。
-    if (!href || !isDesktop()) return
-    event.preventDefault()
-    void openExternal(href).catch(() => { /* 打开失败时保持当前页面 */ })
-  }}>{children}</a>
+  return <a role="link" href={desktopApiBase().ok ? href : undefined} target="_blank" rel="noopener noreferrer"
+    onAuxClick={event => event.preventDefault()} onClick={event => {
+      event.preventDefault()
+      if (!href) return
+      void openExternal(href).catch(() => { /* 打开失败时保持当前页面 */ })
+    }}>{children}</a>
 }
 
 export function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {

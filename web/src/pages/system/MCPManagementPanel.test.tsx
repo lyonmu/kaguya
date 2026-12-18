@@ -1,8 +1,11 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../test/desktop'
 import { after, afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Window } from 'happy-dom'
 import type { MCPServer } from '../../features/mcp/types'
+
+installDesktopFixture()
 
 const dom = new Window({ url: 'http://localhost' })
 const globals = {

@@ -1,9 +1,12 @@
+import { installDesktopFixture } from '../../test/desktop'
 import { afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   approveMemoryJob, createMemoryPage, fetchMemoryPage, fetchMemoryPageDiff, fetchMemoryPages, fetchMemorySource,
   fetchMemorySources, importMemoryDocument, startMemoryBackfill, updateMemoryPage,
 } from './api'
+
+installDesktopFixture()
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })

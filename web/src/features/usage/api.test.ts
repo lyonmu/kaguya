@@ -1,7 +1,10 @@
+import { installDesktopFixture } from '../../test/desktop'
 import { afterEach, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { fetchTokenUsage } from './api'
 import { usageDateRange } from './range'
+
+installDesktopFixture()
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })

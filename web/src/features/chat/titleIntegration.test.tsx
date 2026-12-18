@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../test/desktop'
 import { after, afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { Window } from 'happy-dom'
@@ -9,6 +10,8 @@ import { useConversations } from './useConversations'
 import { useTitleEvents } from './useTitleEvents'
 import type { TitleEvent } from './types'
 import { readdirSync } from 'node:fs'
+
+installDesktopFixture()
 
 const dom = new Window({ url: 'http://localhost' })
 const globals = { window: dom, document: dom.document, navigator: dom.navigator, HTMLElement: dom.HTMLElement, MutationObserver: dom.MutationObserver, IS_REACT_ACT_ENVIRONMENT: true }

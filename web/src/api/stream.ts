@@ -10,9 +10,10 @@ export interface StreamOptions {
 
 /** openStream 建立 SSE 连接。非 2xx 或非事件流响应按统一 envelope 抛错。 */
 export async function openStream(path: string, options?: StreamOptions): Promise<ReadableStream<Uint8Array>> {
+  const url = buildUrl(path)
   let response: Response
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(url, {
       method: options?.method ?? 'POST',
       headers: {
         Accept: 'text/event-stream',

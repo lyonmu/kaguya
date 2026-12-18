@@ -1,45 +1,19 @@
 /// <reference types="node" />
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { copyText, desktopApiBase, isDesktopLocation, parseDesktopApiPrefix } from './host'
+import { copyText, openExternal, desktopApiBase, isDesktopLocation, parseDesktopApiPrefix } from './host'
 
 const originalFetch = globalThis.fetch
 const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location')
 const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
-const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
+const originalOpen = Object.getOwnPropertyDescriptor(globalThis, 'open')
 afterEach(() => {
   globalThis.fetch = originalFetch
-  for (const [key, descriptor] of [['location', originalLocation], ['navigator', originalNavigator], ['document', originalDocument]] as const) {
+  for (const [key, descriptor] of [['location', originalLocation], ['navigator', originalNavigator], ['open', originalOpen]] as const) {
     if (descriptor) Object.defineProperty(globalThis, key, descriptor)
     else Reflect.deleteProperty(globalThis, key)
   }
 })
-
-/** useInsecureContext 模拟以 IP 打开的 Web 模式：没有异步剪贴板，只有选区复制。 */
-function useInsecureContext(execCommand: (command: string) => boolean) {
-  Reflect.deleteProperty(globalThis, 'location')
-  const area = {
-    value: '',
-    setAttribute() { /* 隐藏 textarea 不可编辑 */ },
-    style: {} as Record<string, string>,
-    select() { area.selected = area.value },
-    remove() { area.removed = true },
-    selected: '',
-    removed: false,
-  }
-  const commands: string[] = []
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} })
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    value: {
-      body: { appendChild() { /* 不校验节点插入 */ } },
-      createElement: () => area,
-      getSelection: () => ({ rangeCount: 0, removeAllRanges() { /* 无原选区 */ }, addRange() { /* 无原选区 */ } }),
-      execCommand: (command: string) => { commands.push(command); return execCommand(command) },
-    },
-  })
-  return { area, commands }
-}
 
 function useDesktopLocation(hash = '#api-prefix=%2Fkaguya%2Fapi') {
   Object.defineProperty(globalThis, 'location', {
@@ -109,7 +83,6 @@ describe('desktop host detection', () => {
       calls.push({ url: String(url), init: init as RequestInit })
       return Response.json({ code: 100000, data: { ok: true }, message: '操作成功' })
     }) as typeof fetch
-    const { openExternal } = await import('./host')
     await openExternal('https://example.com/docs')
     assert.equal(calls[1].url, '/__desktop/open-external')
     assert.deepEqual(JSON.parse(String(calls[1].init?.body)), { url: 'https://example.com/docs' })
@@ -121,28 +94,17 @@ describe('desktop host detection', () => {
     await assert.rejects(copyText('x'), /服务内部错误/)
   })
 
-  it('uses the browser clipboard outside desktop', async () => {
-    Reflect.deleteProperty(globalThis, 'location')
-    let copied = ''
-    Object.defineProperty(globalThis, 'navigator', {
-      configurable: true,
-      value: { clipboard: { writeText: async (text: string) => { copied = text } } },
-    })
-    await copyText('web')
-    assert.equal(copied, 'web')
-  })
-
-  it('copies with the selection fallback when the page is not a secure context', async () => {
-    const { area, commands } = useInsecureContext(() => true)
-    await copyText('以 IP 打开的页面')
-    assert.equal(area.selected, '以 IP 打开的页面')
-    assert.deepEqual(commands, ['copy'])
-    assert.equal(area.removed, true)
-  })
-
-  it('reports a failure when the selection fallback cannot copy', async () => {
-    const { area } = useInsecureContext(() => false)
-    await assert.rejects(copyText('x'), /无法写入剪贴板/)
-    assert.equal(area.removed, true)
+  it('rejects system operations outside a trusted window without side effects', async () => {
+    let calls = 0
+    const unexpected = () => { calls++; throw new Error('unexpected call') }
+    globalThis.fetch = unexpected as typeof fetch
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: unexpected } } })
+    Object.defineProperty(globalThis, 'open', { configurable: true, value: unexpected })
+    for (const protocol of ['http:', 'https:', 'wails:']) {
+      Object.defineProperty(globalThis, 'location', { configurable: true, value: { protocol, hostname: 'localhost', hash: '' } })
+      await assert.rejects(copyText('x'), { kind: 'protocol' })
+      await assert.rejects(openExternal('https://example.com'), { kind: 'protocol' })
+    }
+    assert.equal(calls, 0)
   })
 })

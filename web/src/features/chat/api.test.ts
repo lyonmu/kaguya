@@ -1,8 +1,11 @@
 /// <reference types="node" />
+import { installDesktopFixture } from '../../test/desktop'
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { searchProjectConversations, fetchBlock, fetchTurnPage, streamChat, updateConversation } from './api'
 import { isBlock } from './guards'
+
+installDesktopFixture()
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })

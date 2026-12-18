@@ -1,4 +1,4 @@
-import { desktopApiBase, isDesktop } from '../platform/host'
+import { desktopApiBase } from '../platform/host'
 import { ApiRequestError, transportFailure } from './errors'
 import { SUCCESS_CODE } from './codes'
 
@@ -32,14 +32,7 @@ export const isApiEnvelope = (value: unknown): value is ApiResponse<unknown> => 
 
 type QueryValue = string | number | boolean | null | undefined
 
-// Web 构建允许用 VITE_API_BASE_URL 指向外部服务；Desktop 只用宿主注入的本地前缀。
-const webApiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '/kaguya/api').replace(
-  /\/$/,
-  '',
-)
-
 function resolveApiBase(): string {
-  if (!isDesktop()) return webApiBaseUrl
   const resolved = desktopApiBase()
   if (!resolved.ok) throw new ApiRequestError(resolved.error)
   return resolved.prefix
